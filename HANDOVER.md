@@ -1,5 +1,14 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 1 December desktop broadcast sports HUD refresh
+- Geometry-driven desktop side-rail layout (`index.html`, `main.js`, `style.css`): `syncHudLayout()` computes exact empty wing width outside the `viewScale(w, h)` near-plane court (`w >= 1140 && h >= 540 && wingW >= 152`) and switches `#hud-overlay` between `data-hud-layout="rail"` (`compact` / `mid` / `wide` tiers sized cleanly inside `--rail-w`) and `data-hud-layout="compact"` so tablet (`1024x768`, `768x1024`) and mobile (`480x700`, `390x780`, `360x740`, landscape) keep the compact top-bar HUD untouched.
+- Non-duplicative BBC Sport / Factory Sleeve broadcast modules on desktop rails:
+  - **Left rail**: enlarged player/opponent names (`18px` on wide desktop) with illuminated serve lamp alongside the prominent tungsten-gold scores (`54px`), **ON COURT** framed pixel-art opponent portrait dossier (`OPPONENT_PORTRAITS`) + scouting trait + live special/boss tag (Lou Reed phase, Bowie gravity, Bono shades, etc.), **BAT SPECS** live calibration bars (`WIDTH`, `SPEED`, `SPIN`, `SIGHT` + equipped ball pattern tag), and **RALLY** (`HITS` / `BEST`) counters + 9-match **RUN LADDER** LED progress lights.
+  - **Top center chyron**: widened BBC Sport banner with 4-step **TEMPO** gear LEDs and enlarged `19px` (wide) / `14.5px` (compact rail) announcer commentary line.
+  - **Right rail**: illuminated **STATUS** tally box (`normal` / `gold` / `alert` tones), full-width 7-bar **SPEED** PPM meter, live quantized **3D SPIN** directional instrument (`◀ ▲ ▼ ▶` arrows + 5-bar intensity meter reading real `omegaX/Y/Z`), 3-lamp **TIMED STRIKE** / **ON FIRE** ignition console, and **STUDIO RIG** hardware cards with custom inline SVG icons for all 9 pickups and live status badges (`READY`, `USED`, `ARMED`, `HOLD`, stack counts).
+- Performance & DOM stability: all HUD text, HTML, attributes, and CSS vars flow through `hudCache` / discrete bucket guards (`0` mutations across 12 idle frames; zero gameplay, physics, AI, or save-schema changes).
+- Verification: `npm test` (all 15 Node suites), Chromium `npm run test:ui` (including new rail non-overlap, wide typography, portrait load, and tablet/mobile compact fallback assertions), and Chromium `npm run test:touch` all pass with 0 errors; before/after screenshots visually verified at `1920x960`, `1920x1080`, `1280x720`, `1024x768`, and `480x700`.
+
 ## 1 December true 3D rigid-sphere ball spin physics
 - Rigid thin-spherical-shell contact solver ([`applySphereContactImpulse`](file:///home/antigravity/martindavies-code/perfect-day-pong/logic.js) in `logic.js`): `createBall()` now tracks true camera-frame angular velocity `(omegaX, omegaY, omegaZ)` in `rad/s` (`SPHERE_SHELL_ALPHA = 2/3`, `MAX_PHYSICAL_OMEGA = 45.0` rad/s) without altering linear ball flight (`x/y/z/vx/vy/vz/spinX/spinY`), AI, scoring, or difficulty math.
 - Physically faithful contact mechanics (`logic.js`, `main.js`):

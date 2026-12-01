@@ -5,6 +5,7 @@ import { applyMouseSample, getScoreCall, getSpokenScoreCall } from './playtest.j
 import { createScoreAnnouncer } from './announcer.js';
 import {
   ROOM,
+  viewScale,
   TEMPOS,
   ACTS,
   OPPONENTS,
@@ -85,21 +86,123 @@ import {
 } from './ball-patterns.js';
 import { renderRouteMapSvg } from './route-map.js';
 
+const appEl = document.getElementById('app');
 const canvas = document.getElementById('game-canvas');
+const hudOverlay = document.getElementById('hud-overlay');
 const overlay = document.getElementById('screen-overlay');
 const catBadge = document.getElementById('cat-badge');
 const topTitle = document.getElementById('top-title');
 const livesHud = document.getElementById('lives-hud');
 const scorePlayerEl = document.getElementById('score-player');
 const scoreOppEl = document.getElementById('score-opp');
+const scoreRowPlayerEl = document.getElementById('score-row-player');
+const scoreRowOppEl = document.getElementById('score-row-opp');
 const oppNameHud = document.getElementById('opp-name-hud');
+const hudRulesTag = document.getElementById('hud-rules-tag');
+const hudOppRole = document.getElementById('hud-opp-role');
+const hudOppPortrait = document.getElementById('hud-opp-portrait');
+const hudOppVibe = document.getElementById('hud-opp-vibe');
+const hudOppSpecial = document.getElementById('hud-opp-special');
+const hudBallTag = document.getElementById('hud-ball-tag');
+const specBarWidth = document.getElementById('spec-bar-width');
+const specValWidth = document.getElementById('spec-val-width');
+const specBarSpeed = document.getElementById('spec-bar-speed');
+const specValSpeed = document.getElementById('spec-val-speed');
+const specBarSpin = document.getElementById('spec-bar-spin');
+const specValSpin = document.getElementById('spec-val-spin');
+const specBarSight = document.getElementById('spec-bar-sight');
+const specValSight = document.getElementById('spec-val-sight');
+const hudModeTag = document.getElementById('hud-mode-tag');
+const hudRallyVal = document.getElementById('hud-rally-val');
+const hudRallyBest = document.getElementById('hud-rally-best');
+const hudMatchNum = document.getElementById('hud-match-num');
+const hudLadder = document.getElementById('hud-ladder');
 const tempoHud = document.getElementById('tempo-hud');
+const tempoPipsEl = document.getElementById('tempo-pips');
 const announcerHud = document.getElementById('announcer-hud');
+const hudStatusBox = document.getElementById('hud-status-box');
 const statusHud = document.getElementById('status-hud');
 const speedGaugeEl = document.getElementById('speed-gauge');
+const spinHudEl = document.getElementById('spin-hud');
+const spinLabelEl = document.getElementById('spin-label');
+const spinArrowsEl = document.getElementById('spin-arrows');
+const spinMeterEl = document.getElementById('spin-meter');
+const hudIgnitionBox = document.getElementById('hud-ignition-box');
 const onFireHud = document.getElementById('onfire-hud');
+const hudRigCount = document.getElementById('hud-rig-count');
 let onFireShown = null;
 let speedGaugeLastSegs = -1;
+let tempoPipsShown = -1;
+let spinHudLastKey = '';
+let lastHudLayoutKey = '';
+
+const PICKUP_UI = {
+  bat_size: {
+    stat: '+18% BAT SIZE',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 12h10M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>',
+  },
+  bat_speed: {
+    stat: '+18% BAT SPEED',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M13 3L5 14h6l-1 7 9-11h-6V3z"/></svg>',
+  },
+  tempo_control: {
+    stat: '+10% BAT SPEED',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><line x1="6" y1="4" x2="6" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/><rect x="4" y="8" width="4" height="3" fill="currentColor"/><rect x="10" y="13" width="4" height="3" fill="currentColor"/><rect x="16" y="6" width="4" height="3" fill="currentColor"/></svg>',
+  },
+  extra_life: {
+    stat: '+1 LICENCE FEE',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M8 3l4 3 4-3"/><line x1="12" y1="10" x2="12" y2="15"/><line x1="9.5" y1="12.5" x2="14.5" y2="12.5"/></svg>',
+  },
+  curve_master: {
+    stat: '+35% BALL SPIN',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 18C6 9 12 6 19 6"/><path d="M15 3l4 3-4 3"/><circle cx="7" cy="17" r="2.2" fill="currentColor" stroke="none"/></svg>',
+  },
+  shadow_sight: {
+    stat: 'DEPTH & FLOOR CUES',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+  },
+  second_chance: {
+    stat: 'REPLAY 1ST LOSS',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 10a7 7 0 1 1 1.5 7.5"/><path d="M6 5v5h5"/></svg>',
+  },
+  sticky_bat: {
+    stat: '0.3s CATCH HOLD',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M6 5v8a6 6 0 0 0 12 0V5"/><line x1="6" y1="9" x2="9" y2="9"/><line x1="15" y1="9" x2="18" y2="9"/></svg>',
+  },
+  fee_grant: {
+    stat: '+15 FEE POINTS',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 10h6M9 14h6"/></svg>',
+  },
+};
+
+// Activate wide desktop broadcast side-rails only when genuine empty wing space
+// exists outside the projected 3D court (never encroaching on tablet/mobile).
+function syncHudLayout() {
+  if (!hudOverlay || !canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.floor(rect.width);
+  const h = Math.floor(rect.height);
+  if (w < 100 || h < 100) return;
+  const s = viewScale(w, h);
+  const courtW = ROOM.width * s;
+  const wingW = Math.max(0, Math.floor((w - courtW) * 0.5));
+  const useRail = w >= 1140 && h >= 540 && wingW >= 152;
+  const tier = !useRail ? 'none' : wingW >= 270 ? 'wide' : wingW >= 210 ? 'mid' : 'compact';
+  const railW = useRail
+    ? Math.min(324, Math.max(146, wingW - (tier === 'wide' ? 20 : tier === 'mid' ? 16 : 12)))
+    : 0;
+  const key = `${useRail ? 'rail' : 'compact'}:${tier}:${railW}`;
+  if (key === lastHudLayoutKey) return;
+  lastHudLayoutKey = key;
+  hudOverlay.dataset.hudLayout = useRail ? 'rail' : 'compact';
+  hudOverlay.dataset.railTier = tier;
+  if (useRail) {
+    hudOverlay.style.setProperty('--rail-w', `${railW}px`);
+  } else {
+    hudOverlay.style.removeProperty('--rail-w');
+  }
+}
+
 // Broadcast-style speed meter: 7 segments, brightness rises with fill so it
 // reads in peripheral vision without text. Updated only when the segment
 // count changes (no per-frame DOM churn).
@@ -120,12 +223,69 @@ function updateSpeedGauge(m) {
   }
   speedGaugeEl.style.setProperty('--gauge-fill', String(frac));
 }
+function updateTempoPips(m) {
+  if (!tempoPipsEl) return;
+  const n = m ? Math.min(4, (m.tempoIndex | 0) + 1) : 1;
+  if (n === tempoPipsShown) return;
+  tempoPipsShown = n;
+  const pips = tempoPipsEl.children;
+  for (let i = 0; i < pips.length; i++) {
+    pips[i].className = i < n ? (i === 3 ? 'lit hot' : 'lit') : '';
+  }
+}
+function updateSpinHud(m) {
+  if (!spinHudEl || !spinLabelEl || !spinArrowsEl || !spinMeterEl) return;
+  const b = m && m.ball;
+  const ox = b ? (b.omegaX || 0) : 0;
+  const oy = b ? (b.omegaY || 0) : 0;
+  const oz = b ? (b.omegaZ || 0) : 0;
+  const mag = Math.hypot(ox, oy, oz);
+  const lvl = mag < 1.5 ? 0 : Math.min(5, Math.ceil(mag / 8.5));
+  let label = 'FLAT';
+  let spinKind = 'flat';
+  const dirs = [];
+  if (lvl > 0) {
+    const ax = Math.abs(ox);
+    const ay = Math.abs(oy);
+    const az = Math.abs(oz);
+    if (oy > 2.2) dirs.push('r');
+    else if (oy < -2.2) dirs.push('l');
+    if (ox < -2.2) dirs.push('u');
+    else if (ox > 2.2) dirs.push('d');
+    if (az > Math.max(ax, ay) * 1.1 && az > 3.0) {
+      label = 'CORKSCREW';
+      spinKind = 'cork';
+    } else if (ay >= ax) {
+      label = oy > 0 ? 'HOOK RIGHT' : 'HOOK LEFT';
+      spinKind = 'side';
+    } else {
+      label = ox < 0 ? 'TOPSPIN' : 'BACKSPIN';
+      spinKind = ox < 0 ? 'top' : 'back';
+    }
+  }
+  const key = `${label}|${spinKind}|${lvl}|${dirs.join('')}`;
+  if (key === spinHudLastKey) return;
+  spinHudLastKey = key;
+  spinHudEl.dataset.spin = spinKind;
+  spinHudEl.dataset.lvl = String(lvl);
+  spinLabelEl.textContent = label;
+  const arrows = spinArrowsEl.children;
+  for (let i = 0; i < arrows.length; i++) {
+    const dir = arrows[i].dataset.dir;
+    arrows[i].className = dirs.includes(dir) ? 'lit' : '';
+  }
+  const pips = spinMeterEl.children;
+  for (let i = 0; i < pips.length; i++) {
+    pips[i].className = i < lvl ? (i >= 3 ? 'lit hot' : 'lit') : '';
+  }
+}
 function updateOnFireHud(m) {
   if (!onFireHud) return;
   const show = !!(m && m.onFire);
   if (show === onFireShown) return;
   onFireShown = show;
   onFireHud.hidden = !show;
+  if (hudIgnitionBox) hudIgnitionBox.dataset.fire = show ? 'true' : 'false';
 }
 
 const streakHud = document.getElementById('streak-hud');
@@ -517,6 +677,7 @@ function beginCurrentMatch() {
     mode,
     tempoIndex: startTempoIdx,
     rallyHits: 0,
+    bestRally: 0,
     elapsed: 0,
     gravityY: ROOM.defaultGravityY,
     bowieGravityShifted: false,
@@ -542,6 +703,7 @@ function beginCurrentMatch() {
   overlay.classList.add('hidden');
   audio.resetRally();
   syncAudioTrack();
+  syncHudLayout();
   updateHud();
 }
 
@@ -655,6 +817,7 @@ function spawnParticles(x, y, z, color = '#e0533c', count = 10) {
 // Stable HUD values must not rebuild DOM on the animation hot path.
 const hudCache = new WeakMap();
 function writeHud(el, prop, value) {
+  if (!el) return;
   let fields = hudCache.get(el);
   if (!fields) { fields = {}; hudCache.set(el, fields); }
   if (fields[prop] === value) return;
@@ -663,7 +826,48 @@ function writeHud(el, prop, value) {
 }
 function setHudText(el, value) { writeHud(el, 'textContent', value); }
 function setHudHtml(el, value) { writeHud(el, 'innerHTML', value); }
-function setHudStyle(el, prop, value) { writeHud(el.style, prop, value); }
+function setHudStyle(el, prop, value) { if (el) writeHud(el.style, prop, value); }
+function setHudAttr(el, attr, value) {
+  if (!el) return;
+  let fields = hudCache.get(el);
+  if (!fields) { fields = {}; hudCache.set(el, fields); }
+  const key = `attr:${attr}`;
+  if (fields[key] === value) return;
+  fields[key] = value;
+  if (value === null || value === undefined) el.removeAttribute(attr);
+  else el.setAttribute(attr, String(value));
+}
+function setHudVar(el, prop, value) {
+  if (!el) return;
+  let fields = hudCache.get(el);
+  if (!fields) { fields = {}; hudCache.set(el, fields); }
+  const key = `var:${prop}`;
+  if (fields[key] === value) return;
+  fields[key] = value;
+  el.style.setProperty(prop, value);
+}
+
+function getOpponentSpecialTag(m) {
+  const id = m.oppDef.id;
+  if (id === 'lou_reed') {
+    const lp = getLouReedPhase(m.score);
+    return { text: `PHASE ${lp.phase} · ${lp.name.toUpperCase()}`, hot: lp.phase === 3 };
+  }
+  if (id === 'david_bowie') {
+    return { text: m.bowieGravityShifted ? 'GRAVITY INVERTED' : 'GRAVITY SHIFT ARMED', hot: m.bowieGravityShifted };
+  }
+  if (id === 'bono') return { text: 'SHADES + DECOY ACTIVE', hot: true };
+  if (id === 'courtney_pine') return { text: 'JAZZ SPIN BIAS', hot: false };
+  if (id === 'tom_jones') return { text: 'POWER SERVE +12%', hot: false };
+  if (id === 'huey_morgan') return { text: 'MID-FLIGHT PACE SHIFT', hot: false };
+  if (id === 'gabrielle') return { text: 'BEAT-RING PULSE', hot: false };
+  if (m.oppDef.style === 'choir') return { text: '3-BAT CHOIR', hot: false };
+  if (m.oppDef.style === 'quartet') return { text: '4-STRIP QUARTET', hot: false };
+  if (m.oppDef.style === 'boyzone') return { text: '5-BAT FORMATION', hot: false };
+  if (m.oppDef.style === 'piano') return { text: '5-KEY ARPEGGIO', hot: false };
+  if (m.oppDef.style === 'horn') return { text: 'WIDE TENOR BAT', hot: false };
+  return null;
+}
 
 function updateHud() {
   setHudText(audioStatusEl, audio.isMuted()
@@ -673,7 +877,9 @@ function updateHud() {
       : 'Sound: Click / Press Key');
 
   if (runState) {
-    const actDef = ACTS[Math.min(2, Math.floor(runState.matchIndex / 3))];
+    const actIdx = Math.min(2, Math.floor(runState.matchIndex / 3));
+    const actDef = ACTS[actIdx];
+    setHudVar(appEl, '--act-accent', actDef.accent);
     setHudText(catBadge, `${actDef.prefix}0${runState.matchIndex + 1}`);
     setHudStyle(catBadge, 'backgroundColor', actDef.accent);
     setHudStyle(catBadge, 'color', '#111214');
@@ -688,17 +894,57 @@ function updateHud() {
     setHudHtml(livesHud, `LICENCE FEES ${icons}`);
 
     const eff = getEffectivePickups(runState);
-    setHudHtml(pickupsHud, Object.entries(eff)
-      .filter(([, count]) => count > 0)
-      .map(([id, count]) => `<span class="pickup-chip">${PICKUPS[id]?.short || id}${count > 1 ? 'x' + count : ''}</span>`)
-      .join(''));
+    const activeEntries = Object.entries(eff).filter(([, count]) => count > 0);
+    setHudText(hudRigCount, activeEntries.length > 0 ? `${activeEntries.length} ACTIVE` : 'STANDARD');
+    if (activeEntries.length === 0) {
+      setHudHtml(pickupsHud, '<div class="pickup-empty hud-rail-only">NO MODULES FITTED</div>');
+    } else {
+      setHudHtml(pickupsHud, activeEntries.map(([id, count]) => {
+        const def = PICKUPS[id];
+        const ui = PICKUP_UI[id] || { stat: 'ACTIVE', svg: '' };
+        const short = def?.short || id;
+        const name = (def?.name || id).toUpperCase();
+        let state = count > 1 ? 'stacked' : 'active';
+        let badge = count > 1 ? `×${count}` : 'ON';
+        let badgeKind = count > 1 ? 'info' : 'on';
+        if (id === 'second_chance' && matchState) {
+          state = matchState.secondChanceLeft > 0 ? 'ready' : 'used';
+          badge = matchState.secondChanceLeft > 0 ? 'READY' : 'USED';
+          badgeKind = 'info';
+        } else if (id === 'sticky_bat' && matchState) {
+          state = matchState.stickyTimer > 0 ? 'hot' : 'ready';
+          badge = matchState.stickyTimer > 0 ? 'HOLD' : 'ARMED';
+          badgeKind = 'info';
+        }
+        return `<div class="pickup-chip" data-pickup="${id}" data-state="${state}"><span class="pk-ico" aria-hidden="true">${ui.svg}</span><span class="pk-body"><span class="pk-short">${short}${count > 1 ? 'x' + count : ''}</span><span class="pk-name">${name}</span><span class="pk-stat">${ui.stat}</span></span><span class="pk-badge" data-badge="${badgeKind}">${badge}</span></div>`;
+      }).join(''));
+    }
+
+    const curMatch = Math.min(8, Math.max(0, runState.matchIndex | 0));
+    setHudText(hudMatchNum, `M${curMatch + 1} / 9`);
+    if (hudLadder) {
+      let ladderHtml = '';
+      for (let g = 0; g < 3; g++) {
+        ladderHtml += `<span class="ladder-act" data-act="${g + 1}">`;
+        for (let k = 0; k < 3; k++) {
+          const idx = g * 3 + k;
+          const cls = idx < curMatch ? 'done' : idx === curMatch ? 'now' : 'todo';
+          const boss = idx === 5 || idx === 8 ? ' boss' : '';
+          ladderHtml += `<i class="${cls}${boss}" title="Match ${idx + 1}"></i>`;
+        }
+        ladderHtml += '</span>';
+      }
+      setHudHtml(hudLadder, ladderHtml);
+    }
   } else {
+    setHudVar(appEl, '--act-accent', '#e0533c');
     setHudText(catBadge, 'PDP 001');
     setHudStyle(catBadge, 'backgroundColor', '');
     setHudStyle(catBadge, 'color', '');
     setHudStyle(catBadge, 'borderColor', '');
     setHudText(topTitle, 'BBC / ROOM TEN — CONTINUITY TRANSMISSION');
     setHudHtml(livesHud, `FEE PTS: ${computeUnspentPoints(saveDoc)}`);
+    setHudText(hudRigCount, 'STANDARD');
     setHudHtml(pickupsHud, '');
     setHudText(seedHud, 'SEED: —');
   }
@@ -706,16 +952,80 @@ function updateHud() {
   if (matchState) {
     const m = matchState;
     const fmt = formatTennisScore(m.score);
+    const playerServing = m.score.server === 'player';
     setHudText(scorePlayerEl, fmt.playerLabel || '-');
     setHudText(scoreOppEl, fmt.opponentLabel || '-');
-    setHudHtml(oppNameHud, `${m.oppDef.name.toUpperCase()} ${m.score.server === 'opponent' ? '<span id="srv-opp">*</span>' : ''}`);
-    setHudText(document.getElementById('srv-player'), m.score.server === 'player' ? '*' : '');
+    setHudAttr(scoreRowPlayerEl, 'data-serving', playerServing ? 'true' : 'false');
+    setHudAttr(scoreRowOppEl, 'data-serving', playerServing ? 'false' : 'true');
+    setHudHtml(oppNameHud, `${m.oppDef.name.toUpperCase()} ${!playerServing ? '<span id="srv-opp" class="srv-mark">*</span>' : ''}`);
+    setHudText(document.getElementById('srv-player'), playerServing ? '*' : '');
+    setHudText(hudRulesTag, m.score.quickDeuce ? 'QUICK DEUCE' : 'WIN BY 2');
+
     const scoreCall = getScoreCall(m.score, scoreCallNames(m));
-    setHudText(statusHud, /Match point/.test(scoreCall) ? (scoreCall.includes('Match point, you') ? 'MATCH POINT: YOU' : `MATCH POINT: ${scoreCallNames(m).opponent.toUpperCase()}`) : fmt.statusText);
+    const isMatchPt = /Match point/.test(scoreCall);
+    const isPlayerMp = isMatchPt && scoreCall.includes('Match point, you');
+    const statusText = isMatchPt
+      ? (isPlayerMp ? 'MATCH POINT: YOU' : `MATCH POINT: ${scoreCallNames(m).opponent.toUpperCase()}`)
+      : fmt.statusText;
+    setHudText(statusHud, statusText);
+    const statusTone = isMatchPt
+      ? (isPlayerMp ? 'gold' : 'alert')
+      : (fmt.isDeuce || fmt.isAdvantage || fmt.isDecidingPoint)
+        ? 'gold'
+        : 'normal';
+    setHudAttr(hudStatusBox, 'data-tone', statusTone);
+
     const tempo = getTempoByIndex(m.tempoIndex);
     setHudText(tempoHud, `${tempo.label} // ${tempo.bpm} BPM`);
+    updateTempoPips(m);
     setHudText(announcerHud, m.announcer);
+
+    const romanAct = ['I', 'II', 'III'][(m.oppDef.act || 1) - 1] || 'I';
+    const roleLabel = m.oppDef.id === 'lou_reed'
+      ? 'FINALE BOSS'
+      : m.oppDef.isBoss
+        ? 'MINI-BOSS'
+        : `ACT ${romanAct}`;
+    setHudText(hudOppRole, roleLabel);
+    setHudAttr(hudOppRole, 'data-boss', m.oppDef.isBoss ? 'true' : 'false');
+    const portraitSrc = OPPONENT_PORTRAITS[m.oppDef.id] || '';
+    if (hudOppPortrait && portraitSrc) {
+      setHudAttr(hudOppPortrait, 'src', portraitSrc);
+      setHudAttr(hudOppPortrait, 'alt', `Pixel-art portrait of ${m.oppDef.name}`);
+    }
+    setHudText(hudOppVibe, m.oppDef.vibe || '');
+    const spec = getOpponentSpecialTag(m);
+    if (hudOppSpecial) {
+      writeHud(hudOppSpecial, 'hidden', !spec);
+      if (spec) {
+        setHudText(hudOppSpecial, spec.text);
+        setHudAttr(hudOppSpecial, 'data-hot', spec.hot ? 'true' : 'false');
+      }
+    }
+
+    const patId = resolveActiveBallPattern(saveDoc);
+    setHudText(hudBallTag, (BALL_PATTERNS[patId]?.name || 'TANGO 78').toUpperCase());
+    const widthPct = Math.round(((m.playerPaddle?.width || 1.55) / 1.55) * 100);
+    const speedPct = Math.round((m.playerSpeedMult || 1) * 100);
+    const spinPct = Math.round((m.spinMultiplier || 1) * 100);
+    const sightPct = Math.round((m.shadowBoost || 1) * 100);
+    const fillBar = (barEl, valEl, pct) => {
+      const clamped = Math.max(25, Math.min(100, Math.round((pct / 185) * 100)));
+      setHudStyle(barEl, 'width', `${clamped}%`);
+      setHudAttr(barEl, 'data-boost', pct > 100 ? 'true' : 'false');
+      setHudText(valEl, `${pct}%`);
+    };
+    fillBar(specBarWidth, specValWidth, widthPct);
+    fillBar(specBarSpeed, specValSpeed, speedPct);
+    fillBar(specBarSpin, specValSpin, spinPct);
+    fillBar(specBarSight, specValSight, sightPct);
+
+    setHudText(hudModeTag, m.mode?.plain || 'REGULAR');
+    setHudText(hudRallyVal, String(m.rallyHits | 0).padStart(2, '0'));
+    setHudText(hudRallyBest, String(m.bestRally | 0).padStart(2, '0'));
+
     updateSpeedGauge(m);
+    updateSpinHud(m);
     updateOnFireHud(m);
     updateStreakHud(m);
   }
@@ -1783,6 +2093,7 @@ btnPause.onclick = () => {
 
 window.addEventListener('resize', () => {
   renderer.resize();
+  syncHudLayout();
   setDiagEnv({
     ua: typeof navigator !== 'undefined' ? navigator.userAgent : 'node',
     viewport: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1 },
@@ -1918,6 +2229,7 @@ function stepFixed(dt, inp) {
       audio.playImpact(ev);
       if (ev.type === 'paddle') {
         m.rallyHits += 1;
+        if (m.rallyHits > m.bestRally) m.bestRally = m.rallyHits;
         m.hueyShiftedThisFlight = false;
         if (tel) tel.hits[ev.side] += 1;
         if (ev.side === 'player') {
@@ -2158,5 +2470,6 @@ function frame(now) {
 }
 
 initDiagnostics();
+syncHudLayout();
 renderOverlay();
 requestAnimationFrame(frame);

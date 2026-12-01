@@ -32,38 +32,153 @@
     <main id="stage-wrap">
       <canvas id="game-canvas"></canvas>
 
-      <div id="hud-overlay">
+      <div id="hud-overlay" data-hud-layout="compact">
         <div id="hud-top">
-          <div class="score-block">
-            <div class="score-row">
-              <span>BIRT (YOU) <span id="srv-player">*</span></span>
-              <span class="score-val" id="score-player">0</span>
-            </div>
-            <div class="score-row">
-              <span id="opp-name-hud">TEST SIGNAL <span id="srv-opp"></span></span>
-              <span class="score-val" id="score-opp">0</span>
-            </div>
+          <div class="score-block hud-rail hud-rail-left" id="hud-left">
+            <section class="hud-module hud-scoreboard" aria-label="Match score">
+              <div class="hud-module-head hud-rail-only">
+                <span>MATCH SCORE</span>
+                <span class="hud-tag" id="hud-rules-tag">WIN BY 2</span>
+              </div>
+              <div class="score-row score-row-player" id="score-row-player" data-serving="true">
+                <span class="player-label">
+                  <span class="serve-lamp" aria-hidden="true"></span>
+                  <span class="player-name">BIRT <span class="you-tag">(YOU)</span> <span id="srv-player" class="srv-mark">*</span></span>
+                </span>
+                <span class="score-val" id="score-player">0</span>
+              </div>
+              <div class="score-row score-row-opp" id="score-row-opp" data-serving="false">
+                <span class="player-label">
+                  <span class="serve-lamp" aria-hidden="true"></span>
+                  <span class="player-name" id="opp-name-hud">TEST SIGNAL <span id="srv-opp" class="srv-mark"></span></span>
+                </span>
+                <span class="score-val" id="score-opp">0</span>
+              </div>
+            </section>
+
+            <section class="hud-module hud-dossier hud-rail-only" aria-label="Opponent dossier">
+              <div class="hud-module-head">
+                <span>ON COURT</span>
+                <span class="hud-tag" id="hud-opp-role">ACT I</span>
+              </div>
+              <div class="dossier-body">
+                <div class="dossier-portrait-frame">
+                  <img id="hud-opp-portrait" class="hud-opp-portrait" alt="" width="88" height="88" />
+                </div>
+                <div class="dossier-info">
+                  <div id="hud-opp-vibe" class="dossier-vibe"></div>
+                  <div id="hud-opp-special" class="dossier-special" hidden></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="hud-module hud-specs-mod hud-rail-only" aria-label="Bat specs">
+              <div class="hud-module-head">
+                <span>BAT SPECS</span>
+                <span class="hud-tag" id="hud-ball-tag">TANGO 78</span>
+              </div>
+              <div class="spec-bars">
+                <div class="spec-row">
+                  <span class="spec-lbl">WIDTH</span>
+                  <span class="spec-track"><i id="spec-bar-width"></i></span>
+                  <span class="spec-val" id="spec-val-width">100%</span>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-lbl">SPEED</span>
+                  <span class="spec-track"><i id="spec-bar-speed"></i></span>
+                  <span class="spec-val" id="spec-val-speed">100%</span>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-lbl">SPIN</span>
+                  <span class="spec-track"><i id="spec-bar-spin"></i></span>
+                  <span class="spec-val" id="spec-val-spin">100%</span>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-lbl">SIGHT</span>
+                  <span class="spec-track"><i id="spec-bar-sight"></i></span>
+                  <span class="spec-val" id="spec-val-sight">100%</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="hud-module hud-rally-mod hud-rail-only" aria-label="Rally and broadcast run progress">
+              <div class="hud-module-head">
+                <span>RALLY</span>
+                <span class="hud-tag" id="hud-mode-tag">REGULAR</span>
+              </div>
+              <div class="rally-counters">
+                <div class="counter-box">
+                  <span class="counter-lbl">HITS</span>
+                  <span class="counter-val" id="hud-rally-val">00</span>
+                </div>
+                <div class="counter-box">
+                  <span class="counter-lbl">BEST</span>
+                  <span class="counter-val" id="hud-rally-best">00</span>
+                </div>
+              </div>
+              <div class="ladder-wrap">
+                <div class="ladder-head">
+                  <span>RUN LADDER</span>
+                  <span id="hud-match-num">M1 / 9</span>
+                </div>
+                <div id="hud-ladder" class="hud-ladder" role="img" aria-label="Nine-match run progress"></div>
+              </div>
+            </section>
           </div>
 
-          <div class="hud-center">
-            <div class="tempo-badge" id="tempo-hud">ANDANTE // 124 BPM</div>
+          <div class="hud-center" id="hud-center">
+            <div class="chyron-top">
+              <div class="tempo-badge" id="tempo-hud">ANDANTE // 124 BPM</div>
+              <div class="tempo-pips hud-rail-only" id="tempo-pips" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            </div>
             <div class="announcer-line" id="announcer-hud">BBC continuity awaits serve.</div>
           </div>
 
-          <div class="score-block" style="text-align:right">
-            <div class="score-row">
-              <span>STATUS</span>
-              <span id="status-hud" style="font-family:var(--mono)">0 - 0</span>
-            </div>
-            <div class="score-row speed-row" style="margin-top:4px">
-              <span>SPEED</span>
-              <span class="speed-gauge" id="speed-gauge" role="img" aria-label="Ball speed meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-            </div>
-            <div class="score-row" style="margin-top:4px;min-height:18px">
-              <span id="streak-hud" class="streak-pips" role="img" aria-label="Timed strike streak"><i></i><i></i><i></i></span>
-              <span id="onfire-hud" class="onfire-badge" hidden>ON FIRE</span>
-            </div>
-            <div id="pickups-hud" class="pickup-chips"></div>
+          <div class="score-block hud-rail hud-rail-right" id="hud-right">
+            <section class="hud-module hud-status-mod" id="hud-status-box" data-tone="normal">
+              <div class="score-row status-row">
+                <span class="hud-kicker">STATUS</span>
+                <span id="status-hud">0 - 0</span>
+              </div>
+            </section>
+
+            <section class="hud-module hud-telemetry-mod">
+              <div class="score-row speed-row">
+                <span class="hud-kicker">SPEED</span>
+                <span class="speed-gauge" id="speed-gauge" role="img" aria-label="Ball speed meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              </div>
+              <div class="spin-bay hud-rail-only" id="spin-hud" data-spin="flat" data-lvl="0">
+                <div class="spin-head">
+                  <span class="hud-kicker">3D SPIN</span>
+                  <span class="spin-label" id="spin-label">FLAT</span>
+                </div>
+                <div class="spin-viz">
+                  <span class="spin-arrows" id="spin-arrows" aria-hidden="true">
+                    <i data-dir="l">&#9664;</i>
+                    <i data-dir="u">&#9650;</i>
+                    <i data-dir="d">&#9660;</i>
+                    <i data-dir="r">&#9654;</i>
+                  </span>
+                  <span class="spin-meter" id="spin-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </div>
+              </div>
+            </section>
+
+            <section class="hud-module hud-ignition-mod" id="hud-ignition-box" data-fire="false">
+              <div class="score-row streak-row">
+                <span class="hud-kicker hud-rail-only">TIMED STRIKE</span>
+                <span id="streak-hud" class="streak-pips" role="img" aria-label="Timed strike streak"><i></i><i></i><i></i></span>
+                <span id="onfire-hud" class="onfire-badge" hidden>ON FIRE</span>
+              </div>
+            </section>
+
+            <section class="hud-module hud-rig-mod">
+              <div class="hud-module-head hud-rail-only">
+                <span>STUDIO RIG</span>
+                <span class="hud-tag" id="hud-rig-count">STANDARD</span>
+              </div>
+              <div id="pickups-hud" class="pickup-chips"></div>
+            </section>
           </div>
         </div>
 

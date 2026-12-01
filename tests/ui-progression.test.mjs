@@ -356,8 +356,59 @@ try {
   })`);
   assert.equal(hudMutations, 0, 'No unchanged HUD rewrites across twelve animation frames');
   assert.ok(await evalJs(cdp, 'parseFloat(getComputedStyle(document.getElementById("score-player")).fontSize) >= 36'), 'Score is prominent');
+  // Desktop 1280x720 uses broadcast side-rails strictly outside the 3D court near-plane.
+  const rail1280 = await evalJs(cdp, `(() => {
+    const hud = document.getElementById('hud-overlay');
+    const c = document.getElementById('game-canvas').getBoundingClientRect();
+    const s = Math.min((c.width * 0.88 * 0.5) / 4.0, (c.height * 0.88 * 0.5) / 2.5);
+    const courtLeft = c.left + (c.width - 8.0 * s) * 0.5;
+    const courtRight = c.left + (c.width + 8.0 * s) * 0.5;
+    const l = document.getElementById('hud-left').getBoundingClientRect();
+    const r = document.getElementById('hud-right').getBoundingClientRect();
+    return { layout: hud.dataset.hudLayout, leftRight: l.right, courtLeft, rightLeft: r.left, courtRight, portraitW: document.getElementById('hud-opp-portrait').naturalWidth };
+  })()`);
+  assert.equal(rail1280.layout, 'rail', '1280x720 activates desktop broadcast rail layout');
+  assert.ok(rail1280.leftRight <= rail1280.courtLeft + 1, `Left rail stays outside court at 1280x720: ${JSON.stringify(rail1280)}`);
+  assert.ok(rail1280.rightLeft >= rail1280.courtRight - 1, `Right rail stays outside court at 1280x720: ${JSON.stringify(rail1280)}`);
+  assert.ok(rail1280.portraitW > 0, 'Opponent portrait renders in left broadcast dossier');
   await maybeShot(cdp, 'playtest-score-desktop.png');
+
+  // Wide desktop 1920x960 uses wide broadcast tier with larger player names & chyron.
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 960, deviceScaleFactor: 1, mobile: false });
+  await new Promise((r) => setTimeout(r, 140));
+  const railWide = await evalJs(cdp, `(() => {
+    const hud = document.getElementById('hud-overlay');
+    const c = document.getElementById('game-canvas').getBoundingClientRect();
+    const s = Math.min((c.width * 0.88 * 0.5) / 4.0, (c.height * 0.88 * 0.5) / 2.5);
+    const courtLeft = c.left + (c.width - 8.0 * s) * 0.5;
+    const courtRight = c.left + (c.width + 8.0 * s) * 0.5;
+    const l = document.getElementById('hud-left').getBoundingClientRect();
+    const r = document.getElementById('hud-right').getBoundingClientRect();
+    return {
+      layout: hud.dataset.hudLayout,
+      tier: hud.dataset.railTier,
+      leftRight: l.right, courtLeft, rightLeft: r.left, courtRight,
+      oppNamePx: parseFloat(getComputedStyle(document.getElementById('opp-name-hud')).fontSize),
+      announcerPx: parseFloat(getComputedStyle(document.getElementById('announcer-hud')).fontSize),
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  })()`);
+  assert.equal(railWide.layout, 'rail', '1920x960 uses desktop broadcast rail layout');
+  assert.equal(railWide.tier, 'wide', '1920x960 activates wide broadcast tier');
+  assert.equal(railWide.overflow, false, 'No horizontal overflow at 1920x960');
+  assert.ok(railWide.oppNamePx >= 16, `Player/opponent names scale up on wide desktop (${railWide.oppNamePx}px)`);
+  assert.ok(railWide.announcerPx >= 16, `Announcer chyron scales up on wide desktop (${railWide.announcerPx}px)`);
+  assert.ok(railWide.leftRight <= railWide.courtLeft + 1 && railWide.rightLeft >= railWide.courtRight - 1, 'Wide rails never overlap court');
+
+  // Tablet 1024x768 and narrow mobile 480x700 remain on compact top-bar HUD.
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false });
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(await evalJs(cdp, 'document.getElementById("hud-overlay").dataset.hudLayout'), 'compact', 'Tablet 1024x768 stays on compact HUD');
+  assert.equal(await evalJs(cdp, 'document.querySelector(".hud-dossier").offsetParent === null'), true, 'Rail-only modules hide on tablet');
+
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 480, height: 700, deviceScaleFactor: 1, mobile: false });
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(await evalJs(cdp, 'document.getElementById("hud-overlay").dataset.hudLayout'), 'compact', 'Mobile 480x700 stays on compact HUD');
   await maybeShot(cdp, 'playtest-score-narrow.png');
   assert.equal(await evalJs(cdp, 'document.documentElement.scrollWidth > document.documentElement.clientWidth'), false);
 
