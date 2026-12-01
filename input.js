@@ -9,6 +9,7 @@ export function createInputManager(canvas, getSettings) {
   const keys = new Set();
   let lastInputMethod = 'mouse';
   let pointerLocked = false;
+  let expectingPointerUnlock = false;
   let pointerNormX = 0; // [-1, 1] in fallback mode
   let pointerNormY = 0;
   let virtualMouseX = 0; // [-1, 1] accumulated in pointer-lock mode
@@ -29,10 +30,13 @@ export function createInputManager(canvas, getSettings) {
   const listeners = {
     mute: [],
     pause: [],
+    escape: [],
     confirm: [],
     back: [],
     nav: [],
     padDisconnect: [],
+    pointerLock: [],
+    pointerUnlock: [],
     gesture: [],
   };
 
@@ -51,17 +55,26 @@ export function createInputManager(canvas, getSettings) {
     return Math.sign(val) * Math.min(1, curved);
   }
 
+  function isFormControl(el) {
+    const tag = el?.tagName;
+    return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'OPTION' || tag === 'SUMMARY';
+  }
+
   function onKeyDown(e) {
     emit('gesture');
     const code = e.code;
+    const firstPress = !keys.has(code);
+    keys.add(code);
+
+    if (isFormControl(e.target) && code !== 'Escape') {
+      return;
+    }
+
     if (
-      ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code) ||
-      (code === 'Enter' && e.target?.tagName !== 'INPUT' && e.target?.tagName !== 'SELECT')
+      ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'].includes(code)
     ) {
       e.preventDefault();
     }
-    const firstPress = !keys.has(code);
-    keys.add(code);
 
     if (
       code.startsWith('Arrow') ||
@@ -74,10 +87,12 @@ export function createInputManager(canvas, getSettings) {
 
     if (code === 'KeyM') {
       emit('mute');
-    } else if (code === 'Escape' || code === 'KeyP') {
+    } else if (code === 'Escape') {
+      lastInputMethod = 'keyboard';
+      emit('escape');
+    } else if (code === 'KeyP') {
       lastInputMethod = 'keyboard';
       emit('pause');
-      emit('back');
     } else if (code === 'Enter' || code === 'Space') {
       lastInputMethod = 'keyboard';
       emit('confirm');
@@ -216,16 +231,28 @@ export function createInputManager(canvas, getSettings) {
   }
 
   function onPointerLockChange() {
+    const wasLocked = pointerLocked;
     pointerLocked = document.pointerLockElement === canvas;
     if (pointerLocked) {
+      expectingPointerUnlock = false;
       // Seed virtual cursor from current fallback norm
       virtualMouseX = pointerNormX;
       virtualMouseY = pointerNormY;
+      emit('pointerLock', { locked: true });
+    } else if (wasLocked) {
+      const expected = expectingPointerUnlock;
+      expectingPointerUnlock = false;
+      emit('pointerLock', { locked: false, expected });
+      if (!expected) {
+        emit('pointerUnlock');
+      }
     }
   }
 
   function onPointerLockError() {
     pointerLocked = false;
+    expectingPointerUnlock = false;
+    emit('pointerLock', { locked: false, error: true });
   }
 
   function onGamepadConnected() {
@@ -266,21 +293,26 @@ export function createInputManager(canvas, getSettings) {
       if (canvas.requestPointerLock && document.pointerLockElement !== canvas) {
         const res = canvas.requestPointerLock();
         if (res && typeof res.catch === 'function') {
-          res.catch(() => { pointerLocked = false; });
+          res.catch(() => {
+            pointerLocked = false;
+            emit('pointerLock', { locked: false, error: true });
+          });
         }
       }
     } catch {
       pointerLocked = false;
+      emit('pointerLock', { locked: false, error: true });
     }
   }
 
   function exitPointerLock() {
     try {
       if (document.pointerLockElement === canvas && document.exitPointerLock) {
+        expectingPointerUnlock = true;
         document.exitPointerLock();
       }
     } catch {
-      // ignore
+      expectingPointerUnlock = false;
     }
   }
 

@@ -335,6 +335,54 @@ try {
   await maybeShot(cdp, 'playtest-score-narrow.png');
   assert.equal(await evalJs(cdp, 'document.documentElement.scrollWidth > document.documentElement.clientWidth'), false);
 
+  // 5b. Keyboard Escape/P pause & resume, Settings->Paused Escape return, Tab+Enter & form Space, badge layout, and unquoted cards
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  const pressKey = async (code, key, kc) => {
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', code, key, windowsVirtualKeyCode: kc });
+    await new Promise((r) => setTimeout(r, 30));
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', code, key, windowsVirtualKeyCode: kc });
+    await new Promise((r) => setTimeout(r, 120));
+  };
+
+  await pressKey('Escape', 'Escape', 27);
+  assert.equal(await evalJs(cdp, 'document.getElementById("screen-overlay").classList.contains("hidden")'), false, 'Escape pauses gameplay');
+  assert.equal(await evalJs(cdp, 'document.querySelector(".card h2")?.textContent'), 'Transmission Paused');
+
+  // Opening Settings from Paused and hitting Escape returns to Paused, not straight to playing
+  await evalJs(cdp, 'document.getElementById("btn-pause-settings").click()');
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(await evalJs(cdp, 'document.querySelector(".card h2")?.textContent'), 'Engineering, Audio & Save Data');
+  assert.match(await evalJs(cdp, 'document.querySelector(".card")?.textContent || ""'), /On-device telemetry ready to export/, 'Settings displays on-device telemetry counter');
+
+  // Spacebar toggles Quick Deuce checkbox natively while focused
+  const qdBefore = await evalJs(cdp, 'document.getElementById("set-qd").checked');
+  await evalJs(cdp, 'document.getElementById("set-qd").focus()');
+  await pressKey('Space', ' ', 32);
+  assert.equal(await evalJs(cdp, 'document.getElementById("set-qd").checked'), !qdBefore, 'Space toggles Quick Deuce checkbox');
+
+  await pressKey('Escape', 'Escape', 27);
+  assert.equal(await evalJs(cdp, 'document.querySelector(".card h2")?.textContent'), 'Transmission Paused', 'Escape from Settings returns to Paused');
+  await pressKey('Escape', 'Escape', 27);
+  assert.equal(await evalJs(cdp, 'document.getElementById("screen-overlay").classList.contains("hidden")'), true, 'Escape from Paused resumes');
+
+  await pressKey('KeyP', 'p', 80);
+  assert.equal(await evalJs(cdp, 'document.querySelector(".card h2")?.textContent'), 'Transmission Paused', 'KeyP pauses gameplay');
+  await pressKey('KeyP', 'p', 80);
+  assert.equal(await evalJs(cdp, 'document.getElementById("screen-overlay").classList.contains("hidden")'), true, 'KeyP resumes gameplay');
+
+  // Abandon back to title, test Tab/focus + Enter on Settings & Save, plus badge non-overlap & unquoted continuity box
+  await pressKey('Escape', 'Escape', 27);
+  await evalJs(cdp, 'document.getElementById("btn-quit-title").click()');
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(await evalJs(cdp, '(() => { const t = document.querySelector(".interstitial-box")?.textContent || ""; return !t.includes("“") && !t.includes("”"); })()'), true, 'Continuity box has no outer curly quotes');
+  await evalJs(cdp, 'document.getElementById("btn-open-settings").focus()');
+  await pressKey('Enter', 'Enter', 13);
+  assert.equal(await evalJs(cdp, 'document.querySelector(".card h2")?.textContent'), 'Engineering, Audio & Save Data', 'Enter activates Tab-focused button rather than btn[0]');
+  await pressKey('Escape', 'Escape', 27);
+  await evalJs(cdp, 'document.getElementById("btn-upgrades").click()');
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(await evalJs(cdp, '(() => { const b = document.querySelector(".card .fac-cat").getBoundingClientRect(); const h = document.querySelector(".card h2").getBoundingClientRect(); return b.bottom <= h.top; })()'), true, '.fac-cat badge does not overlap heading below it');
+
   // 6. OfflineAudioContext verification page
   await cdp.send('Page.navigate', { url: `${baseUrl}/tests/audio-test.html` });
   let passed = '';

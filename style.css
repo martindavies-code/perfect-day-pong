@@ -417,6 +417,11 @@ button.small {
   border-bottom: 1px solid var(--rule);
 }
 
+.btn-buy-upgrade {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .stat-strip {
   display: flex;
   flex-wrap: wrap;
@@ -458,7 +463,8 @@ button.small {
   }
   .card-header {
     flex-wrap: wrap;
-    row-gap: 4px;
+    gap: 10px;
+    row-gap: 8px;
   }
   .card h1 {
     font-size: 22px;
@@ -549,11 +555,16 @@ summary { cursor: pointer; font-weight: 700; letter-spacing: .04em; }
 
 /* Catalogue badge: filled Factory-style box. */
 .fac-cat {
+  display: inline-block;
   background: var(--accent);
   border-color: var(--accent);
   color: #111214;
   padding: 3px 8px;
   letter-spacing: 0.1em;
+}
+.fac-cat + h1,
+.fac-cat + h2 {
+  margin-top: 6px;
 }
 
 /* Card shell: more air, harder shadow. */
@@ -923,8 +934,10 @@ button.primary:focus-visible {
   border: 1px solid #ffb25e;
 }
 
-/* Keep the SPEED label on one line at very narrow widths. */
-.speed-row > span:first-child { white-space: nowrap; }
+/* Keep the STATUS and SPEED labels on one line at very narrow widths. */
+.speed-row > span:first-child,
+#hud-top > .score-block:last-child .score-row:first-child > span:first-child { white-space: nowrap; }
+#status-hud { overflow-wrap: break-word; text-align: right; }
 
 /* Three chunky timed-strike streak pips: big solid blocks, readable in
    peripheral vision, static (no animation). */
@@ -944,7 +957,7 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 }
 @media (orientation: landscape) and (max-height: 520px) {
   #topbar { min-height: 30px; padding: 2px 8px; flex-wrap: nowrap; gap: 6px; font-size: 10px; letter-spacing: 0.05em; }
-  #top-title, #audio-status, .fac-cat { display: none; }
+  #top-title, #audio-status, #topbar .fac-cat { display: none; }
   .topbar-right { flex-wrap: nowrap; gap: 6px; }
   #topbar button.small { min-height: 28px; padding: 2px 10px; font-size: 11px; }
   #hud-overlay { padding: 4px 8px; }

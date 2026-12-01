@@ -172,6 +172,9 @@ export function loadRunSnapshot() {
     if (!RESUMABLE_STATUSES.includes(r.status)) return null;
     if (!r.pickups || typeof r.pickups !== 'object' || Array.isArray(r.pickups)) return null;
     if (!Array.isArray(r.usedOpponents)) return null;
+    if (r.offeredOpponents !== undefined && !Array.isArray(r.offeredOpponents)) return null;
+    if (r.offeredPickups !== undefined && !Array.isArray(r.offeredPickups)) return null;
+    if (r.status === 'playing' && (typeof r.currentOpponentId !== 'string' || !r.currentOpponentId)) return null;
     if (!r.upgradeLevels || typeof r.upgradeLevels !== 'object') return null;
     return r;
   } catch {

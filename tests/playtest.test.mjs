@@ -167,3 +167,71 @@ console.log('Playtest controls, spin guide, scoring, route, local-only voice and
   assert.match(getSpokenScoreCall(mpO, { player: 'Birt', opponent: 'Brodsky Quartet' }), /^Match point, Brodsky Quartet\. /);
   assert.equal(getScoreCall({ ...mpO, winner: 'opponent' }, dando), 'Match to Dando.');
 }
+
+// Escape/KeyP separation, native form control pass-through, and unexpected pointerUnlock.
+{
+  const oldWindow = globalThis.window, oldDocument = globalThis.document;
+  const oldGetGamepads = navigator.getGamepads;
+  const w = new EventTarget(), d = new EventTarget(), c = new EventTarget();
+  c.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 });
+  c.requestPointerLock = () => {};
+  d.exitPointerLock = () => {
+    d.pointerLockElement = null;
+    d.dispatchEvent(new Event('pointerlockchange'));
+  };
+  navigator.getGamepads = () => [];
+  globalThis.window = w; globalThis.document = d;
+  try {
+    const input = createInputManager(c, () => ({ mouseSensitivity: 1 }));
+    const seen = [];
+    for (const ev of ['pause', 'escape', 'back', 'confirm', 'nav', 'pointerUnlock']) {
+      input.on(ev, () => seen.push(ev));
+    }
+
+    const mkKey = (code, target = { tagName: 'BODY' }) => {
+      let prevented = false;
+      const e = new Event('keydown');
+      e.code = code;
+      Object.defineProperty(e, 'target', { value: target });
+      e.preventDefault = () => { prevented = true; };
+      w.dispatchEvent(e);
+      w.dispatchEvent(Object.assign(new Event('keyup'), { code }));
+      return prevented;
+    };
+
+    assert.equal(mkKey('Escape'), false);
+    assert.deepEqual(seen, ['escape'], 'Escape emits only escape, never pause+back');
+
+    seen.length = 0;
+    mkKey('KeyP');
+    assert.deepEqual(seen, ['pause'], 'KeyP emits only pause, never back');
+
+    seen.length = 0;
+    assert.equal(mkKey('Space', { tagName: 'INPUT' }), false, 'Form control Space is not prevented');
+    assert.equal(mkKey('ArrowDown', { tagName: 'SELECT' }), false, 'Form control ArrowDown is not prevented');
+    assert.deepEqual(seen, [], 'Form controls do not trigger confirm/nav');
+
+    seen.length = 0;
+    mkKey('Escape', { tagName: 'INPUT' });
+    assert.deepEqual(seen, ['escape'], 'Escape still works while a form control is focused');
+
+    // Pointer lock acquired then unexpectedly lost -> emits pointerUnlock; programmatic exitPointerLock -> does NOT emit pointerUnlock
+    seen.length = 0;
+    d.pointerLockElement = c;
+    d.dispatchEvent(new Event('pointerlockchange'));
+    d.pointerLockElement = null;
+    d.dispatchEvent(new Event('pointerlockchange'));
+    assert.deepEqual(seen, ['pointerUnlock'], 'Unexpected pointer lock drop emits pointerUnlock');
+
+    seen.length = 0;
+    d.pointerLockElement = c;
+    d.dispatchEvent(new Event('pointerlockchange'));
+    input.exitPointerLock();
+    assert.deepEqual(seen, [], 'Programmatic exitPointerLock does not emit pointerUnlock');
+    input.destroy();
+  } finally {
+    globalThis.window = oldWindow;
+    globalThis.document = oldDocument;
+    navigator.getGamepads = oldGetGamepads;
+  }
+}
