@@ -19,6 +19,7 @@ import {
   createPaddle,
   clampPaddle,
   createBall,
+  applySphereContactImpulse,
   stepBallPhysics,
   createTimedStrikeState,
   timedStrikeClick,
@@ -186,7 +187,7 @@ let lastPointerUnlockPauseAt = 0;
 let idleBallQuat = createBallOrientation();
 let settingsPreviewQuat = createBallOrientation();
 const settingsPreviewMat3 = new Float32Array(9);
-const PREVIEW_SPIN_BALL = { vx: 1.6, vy: 0.7, vz: 2.6, spinX: 1.45, spinY: 0.85 };
+const PREVIEW_SPIN_BALL = { omegaX: -4.2, omegaY: 7.5, omegaZ: 1.1 };
 let newlyUnlockedPatterns = [];
 
 const narrowRouteMq = typeof matchMedia === 'function' ? matchMedia('(max-width: 600px)') : null;
@@ -560,7 +561,7 @@ function launchServe() {
   m.stickyTimer = 0;
   m.hueyShiftedThisFlight = false;
   m.ai.wasApproaching = false;
-  m.ballQuat = createBallOrientation();
+  if (!m.ballQuat) m.ballQuat = createBallOrientation();
 
   if (isPlayerServe) {
     m.ball = createBall({
@@ -571,6 +572,18 @@ function launchServe() {
       vy: 1.25 + (m.rng() - 0.5) * 1.2,
       vz: baseZ,
     });
+    if (Math.hypot(m.playerPaddle.vx || 0, m.playerPaddle.vy || 0) > 0.2) {
+      applySphereContactImpulse(
+        m.ball,
+        0, 0, 0,
+        m.ball.vx, m.ball.vy, m.ball.vz,
+        0, 0, -1,
+        (m.playerPaddle.vx || 0) * m.spinMultiplier,
+        (m.playerPaddle.vy || 0) * m.spinMultiplier,
+        0.85 * m.spinMultiplier,
+        0.30
+      );
+    }
   } else {
     const tomBoost = m.oppDef.id === 'tom_jones' ? 1.12 : 1.0;
     m.ball = createBall({
@@ -581,6 +594,19 @@ function launchServe() {
       vy: 1.25 + (m.rng() - 0.5) * 1.2,
       vz: -baseZ * tomBoost,
     });
+    const oppBias = m.oppDef.spinBias || 0;
+    if (Math.hypot(m.opponentPaddle.vx || 0, m.opponentPaddle.vy || 0) > 0.2 || oppBias !== 0) {
+      applySphereContactImpulse(
+        m.ball,
+        0, 0, 0,
+        m.ball.vx, m.ball.vy, m.ball.vz,
+        0, 0, 1,
+        ((m.opponentPaddle.vx || 0) + oppBias * 3.5) * m.spinMultiplier,
+        (m.opponentPaddle.vy || 0) * m.spinMultiplier,
+        0.85 * m.spinMultiplier,
+        0.30
+      );
+    }
   }
   m.phase = 'rally';
   m.announcer = getScoreCall(m.score, scoreCallNames(m));
@@ -1624,8 +1650,21 @@ input.on('padDisconnect', () => {
 });
 function releaseStickyBall(m) {
   m.stickyTimer = 0;
+  const inVx = m.ball.vx, inVy = m.ball.vy, inVz = m.ball.vz;
   m.ball.vx += m.playerPaddle.vx * 0.4;
   m.ball.vy += m.playerPaddle.vy * 0.3;
+  if (Math.hypot(m.playerPaddle.vx || 0, m.playerPaddle.vy || 0) > 0.2) {
+    applySphereContactImpulse(
+      m.ball,
+      inVx, inVy, inVz,
+      m.ball.vx, m.ball.vy, m.ball.vz,
+      0, 0, -1,
+      (m.playerPaddle.vx || 0) * m.spinMultiplier,
+      (m.playerPaddle.vy || 0) * m.spinMultiplier,
+      0.85 * m.spinMultiplier,
+      0.30
+    );
+  }
 }
 
 input.on('nav', (dir) => {
@@ -1912,6 +1951,9 @@ function stepFixed(dt, inp) {
         }
         if (ev.side === 'player' && m.stickyEnabled && m.rallyHits > 1) {
           m.stickyTimer = 0.28;
+          m.ball.omegaX = 0;
+          m.ball.omegaY = 0;
+          m.ball.omegaZ = 0;
           if (tel) tel.stickyCatches += 1;
         }
         m.flashes.push({
