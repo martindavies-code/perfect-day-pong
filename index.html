@@ -19,7 +19,7 @@
         <span class="bbc-ident" aria-hidden="true">
           <span class="bbc-blocks"><i>P</i><i>D</i><i>P</i></span>
           <span class="bbc-sport-word">SPORT</span>
-          <svg class="bbc-orbit-mini" viewBox="0 0 28 28"><circle cx="14" cy="14" r="5.2" fill="#f4f7fc"/><ellipse cx="14" cy="14" rx="12" ry="4.5" fill="none" stroke="#2ea8ff" stroke-width="1.6" transform="rotate(-26 14 14)"/><ellipse cx="14" cy="14" rx="12" ry="4.5" fill="none" stroke="#f7d038" stroke-width="1.6" transform="rotate(26 14 14)"/><ellipse cx="14" cy="14" rx="12" ry="4.5" fill="none" stroke="#e11d48" stroke-width="1.4" transform="rotate(90 14 14)"/></svg>
+          <svg class="bbc-orbit-mini" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#2ea8ff" stroke-width="2" transform="rotate(-26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#f7d038" stroke-width="2" transform="rotate(26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#e11d48" stroke-width="1.8" transform="rotate(90 12 12)"/><circle cx="12" cy="12" r="4.2" fill="#f4f7fc"/></svg>
         </span>
         <span class="fac-cat" id="cat-badge">PDP 001</span>
         <span id="top-title">BBC / ROOM TEN — GRANDSTAND 97</span>
@@ -159,10 +159,10 @@
                 </div>
                 <div class="spin-viz">
                   <span class="spin-arrows" id="spin-arrows" aria-hidden="true">
-                    <i data-dir="l">&#9664;</i>
-                    <i data-dir="u">&#9650;</i>
-                    <i data-dir="d">&#9660;</i>
-                    <i data-dir="r">&#9654;</i>
+                    <i data-dir="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M19 15c-3-3.5-8-4.5-14-3"/><path d="M9 8l-4 4 4 4"/></svg></i>
+                    <i data-dir="u"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 19c3.5-3 4.5-8 3-14"/><path d="M8 9l4-4 4 4"/></svg></i>
+                    <i data-dir="d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 5c3.5 3 4.5 8 3 14"/><path d="M8 15l4 4 4-4"/></svg></i>
+                    <i data-dir="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 15c3-3.5 8-4.5 14-3"/><path d="M15 8l4 4-4 4"/></svg></i>
                   </span>
                   <span class="spin-meter" id="spin-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 </div>
@@ -172,8 +172,12 @@
             <section class="hud-module hud-ignition-mod" id="hud-ignition-box" data-fire="false">
               <div class="score-row streak-row">
                 <span class="hud-kicker hud-rail-only">TIMED STRIKE</span>
-                <span id="streak-hud" class="streak-pips" role="img" aria-label="Timed strike streak"><i></i><i></i><i></i></span>
-                <span id="onfire-hud" class="onfire-badge" hidden>ON FIRE</span>
+                <span id="streak-hud" class="streak-pips" role="img" aria-label="Timed strike streak">
+                  <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg></i>
+                  <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg></i>
+                  <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg></i>
+                </span>
+                <span id="onfire-hud" class="onfire-badge" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3c2.5 3.5 5 6.2 5 10a5 5 0 0 1-10 0c0-2.4 1.2-4.4 2.5-6 0 2 1.2 3 2.5 3 0-2.5 0-4.8 0-7z"/></svg><span>ON FIRE</span></span>
               </div>
             </section>
 

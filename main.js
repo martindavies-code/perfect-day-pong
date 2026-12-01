@@ -136,42 +136,52 @@ let tempoPipsShown = -1;
 let spinHudLastKey = '';
 let lastHudLayoutKey = '';
 
+const SVG_ICONS = {
+  orbit: '<svg class="bbc-orbit-mini" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#2ea8ff" stroke-width="2" transform="rotate(-26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#f7d038" stroke-width="2" transform="rotate(26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#e11d48" stroke-width="1.8" transform="rotate(90 12 12)"/><circle cx="12" cy="12" r="4.2" fill="#f4f7fc"/></svg>',
+  licence: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="1"/><path d="M8 3l4 4 4-4"/><rect x="6.5" y="10.5" width="11" height="6" fill="currentColor" stroke="none" class="lic-screen"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  shades: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="7.5" cy="12" r="4"/><circle cx="16.5" cy="12" r="4"/><line x1="11.5" y1="12" x2="12.5" y2="12"/></svg>',
+  crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 18V8l4.5 4L12 6l3.5 6L20 8v10H4z"/></svg>',
+  gem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12,3 21,12 12,21 3,12"/></svg>',
+  split: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M9 9c0-2.2 1.5-3.5 3.2-3.5 1.8 0 3.3 1.2 3.3 3 0 1.8-3.5 2.4-3.5 4.8"/><rect x="11" y="16.5" width="2.2" height="2.2" fill="currentColor" stroke="none"/></svg>',
+};
+
 const PICKUP_UI = {
   bat_size: {
     stat: '+18% BAT SIZE',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 12h10M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="6" width="18" height="12"/><path d="M7 12h10M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>',
   },
   bat_speed: {
     stat: '+18% BAT SPEED',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M13 3L5 14h6l-1 7 9-11h-6V3z"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg>',
   },
   tempo_control: {
     stat: '+10% BAT SPEED',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><line x1="6" y1="4" x2="6" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/><rect x="4" y="8" width="4" height="3" fill="currentColor"/><rect x="10" y="13" width="4" height="3" fill="currentColor"/><rect x="16" y="6" width="4" height="3" fill="currentColor"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><line x1="6" y1="4" x2="6" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/><rect x="4" y="8" width="4" height="3" fill="currentColor" stroke="none"/><rect x="10" y="13" width="4" height="3" fill="currentColor" stroke="none"/><rect x="16" y="6" width="4" height="3" fill="currentColor" stroke="none"/></svg>',
   },
   extra_life: {
     stat: '+1 LICENCE FEE',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M8 3l4 3 4-3"/><line x1="12" y1="10" x2="12" y2="15"/><line x1="9.5" y1="12.5" x2="14.5" y2="12.5"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="7" width="18" height="13"/><path d="M8 3l4 4 4-4"/><line x1="12" y1="10.5" x2="12" y2="16.5"/><line x1="9" y1="13.5" x2="15" y2="13.5"/></svg>',
   },
   curve_master: {
     stat: '+35% BALL SPIN',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 18C6 9 12 6 19 6"/><path d="M15 3l4 3-4 3"/><circle cx="7" cy="17" r="2.2" fill="currentColor" stroke="none"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 18C6 9 12 6 19 6"/><path d="M15 3l4 3-4 3"/><circle cx="6.5" cy="17.5" r="2.2" fill="currentColor" stroke="none"/></svg>',
   },
   shadow_sight: {
     stat: 'DEPTH & FLOOR CUES',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
   },
   second_chance: {
     stat: 'REPLAY 1ST LOSS',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 10a7 7 0 1 1 1.5 7.5"/><path d="M6 5v5h5"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 10a7 7 0 1 1 1.5 7.5"/><path d="M6 5v5h5"/></svg>',
   },
   sticky_bat: {
     stat: '0.3s CATCH HOLD',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M6 5v8a6 6 0 0 0 12 0V5"/><line x1="6" y1="9" x2="9" y2="9"/><line x1="15" y1="9" x2="18" y2="9"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 5v8a6 6 0 0 0 12 0V5"/><line x1="6" y1="9" x2="9" y2="9"/><line x1="15" y1="9" x2="18" y2="9"/></svg>',
   },
   fee_grant: {
     stat: '+15 FEE POINTS',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 10h6M9 14h6"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 10h6M9 14h6"/></svg>',
   },
 };
 
@@ -889,7 +899,7 @@ function updateHud() {
 
     let icons = '';
     for (let i = 0; i < runState.maxLives; i++) {
-      icons += `<span class="licence-icon ${i < runState.lives ? '' : 'lost'}" title="TV Licence fee"></span>`;
+      icons += `<span class="licence-icon ${i < runState.lives ? '' : 'lost'}" title="TV Licence fee">${SVG_ICONS.licence}</span>`;
     }
     setHudHtml(livesHud, `LICENCE FEES ${icons}`);
 
@@ -930,7 +940,14 @@ function updateHud() {
           const idx = g * 3 + k;
           const cls = idx < curMatch ? 'done' : idx === curMatch ? 'now' : 'todo';
           const boss = idx === 5 || idx === 8 ? ' boss' : '';
-          ladderHtml += `<i class="${cls}${boss}" title="Match ${idx + 1}"></i>`;
+          const inner = idx < curMatch
+            ? SVG_ICONS.check
+            : idx === 5
+              ? SVG_ICONS.shades
+              : idx === 8
+                ? SVG_ICONS.crown
+                : '';
+          ladderHtml += `<i class="${cls}${boss}" title="Match ${idx + 1}">${inner}</i>`;
         }
         ladderHtml += '</span>';
       }
@@ -1186,58 +1203,51 @@ function renderMechanicsHtml() {
     <div class="mech-grid">
       <div class="mech-card">
         <div class="mech-head">
+          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="4" y="6" width="16" height="12"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></span>
           <strong>AIM AT CONTACT</strong>
-          <svg class="mech-ico" viewBox="0 0 64 42" aria-hidden="true">
-            <rect x="14" y="9" width="36" height="24" fill="none" stroke="#f7d038" stroke-width="2"/>
-            <circle cx="32" cy="21" r="2.2" fill="#f4f7fc"/>
-            <path d="M10 21H3M3 21l3-3M3 21l3 3M54 21h7M61 21l-3-3M61 21l-3 3M32 6V1M32 1l-3 3M32 1l3 3M32 36v5M32 41l-3-3M32 41l3-3" stroke="#2ea8ff" stroke-width="1.6" stroke-linecap="square" fill="none"/>
-          </svg>
         </div>
         <ul class="mech-list">
-          <li><kbd class="k-dir">◀ ▶</kbd><span>Bat edge angles shot <b>Left / Right</b></span></li>
-          <li><kbd class="k-dir">▲ ▼</kbd><span>Top / bottom <b>Lifts / Dips</b> launch</span></li>
-          <li><kbd class="k-dir">●</kbd><span>Centre returns straight <i>(gravity pulls down)</i></span></li>
+          <li><kbd class="k-dir">L / R</kbd><span>Bat edge angles shot <b>Left / Right</b></span></li>
+          <li><kbd class="k-dir">U / D</kbd><span>Top / bottom <b>Lifts / Dips</b> launch</span></li>
+          <li><kbd class="k-dir">CTR</kbd><span>Centre returns straight <i>(gravity pulls down)</i></span></li>
         </ul>
       </div>
 
       <div class="mech-card">
         <div class="mech-head">
+          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 18C6 9 12 6 20 6"/><path d="M16 3l4 3-4 3"/><circle cx="6" cy="18" r="2.2" fill="currentColor" stroke="none"/></svg></span>
           <strong>SWIPE FOR CURVE</strong>
-          <svg class="mech-ico" viewBox="0 0 64 42" aria-hidden="true">
-            <path d="M12 32 C22 10, 44 10, 54 24" fill="none" stroke="#2ea8ff" stroke-width="2" stroke-dasharray="3 2"/>
-            <circle cx="54" cy="24" r="3.5" fill="#f7d038"/>
-            <path d="M6 26h14M17 23l3 3-3 3" stroke="#f4f7fc" stroke-width="1.6" fill="none" stroke-linecap="square"/>
-          </svg>
         </div>
         <ul class="mech-list">
-          <li><kbd class="k-dir">⇄ ⇅</kbd><span><b>Move bat at hit</b> to whip speed &amp; bend</span></li>
-          <li><kbd class="k-dir">↺</kbd><span>Still edge hit adds mild counter-curve</span></li>
-          <li><kbd class="k-dir">✦</kbd><span><b>Curve Master</b> adds <b>+35%</b> spin / stack</span></li>
+          <li><kbd class="k-dir">SWIPE</kbd><span><b>Move bat at hit</b> to whip speed &amp; bend</span></li>
+          <li><kbd class="k-dir">EDGE</kbd><span>Still edge hit adds mild counter-curve</span></li>
+          <li><kbd class="k-dir">+35%</kbd><span><b>Curve Master</b> boosts spin per stack</span></li>
         </ul>
       </div>
 
       <div class="mech-card">
         <div class="mech-head">
+          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg></span>
           <strong>TIMED STRIKE &amp; ON FIRE</strong>
-          <div class="mech-pips" aria-hidden="true"><i></i><i></i><i></i><span>ON FIRE</span></div>
         </div>
         <ul class="mech-list">
-          <li><kbd class="k-hot">●</kbd><span><b>Optional:</b> click/tap right at bat hit (±0.1s) for pace</span></li>
-          <li><kbd class="k-hot">3×</kbd><span>Three in a row triggers <b>ON FIRE</b> (5s blaze)</span></li>
-          <li><kbd class="k-dir">✓</kbd><span>Bad timing resets streak only — return still counts</span></li>
+          <li><kbd class="k-hot">±0.1s</kbd><span><b>Optional:</b> click/tap right at bat hit for pace</span></li>
+          <li><kbd class="k-hot">3× HIT</kbd><span>Three in a row triggers <b>ON FIRE</b> (5s blaze)</span></li>
+          <li><kbd class="k-dir">SAFE</kbd><span>Early/late resets streak only — return still counts</span></li>
         </ul>
       </div>
 
       <div class="mech-card">
         <div class="mech-head">
+          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="6" width="18" height="12"/><path d="M8 12h4M10 10v4"/><circle cx="16.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="13.5" r="1.2" fill="currentColor" stroke="none"/></svg></span>
           <strong>CONTROLS &amp; SCORING</strong>
-          <span class="mech-score-pill">YOU vs OPP · TO 4</span>
+          <span class="mech-score-pill">TO 4</span>
         </div>
         <ul class="mech-list">
           <li><kbd class="k-ctrl">MOUSE</kbd><span>Direct track · Click serve/lock · <b>Esc</b> pause</span></li>
           <li><kbd class="k-ctrl">TOUCH</kbd><span>Drag bat · Tap (or 2nd finger) serve/strike</span></li>
-          <li><kbd class="k-ctrl">KEYS</kbd><span><b>WASD</b> / <kbd>◀</kbd><kbd>▲</kbd><kbd>▼</kbd><kbd>▶</kbd> + <b>Space</b> · or <b>Gamepad</b></span></li>
-          <li><kbd class="k-dir">4+</kbd><span>First to 4 by 2 pts · <b>SPEED</b> ramps each rally</span></li>
+          <li><kbd class="k-ctrl">KEYS</kbd><span><b>WASD</b> / Arrows + <b>Space</b> · or <b>Gamepad</b></span></li>
+          <li><kbd class="k-dir">WIN 2</kbd><span>First to 4 by 2 pts · <b>SPEED</b> ramps each rally</span></li>
         </ul>
       </div>
     </div>
@@ -1249,12 +1259,12 @@ function renderRouteHtml({ open = true, interactive = false } = {}) {
     <summary>Your run route · ${esc(runState.seed)}</summary>
     <div class="route-map-wrap">${renderRouteMapSvg(runState, { vertical, interactive })}</div>
     <div class="route-legend" aria-hidden="true">
-      <span><i class="rl-dot past"></i> Defeated</span>
+      <span><i class="rl-dot past">${SVG_ICONS.check}</i> Defeated</span>
       <span><i class="rl-dot current"></i> Next Choice</span>
-      <span><i class="rl-dot pool">?</i> Future Split</span>
-      <span><i class="rl-gem"></i> Pickup</span>
-      <span>★ Bono</span>
-      <span>♛ Lou Reed</span>
+      <span><i class="rl-dot pool">${SVG_ICONS.split}</i> Future Split</span>
+      <span><i class="rl-gem">${SVG_ICONS.gem}</i> Pickup</span>
+      <span>${SVG_ICONS.shades} Bono</span>
+      <span>${SVG_ICONS.crown} Lou Reed</span>
     </div>
     <p class="route-key">Seed ${esc(runState.seed)} · Future splits draw 2 remaining Act artists at each step.</p>
   </details>`;
@@ -1351,13 +1361,7 @@ function renderOverlay() {
               <span class="sleeve-meta bbc-kicker-mark">
                 <span class="bbc-blocks" aria-hidden="true"><b>B</b><b>B</b><b>C</b></span>
                 <span class="bbc-sport-word">SPORT</span>
-                <svg class="bbc-orbit-mini" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-                  <circle cx="14" cy="14" r="7.5" fill="#f4f7fc" fill-opacity="0.12" stroke="#f4f7fc" stroke-width="1"/>
-                  <ellipse cx="14" cy="14" rx="12" ry="4.6" fill="none" stroke="#2ea8ff" stroke-width="1.5" transform="rotate(-24 14 14)"/>
-                  <ellipse cx="14" cy="14" rx="12" ry="4.6" fill="none" stroke="#f7d038" stroke-width="1.3" transform="rotate(24 14 14)"/>
-                  <ellipse cx="14" cy="14" rx="11.5" ry="3.8" fill="none" stroke="#e11d48" stroke-width="1.15" transform="rotate(72 14 14)"/>
-                  <circle cx="14" cy="14" r="2.2" fill="#f4f7fc"/>
-                </svg>
+                ${SVG_ICONS.orbit}
                 <span>ROOM TEN</span>
               </span>
             </div>
@@ -1543,9 +1547,11 @@ function renderOverlay() {
   } else if (screen === 'choose_pickup' && runState) {
     const choicesHtml = runState.offeredPickups.map((id) => {
       const p = PICKUPS[id];
+      const ui = PICKUP_UI[id];
       const cur = id === 'extra_life' ? runState.lives : (runState.pickups[id] || 0);
       return `
         <button class="choice-card btn-pick-up" data-pickup="${id}" type="button">
+          ${ui?.svg ? `<span class="choice-ico" aria-hidden="true">${ui.svg}</span>` : ''}
           <div class="choice-title">${p.name}</div>
           <div class="choice-sub">${p.desc}</div>
           <div class="choice-cta">
