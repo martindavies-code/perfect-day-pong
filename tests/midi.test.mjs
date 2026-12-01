@@ -40,9 +40,7 @@ assert.equal(loadMotif(store), null);
 saveMotif(null, store);
 assert.equal(loadMotif(store), null);
 
-// Birt cards: every sourced card cites its source; satire is labelled as invented.
-const birt = INTERSTITIAL_CARDS.filter(c => c.tag === 'SOURCED' || c.tag === 'SATIRE, INVENTED');
-assert.ok(birt.filter(c => c.tag === 'SOURCED').length >= 5);
-assert.ok(birt.filter(c => c.tag === 'SOURCED').every(c => /Wikipedia/.test(c.source)));
-assert.ok(birt.filter(c => c.tag === 'SATIRE, INVENTED').every(c => !/["“]/.test(c.text) && !c.source));
-console.log('MIDI motif and Birt card regressions passed.');
+// Quote cards: every entry is an authenticated quote by or about John Birt with speaker and source.
+assert.ok(INTERSTITIAL_CARDS.length >= 12);
+assert.ok(INTERSTITIAL_CARDS.every(c => (c.tag === 'JOHN BIRT' || c.tag === 'ON JOHN BIRT') && c.speaker && c.source && c.text));
+console.log('MIDI motif and Birt quote card regressions passed.');

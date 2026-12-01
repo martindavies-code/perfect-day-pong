@@ -1,5 +1,10 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 1 December verified John Birt quotes & title cleanup
+- Verified quote deck (`content.js`, `main.js`, `style.css`): removed all invented satire (`SATIRE, INVENTED`), `PERIOD STYLE`, and mock BBC continuity (`ORIGINAL`) interstitial cards. Replaced `INTERSTITIAL_CARDS` exclusively with 19 verified verbatim quotes by John Birt (`JOHN BIRT`) and named contemporaries about him (`ON JOHN BIRT`: Greg Dyke, Michael Grade, John Tusa, Michael Checkland, Janet Street-Porter, Cilla Black, Nigel Williams, Bill Gates), each citing speaker and primary published/broadcast source (`The Guardian`, `The Observer`, `The Independent`, Edinburgh TV Festival MacTaggart Lecture, *The Harder Path*, `BBC News`).
+- Clean title intro (`main.js`, `tests/ui-progression.test.mjs`): removed the `.lead-role` dates line (`BBC Director-General, 1992–2000`) and the redundant `.note-line.persona` biography/disclaimer paragraph from the title card while retaining `You are John Birt` and the concise 1997 *Perfect Day* premise.
+- Verification: `npm test`, `npm run test:ui`, and `npm run test:touch` pass with updated quote/title assertions in `tests/birt-cards.test.mjs`, `tests/midi.test.mjs`, and `tests/ui-progression.test.mjs`.
+
 ## 1 December 1990s BBC Sport aesthetic overhaul
 - Palette transformation across all code, CSS, 3D court, and assets (`style.css`, `logic.js`, `renderer.js`, `main.js`, `route-map.js`, `ball-patterns.js`, `icon.svg`, `index.html`, `tests/audio-test.html`): removed all orange (`#e0533c`, `#ec6149`, `#ff9a3c`, `#f08a6c`) and sunset-plum (`#0d0a18`, `#181324`, `#231c36`, `#43284a`) theme tokens in favour of a mid-to-late 1990s **BBC Sport / Grandstand** palette: midnight broadcast navy (`#040b1a`), studio control-room blue (`#09152e`), slate cobalt (`#0f2247`), crisp broadcast white (`#f4f7fc`), BBC Sport cerulean (`#2ea8ff`), cobalt primary CTAs (`#1668d6`), championship gold (`#f7d038`), signal crimson (`#e11d48`), and turf emerald (`#12a150`).
 - 1997 BBC Sport iconography & broadcast craft:

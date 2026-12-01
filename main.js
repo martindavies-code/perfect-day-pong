@@ -333,8 +333,8 @@ let shopNotice = '';
 let lastInterstitial = pickInterstitialCard(Math.random);
 const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 function renderCardHtml(card) {
-  const label = card.tag === 'SOURCED' ? 'SOURCED' : card.tag === 'SATIRE, INVENTED' ? 'SATIRE, INVENTED, NOT A QUOTE' : card.tag;
-  return `<small class="card-tag">${esc(label)}${card.source ? ' · ' + esc(card.source) : ''}</small><br>${esc(card.text)}`;
+  const attr = [card.speaker, card.source].filter(Boolean).join(' · ');
+  return `<small class="card-tag">${esc(card.tag)}</small><br>“${esc(card.text)}”${attr ? `<small class="quote-attr">— ${esc(attr)}</small>` : ''}`;
 }
 let charterReviewBanner = '';
 let prevActSeen = 1;
@@ -1310,7 +1310,6 @@ function renderOverlay() {
             <h1>Perfect Day Pong</h1>
             <p class="title-persona-lead">
               <span class="lead-you">You are John Birt</span>
-              <span class="lead-role">BBC Director-General, 1992–2000</span>
             </p>
             <p class="title-standfirst">Defeat the performing artists from the 1997 BBC <em>Perfect Day</em> broadcast across nine 3D, tennis-scored Pong matches — from Sheona White and Tom Jones to Bono, Elton John, David Bowie, and Lou Reed.</p>
           </div>
@@ -1329,7 +1328,6 @@ function renderOverlay() {
             </svg>
           </div>
         </div>
-        <p class="note-line persona">John Birt (BBC DG, 1992–2000). Cards marked SOURCED restate public record; SATIRE cards are invented jokes, not quotes.</p>
         <div class="stat-strip">
           <span>FEE POINTS: ${unspent}</span>
           <span>RUNS: ${saveDoc.stats.runsPlayed}</span>
