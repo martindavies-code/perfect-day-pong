@@ -1,7 +1,7 @@
 import { PERFECT_DAY_MOTIF } from './perfectday.js';
 import { BIRT_PORTRAIT_SRC } from './birt-portrait.js';
 import { OPPONENT_PORTRAITS } from './portraits.js';
-import { applyMouseSample, getScoreCall, getSpokenScoreCall, getRunRoute } from './playtest.js';
+import { applyMouseSample, getScoreCall, getSpokenScoreCall } from './playtest.js';
 import { createScoreAnnouncer } from './announcer.js';
 import {
   ROOM,
@@ -71,6 +71,18 @@ import {
 } from './diagnostics.js';
 import { createAudioEngine } from './audio.js';
 import { createRenderer } from './renderer.js';
+import {
+  BALL_PATTERNS,
+  BALL_PATTERN_LIST,
+  createBallOrientation,
+  stepBallOrientation,
+  quatToMat3,
+  drawPatternedBall,
+  getUnlockedBallPatternIds,
+  resolveActiveBallPattern,
+  getBallPatternProgress,
+} from './ball-patterns.js';
+import { renderRouteMapSvg } from './route-map.js';
 
 const canvas = document.getElementById('game-canvas');
 const overlay = document.getElementById('screen-overlay');
@@ -171,6 +183,25 @@ let lastOverlayScreen = null;
 // On pick screens nothing is highlighted until keyboard/gamepad navigation starts.
 let overlayNavActive = false;
 let lastPointerUnlockPauseAt = 0;
+let idleBallQuat = createBallOrientation();
+let settingsPreviewQuat = createBallOrientation();
+const settingsPreviewMat3 = new Float32Array(9);
+const PREVIEW_SPIN_BALL = { vx: 1.6, vy: 0.7, vz: 2.6, spinX: 1.45, spinY: 0.85 };
+let newlyUnlockedPatterns = [];
+
+const narrowRouteMq = typeof matchMedia === 'function' ? matchMedia('(max-width: 600px)') : null;
+if (narrowRouteMq && typeof narrowRouteMq.addEventListener === 'function') {
+  narrowRouteMq.addEventListener('change', () => {
+    const wrap = overlay.querySelector('.route-map-wrap');
+    if (wrap && runState) {
+      wrap.innerHTML = renderRouteMapSvg(runState, {
+        vertical: Boolean(narrowRouteMq.matches),
+        interactive: screen === 'choose_opponent',
+      });
+      if (screen === 'choose_opponent') wireRouteMapInteractions();
+    }
+  });
+}
 
 function getOverlayButtons() {
   return Array.from(overlay.querySelectorAll('button:not([disabled])'));
@@ -415,6 +446,7 @@ function scoreCallNames(m) {
 
 function startNewRun() {
   flushMatchTelemetry('abandoned');
+  newlyUnlockedPatterns = [];
   runState = createRunState({ upgradeLevels: saveDoc.upgradeLevels });
   prevActSeen = 1;
   charterReviewBanner = '';
@@ -474,6 +506,7 @@ function beginCurrentMatch() {
       predictionError: oppDef.predictionError,
     }),
     ball: createBall({ x: 0, y: 0.25, z: 0.9, vx: 0, vy: 0, vz: 0 }),
+    ballQuat: createBallOrientation(),
     phase: 'awaiting_serve',
     phaseTimer: 0,
     timed: createTimedStrikeState(),
@@ -527,6 +560,7 @@ function launchServe() {
   m.stickyTimer = 0;
   m.hueyShiftedThisFlight = false;
   m.ai.wasApproaching = false;
+  m.ballQuat = createBallOrientation();
 
   if (isPlayerServe) {
     m.ball = createBall({
@@ -615,7 +649,8 @@ function updateHud() {
   if (runState) {
     const actDef = ACTS[Math.min(2, Math.floor(runState.matchIndex / 3))];
     setHudText(catBadge, `${actDef.prefix}0${runState.matchIndex + 1}`);
-    setHudStyle(catBadge, 'color', actDef.accent);
+    setHudStyle(catBadge, 'backgroundColor', actDef.accent);
+    setHudStyle(catBadge, 'color', '#111214');
     setHudStyle(catBadge, 'borderColor', actDef.accent);
     setHudText(topTitle, `${actDef.title} // MATCH ${Math.min(9, runState.matchIndex + 1)} OF 9`);
     setHudText(seedHud, `SEED: ${runState.seed}`);
@@ -633,6 +668,7 @@ function updateHud() {
       .join(''));
   } else {
     setHudText(catBadge, 'PDP 001');
+    setHudStyle(catBadge, 'backgroundColor', '');
     setHudStyle(catBadge, 'color', '');
     setHudStyle(catBadge, 'borderColor', '');
     setHudText(topTitle, 'BBC / ROOM TEN — CONTINUITY TRANSMISSION');
@@ -691,6 +727,7 @@ function finishMatch(won) {
   }
 
   if (runState.status === 'won' || runState.status === 'lost') {
+    const beforeUnlocked = new Set(getUnlockedBallPatternIds(saveDoc));
     const earned = computeRunFeePoints(runState);
     saveDoc.totalEarned += earned;
     saveDoc.revision += 1;
@@ -700,6 +737,10 @@ function finishMatch(won) {
     if (runState.beatLouReed) saveDoc.stats.louReedWins += 1;
     saveDoc.stats.matchesWon += runState.matchesWon;
     saveDoc.stats.pointsScored += runState.pointsScored;
+    const afterUnlocked = getUnlockedBallPatternIds(saveDoc);
+    newlyUnlockedPatterns = afterUnlocked
+      .filter((id) => !beforeUnlocked.has(id))
+      .map((id) => BALL_PATTERNS[id].name);
     persistSave();
     cloud.scheduleDebouncedSync(() => saveDoc, handleCloudSyncResult);
 
@@ -711,6 +752,7 @@ function finishMatch(won) {
       bossesBeaten: runState.bossesBeaten,
       borrowedTimeBonus: runState.borrowedTimeBonus,
       seed: runState.seed,
+      unlockedPatterns: [...newlyUnlockedPatterns],
     };
     diagLog('run', 'end', {
       won: lastRunSummary.won,
@@ -718,6 +760,7 @@ function finishMatch(won) {
       pointsScored: lastRunSummary.pointsScored,
       earned: lastRunSummary.earned,
       borrowedTimeBonus: lastRunSummary.borrowedTimeBonus,
+      unlockedPatterns: lastRunSummary.unlockedPatterns,
     });
     screen = 'run_end';
     renderOverlay();
@@ -810,11 +853,58 @@ function renderMechanicsHtml() {
     <p>Mouse follows your latest position without easing. Click to serve and lock the pointer; Esc pauses and releases it. On a touchscreen, drag to move the bat, tap to serve or strike, or tap with a second finger while dragging. WASD / arrows or a gamepad also work. The ball quickens on its own as the rally builds; the SPEED meter shows how fast it is travelling. Bat-speed upgrades affect keys / gamepad, not direct mouse tracking.</p>
     <p>Scores read YOU first, opponent second. Win four points with a two-point lead; Quick Deuce can add a deciding point. Voice is optional and never holds up a serve.</p></details>`;
 }
-function renderRouteHtml() {
-  const nodes = getRunRoute(runState);
-  return `<details class="run-route" open><summary>Your run route · ${runState.seed}</summary>
-    <p class="route-key">Choose one branch at each split. Future pairs are drawn later from the remaining Act pool, using the seed plus your opponent and pickup choices. They are not a fixed advance list.</p>
-    <div class="route-acts">${[1, 2, 3].map(act => `<section><h3>ACT ${act}</h3><ol>${nodes.filter(n => n.act === act).map(n => `<li class="route-node ${n.current ? 'current' : ''} ${n.past ? 'past' : ''}"><span class="route-label">${n.index + 1} · ${n.past ? 'PLAYED' : n.current ? 'NEXT' : n.type === 'fixed' ? 'FIXED' : 'BRANCH'}</span><strong>${n.type === 'pool' ? 'Choose 1 of 2' : n.names.join(' / ')}</strong>${n.type === 'pool' ? `<small>Possible: ${n.names.join(', ')}</small>` : ''}</li>`).join('')}</ol></section>`).join('')}</div></details>`;
+function renderRouteHtml({ open = true, interactive = false } = {}) {
+  const vertical = Boolean(narrowRouteMq?.matches);
+  return `<details class="run-route"${open ? ' open' : ''}>
+    <summary>Your run route · ${esc(runState.seed)}</summary>
+    <div class="route-map-wrap">${renderRouteMapSvg(runState, { vertical, interactive })}</div>
+    <div class="route-legend" aria-hidden="true">
+      <span><i class="rl-dot past"></i> Defeated</span>
+      <span><i class="rl-dot current"></i> Next Choice</span>
+      <span><i class="rl-dot pool">?</i> Future Split</span>
+      <span><i class="rl-gem"></i> Pickup</span>
+      <span>★ Bono</span>
+      <span>♛ Lou Reed</span>
+    </div>
+    <p class="route-key">Seed ${esc(runState.seed)} · Future splits draw 2 remaining Act artists at each step.</p>
+  </details>`;
+}
+
+function wireRouteMapInteractions() {
+  const wrap = overlay.querySelector('.route-map-wrap');
+  if (!wrap) return;
+  const setHoverOpp = (oppId) => {
+    for (const el of wrap.querySelectorAll('.rm-node-item[data-route-opp]')) {
+      el.classList.toggle('is-highlighted', Boolean(oppId && el.dataset.routeOpp === oppId));
+    }
+    for (const el of wrap.querySelectorAll('.rm-edge[data-route-edge-opp]')) {
+      el.classList.toggle('is-highlighted', Boolean(oppId && el.dataset.routeEdgeOpp === oppId));
+    }
+    for (const btn of overlay.querySelectorAll('.btn-pick-opp')) {
+      btn.classList.toggle('route-linked', Boolean(oppId && btn.dataset.opp === oppId));
+    }
+  };
+  for (const btn of overlay.querySelectorAll('.btn-pick-opp')) {
+    const id = btn.dataset.opp;
+    btn.addEventListener('mouseenter', () => setHoverOpp(id));
+    btn.addEventListener('mouseleave', () => setHoverOpp(null));
+    btn.addEventListener('focus', () => setHoverOpp(id));
+    btn.addEventListener('blur', () => setHoverOpp(null));
+  }
+  for (const node of wrap.querySelectorAll('.rm-node-item.clickable[data-route-opp]')) {
+    const id = node.dataset.routeOpp;
+    node.addEventListener('mouseenter', () => setHoverOpp(id));
+    node.addEventListener('mouseleave', () => setHoverOpp(null));
+    node.addEventListener('click', () => {
+      overlay.querySelector(`.btn-pick-opp[data-opp="${id}"]`)?.click();
+    });
+    node.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        overlay.querySelector(`.btn-pick-opp[data-opp="${id}"]`)?.click();
+      }
+    });
+  }
 }
 
 // Title transmission clock: one interval at a time, ticks only while the
@@ -871,8 +961,11 @@ function renderOverlay() {
               <span class="sleeve-meta">BBC / ROOM TEN ROGUELIKE</span>
             </div>
             <h1>Perfect Day Pong</h1>
-            <p class="title-persona-lead"><span class="lead-you">You are John Birt</span></p>
-            <p class="title-standfirst">Nine matches. Three Acts. One Director-General. True 3D, tennis-scored Pong haunted by late-night continuity.</p>
+            <p class="title-persona-lead">
+              <span class="lead-you">You are John Birt</span>
+              <span class="lead-role">BBC Director-General, 1992–2000</span>
+            </p>
+            <p class="title-standfirst">Defeat the performing artists from the 1997 BBC <em>Perfect Day</em> broadcast across nine 3D, tennis-scored Pong matches — from Sheona White and Tom Jones to Bono, Elton John, David Bowie, and Lou Reed.</p>
           </div>
           <div class="sleeve-side">
             <img class="birt-portrait" src="${BIRT_PORTRAIT_SRC}" width="112" height="112" alt="Pixel-art portrait of John Birt, BBC Director-General, 1997" />
@@ -888,7 +981,7 @@ function renderOverlay() {
             </svg>
           </div>
         </div>
-        <p class="note-line persona">John Birt: BBC Director-General 1992 to 2000. Cards marked SOURCED restate public record; SATIRE cards are invented jokes, not quotes.</p>
+        <p class="note-line persona">John Birt (BBC DG, 1992–2000). Cards marked SOURCED restate public record; SATIRE cards are invented jokes, not quotes.</p>
         <div class="stat-strip">
           <span>FEE POINTS: ${unspent}</span>
           <span>RUNS: ${saveDoc.stats.runsPlayed}</span>
@@ -1030,7 +1123,7 @@ function renderOverlay() {
         <div class="interstitial-box">${renderCardHtml(lastInterstitial)}</div>
         <p class="pick-lead">Select the next artist on the running order.</p>
         <div class="choice-grid">${choicesHtml}</div>
-        ${renderRouteHtml()}
+        ${renderRouteHtml({ open: true, interactive: true })}
         ${renderMechanicsHtml()}
       </div>
     `;
@@ -1046,6 +1139,7 @@ function renderOverlay() {
         beginCurrentMatch();
       };
     }
+    wireRouteMapInteractions();
   } else if (screen === 'choose_pickup' && runState) {
     const choicesHtml = runState.offeredPickups.map((id) => {
       const p = PICKUPS[id];
@@ -1073,6 +1167,7 @@ function renderOverlay() {
         </div>
         <div class="interstitial-box">${renderCardHtml(lastInterstitial)}</div>
         <div class="choice-grid">${choicesHtml}</div>
+        ${renderRouteHtml({ open: true, interactive: false })}
       </div>
     `;
     for (const btn of overlay.querySelectorAll('.btn-pick-up')) {
@@ -1104,13 +1199,18 @@ function renderOverlay() {
         <div class="btn-row">
           <button class="primary" id="btn-retry-opp" type="button">Replay ${opp.name}</button>
         </div>
+        ${renderRouteHtml({ open: false, interactive: false })}
       </div>
     `;
     document.getElementById('btn-retry-opp').onclick = () => beginCurrentMatch();
   } else if (screen === 'run_end' && lastRunSummary) {
     const s = lastRunSummary;
+    const unlockBanner = s.unlockedPatterns && s.unlockedPatterns.length > 0
+      ? `<div class="charter-bar">NEW BALL PATTERN UNLOCKED: ${esc(s.unlockedPatterns.join(', '))} — select in Settings</div>`
+      : '';
     overlay.innerHTML = `
       <div class="card">
+        ${unlockBanner}
         <div class="card-header">
           <div>
             <span class="fac-cat">${s.won ? 'TRANSMISSION COMPLETE' : 'OFF AIR'}</span>
@@ -1251,6 +1351,18 @@ function renderOverlay() {
   } else if (screen === 'settings') {
     const st = saveDoc.settings;
     const dc = diagCounts();
+    const activePatternId = resolveActiveBallPattern(saveDoc);
+    const activePatternDef = BALL_PATTERNS[activePatternId];
+    const patternButtonsHtml = BALL_PATTERN_LIST.map((p) => {
+      const prog = getBallPatternProgress(p.id, saveDoc);
+      const active = p.id === activePatternId;
+      return `
+        <button type="button" class="pattern-btn ${active ? 'active' : ''} ${prog.unlocked ? '' : 'locked'}" data-pattern="${p.id}" ${prog.unlocked ? '' : 'disabled'} aria-pressed="${active}">
+          <span class="pattern-name">${esc(p.name)}</span>
+          <span class="pattern-meta">${prog.unlocked ? (active ? 'SELECTED' : esc(p.requirementText)) : `LOCKED · ${esc(p.requirementText)} (${esc(prog.progressText)})`}</span>
+        </button>
+      `;
+    }).join('');
     overlay.innerHTML = `
       <div class="card">
         <div class="card-header">
@@ -1289,6 +1401,16 @@ function renderOverlay() {
           <label for="set-sfx">SFX Volume</label>
           <input id="set-sfx" type="range" min="0" max="1" step="0.05" value="${st.sfxVolume}" />
         </div>
+        <div class="pattern-section">
+          <div class="pattern-head">
+            <canvas id="ball-pattern-preview" width="64" height="64" aria-hidden="true"></canvas>
+            <div>
+              <div class="pattern-title">Ball Pattern — <span id="pattern-active-name">${esc(activePatternDef.name)}</span></div>
+              <div class="choice-sub" id="pattern-active-blurb">${esc(activePatternDef.blurb)}</div>
+            </div>
+          </div>
+          <div class="pattern-grid" role="group" aria-label="Ball Pattern">${patternButtonsHtml}</div>
+        </div>
         ${renderCloudBlockHtml()}
         <p class="note-line">On-device telemetry ready to export: ${dc.matches} match${dc.matches === 1 ? '' : 'es'}, ${dc.recent} recent event${dc.recent === 1 ? '' : 's'}, ${dc.errors} error${dc.errors === 1 ? '' : 's'} (nothing uploaded).</p>
         <div class="btn-row">
@@ -1303,6 +1425,29 @@ function renderOverlay() {
       </div>
     `;
     wireCloudButtons();
+    for (const pBtn of overlay.querySelectorAll('.pattern-btn:not([disabled])')) {
+      pBtn.onclick = () => {
+        const pid = pBtn.dataset.pattern;
+        st.ballPattern = pid;
+        persistSettingsChange();
+        audio.playUiBeep(760, 0.05);
+        for (const b of overlay.querySelectorAll('.pattern-btn')) {
+          const isSel = b.dataset.pattern === pid;
+          b.classList.toggle('active', isSel);
+          b.setAttribute('aria-pressed', String(isSel));
+          const def = BALL_PATTERNS[b.dataset.pattern];
+          const metaEl = b.querySelector('.pattern-meta');
+          if (metaEl && !b.disabled && def) {
+            metaEl.textContent = isSel ? 'SELECTED' : def.requirementText;
+          }
+        }
+        const def = BALL_PATTERNS[pid];
+        if (def) {
+          document.getElementById('pattern-active-name').textContent = def.name;
+          document.getElementById('pattern-active-blurb').textContent = def.blurb;
+        }
+      };
+    }
     document.getElementById('set-sens').oninput = (e) => {
       st.mouseSensitivity = parseFloat(e.target.value);
       document.getElementById('val-sens').textContent = st.mouseSensitivity.toFixed(2);
@@ -1871,6 +2016,7 @@ function stepFixed(dt, inp) {
     if (p.life <= 0) m.particles.splice(i, 1);
   }
   if (m.phase === 'rally') {
+    stepBallOrientation(m.ballQuat, m.ball, dt, { reducedMotion: REDUCED_MOTION });
     m.ballTrail.push({ x: m.ball.x, y: m.ball.y, z: m.ball.z });
     if (m.ballTrail.length > 10) m.ballTrail.shift();
     // ON FIRE: a couple of flame motes per frame; life decay keeps the count bounded.
@@ -1889,6 +2035,22 @@ function stepFixed(dt, inp) {
   }
 }
 
+function renderSettingsBallPreview(dt) {
+  if (screen !== 'settings') return;
+  const pv = document.getElementById('ball-pattern-preview');
+  if (!pv) return;
+  const pctx = pv.getContext('2d');
+  if (!pctx) return;
+  stepBallOrientation(settingsPreviewQuat, PREVIEW_SPIN_BALL, dt, { reducedMotion: REDUCED_MOTION });
+  quatToMat3(settingsPreviewQuat, settingsPreviewMat3);
+  pctx.clearRect(0, 0, pv.width, pv.height);
+  const accent = (runState ? ACTS[Math.min(2, Math.floor(runState.matchIndex / 3))]?.accent : null) || '#e0533c';
+  drawPatternedBall(pctx, pv.width * 0.5, pv.height * 0.5, pv.width * 0.4, settingsPreviewMat3, resolveActiveBallPattern(saveDoc), {
+    accent,
+    onFire: false,
+  });
+}
+
 function frame(now) {
   const rawFrameMs = Math.max(0, now - lastTime);
   const rawDt = rawFrameMs / 1000;
@@ -1899,6 +2061,8 @@ function frame(now) {
   setHudText(padHint, inp.padConnected
     ? `PAD: CONNECTED (${inp.padId.slice(0, 22)})`
     : 'PAD: NOT DETECTED');
+
+  const activePattern = resolveActiveBallPattern(saveDoc);
 
   if (screen === 'playing' && matchState) {
     const tel = matchState.telemetry;
@@ -1927,16 +2091,24 @@ function frame(now) {
       accumulator -= FIXED_DT;
     }
     audio.updateBallVoice(matchState.ball, matchState.phase === 'rally');
+    matchState.ballPattern = activePattern;
     renderer.renderMatch(matchState);
   } else {
     audio.updateBallVoice({ x: 0, y: 0, z: 8, vx: 0, vy: 0, vz: 0 }, false);
-    renderer.renderMatch(
-      matchState || {
+    if (matchState) {
+      matchState.ballPattern = activePattern;
+      renderer.renderMatch(matchState);
+    } else {
+      stepBallOrientation(idleBallQuat, PREVIEW_SPIN_BALL, clampedDt * 0.55, { reducedMotion: REDUCED_MOTION });
+      renderer.renderMatch({
         ball: createBall({ x: Math.sin(now * 0.001) * 1.5, y: 0.3, z: 8 + Math.cos(now * 0.001) * 4 }),
+        ballQuat: idleBallQuat,
+        ballPattern: activePattern,
         playerPaddle: createPaddle(),
         opponentPaddle: createPaddle(),
-      }
-    );
+      });
+    }
+    renderSettingsBallPreview(clampedDt);
   }
 
   updateHud();

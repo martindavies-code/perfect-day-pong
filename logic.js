@@ -2,6 +2,7 @@
  * Pure game logic for Perfect Day Pong.
  * Runs in both browser (ES module) and Node.js tests with zero dependencies.
  */
+import { BALL_PATTERNS, DEFAULT_BALL_PATTERN } from './ball-patterns.js';
 
 // ============================================================================
 // 1. SEEDED RNG
@@ -1192,6 +1193,7 @@ export function createDefaultSave(deviceId = 'local-device') {
       masterVolume: 0.8,
       musicVolume: 0.42,
       sfxVolume: 0.88,
+      ballPattern: DEFAULT_BALL_PATTERN,
     },
   };
 }
@@ -1278,6 +1280,7 @@ export function validateAndSanitizeSave(rawInput, { strict = false, fallbackDevi
       masterVolume: clampNum(rawSet.masterVolume, 0, 1, def.settings.masterVolume),
       musicVolume: clampNum(rawSet.musicVolume, 0, 1, def.settings.musicVolume),
       sfxVolume: clampNum(rawSet.sfxVolume, 0, 1, def.settings.sfxVolume),
+      ballPattern: typeof rawSet.ballPattern === 'string' && BALL_PATTERNS[rawSet.ballPattern] ? rawSet.ballPattern : DEFAULT_BALL_PATTERN,
     },
   };
 
