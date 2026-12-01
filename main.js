@@ -1182,12 +1182,66 @@ function wireCloudButtons() {
 }
 
 function renderMechanicsHtml() {
-  return `<details class="mechanics-guide"><summary>Aiming, spin &amp; controls</summary>
-    <div class="aim-grid"><div><strong>AIM AT CONTACT</strong><p>Hit the right / left edge of your bat to send the ball right / left. Top / bottom changes its vertical launch. The centre gives a straighter return; gravity still pulls down.</p></div>
-    <div><strong>SWIPE FOR CURVE</strong><p>Moving the bat as it hits adds sideways / vertical speed and spin. Spin bends the flight and fades over time. A still edge hit also adds a smaller counter-curve. Curve Master increases spin by 35% per stack.</p></div>
-    <div><strong>TIMED STRIKES &amp; ON FIRE</strong><p>Optional: click as the ball meets your bat (about a tenth of a second either way) for a faster return. Three timed strikes in a row and you are ON FIRE - a flaming ball and hotter returns for five seconds. A click with no contact in the window is mistimed: it costs the streak and the fire, never the return. Returning without clicking is always fine and changes nothing. Timing follows the ball, not the music.</p></div></div>
-    <p>Mouse follows your latest position without easing. Click to serve and lock the pointer; Esc pauses and releases it. On a touchscreen, drag to move the bat, tap to serve or strike, or tap with a second finger while dragging. WASD / arrows or a gamepad also work. The ball quickens on its own as the rally builds; the SPEED meter shows how fast it is travelling. Bat-speed upgrades affect keys / gamepad, not direct mouse tracking.</p>
-    <p>Scores read YOU first, opponent second. Win four points with a two-point lead; Quick Deuce can add a deciding point. Voice is optional and never holds up a serve.</p></details>`;
+  return `<details class="mechanics-guide"><summary><span>Aiming, spin &amp; controls</span><span class="mech-sum-tag">QUICK GUIDE</span></summary>
+    <div class="mech-grid">
+      <div class="mech-card">
+        <div class="mech-head">
+          <strong>AIM AT CONTACT</strong>
+          <svg class="mech-ico" viewBox="0 0 64 42" aria-hidden="true">
+            <rect x="14" y="9" width="36" height="24" fill="none" stroke="#f7d038" stroke-width="2"/>
+            <circle cx="32" cy="21" r="2.2" fill="#f4f7fc"/>
+            <path d="M10 21H3M3 21l3-3M3 21l3 3M54 21h7M61 21l-3-3M61 21l-3 3M32 6V1M32 1l-3 3M32 1l3 3M32 36v5M32 41l-3-3M32 41l3-3" stroke="#2ea8ff" stroke-width="1.6" stroke-linecap="square" fill="none"/>
+          </svg>
+        </div>
+        <ul class="mech-list">
+          <li><kbd class="k-dir">◀ ▶</kbd><span>Bat edge angles shot <b>Left / Right</b></span></li>
+          <li><kbd class="k-dir">▲ ▼</kbd><span>Top / bottom <b>Lifts / Dips</b> launch</span></li>
+          <li><kbd class="k-dir">●</kbd><span>Centre returns straight <i>(gravity pulls down)</i></span></li>
+        </ul>
+      </div>
+
+      <div class="mech-card">
+        <div class="mech-head">
+          <strong>SWIPE FOR CURVE</strong>
+          <svg class="mech-ico" viewBox="0 0 64 42" aria-hidden="true">
+            <path d="M12 32 C22 10, 44 10, 54 24" fill="none" stroke="#2ea8ff" stroke-width="2" stroke-dasharray="3 2"/>
+            <circle cx="54" cy="24" r="3.5" fill="#f7d038"/>
+            <path d="M6 26h14M17 23l3 3-3 3" stroke="#f4f7fc" stroke-width="1.6" fill="none" stroke-linecap="square"/>
+          </svg>
+        </div>
+        <ul class="mech-list">
+          <li><kbd class="k-dir">⇄ ⇅</kbd><span><b>Move bat at hit</b> to whip speed &amp; bend</span></li>
+          <li><kbd class="k-dir">↺</kbd><span>Still edge hit adds mild counter-curve</span></li>
+          <li><kbd class="k-dir">✦</kbd><span><b>Curve Master</b> adds <b>+35%</b> spin / stack</span></li>
+        </ul>
+      </div>
+
+      <div class="mech-card">
+        <div class="mech-head">
+          <strong>TIMED STRIKE &amp; ON FIRE</strong>
+          <div class="mech-pips" aria-hidden="true"><i></i><i></i><i></i><span>ON FIRE</span></div>
+        </div>
+        <ul class="mech-list">
+          <li><kbd class="k-hot">●</kbd><span><b>Optional:</b> click/tap right at bat hit (±0.1s) for pace</span></li>
+          <li><kbd class="k-hot">3×</kbd><span>Three in a row triggers <b>ON FIRE</b> (5s blaze)</span></li>
+          <li><kbd class="k-dir">✓</kbd><span>Bad timing resets streak only — return still counts</span></li>
+        </ul>
+      </div>
+
+      <div class="mech-card">
+        <div class="mech-head">
+          <strong>CONTROLS &amp; SCORING</strong>
+          <span class="mech-score-pill">YOU vs OPP · TO 4</span>
+        </div>
+        <ul class="mech-list">
+          <li><kbd class="k-ctrl">MOUSE</kbd><span>Direct track · Click serve/lock · <b>Esc</b> pause</span></li>
+          <li><kbd class="k-ctrl">TOUCH</kbd><span>Drag bat · Tap (or 2nd finger) serve/strike</span></li>
+          <li><kbd class="k-ctrl">KEYS</kbd><span><b>WASD</b> / <kbd>◀</kbd><kbd>▲</kbd><kbd>▼</kbd><kbd>▶</kbd> + <b>Space</b> · or <b>Gamepad</b></span></li>
+          <li><kbd class="k-dir">4+</kbd><span>First to 4 by 2 pts · <b>SPEED</b> ramps each rally</span></li>
+        </ul>
+      </div>
+    </div>
+  </details>`;
 }
 function renderRouteHtml({ open = true, interactive = false } = {}) {
   const vertical = Boolean(narrowRouteMq?.matches);
