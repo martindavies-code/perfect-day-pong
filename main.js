@@ -708,6 +708,7 @@ function beginCurrentMatch() {
   };
 
   screen = 'playing';
+  document.body.classList.add('in-match');
   matchState.announcer = `${getScoreCall(matchState.score, scoreCallNames(matchState))} Your serve.`;
   scoreAnnouncer.say(getSpokenScoreCall(matchState.score, scoreCallNames(matchState)));
   overlay.classList.add('hidden');
@@ -880,6 +881,8 @@ function getOpponentSpecialTag(m) {
 }
 
 function updateHud() {
+  const locked = !audio.isRunning() && !audio.isMuted();
+  setHudAttr(document.body, 'data-audio-locked', locked ? 'true' : 'false');
   setHudText(audioStatusEl, audio.isMuted()
     ? 'Sound: MUTED'
     : audio.isRunning()
@@ -1342,6 +1345,7 @@ function renderOverlay() {
   if (screen !== 'playing') scoreAnnouncer.cancel();
   updateHud();
   choiceLocked = false;
+  document.body.classList.toggle('in-match', screen === 'playing');
   if (screen === 'playing') {
     overlay.classList.add('hidden');
     return;
