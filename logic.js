@@ -277,6 +277,9 @@ export function createBall({
   vz = 11.5,
   spinX = 0,
   spinY = 0,
+  omegaX = 0,
+  omegaY = 0,
+  omegaZ = 0,
   radius = ROOM.ballRadius,
 } = {}) {
   return {
@@ -288,8 +291,81 @@ export function createBall({
     vz,
     spinX,
     spinY,
+    omegaX,
+    omegaY,
+    omegaZ,
     radius,
   };
+}
+
+export const SPHERE_SHELL_ALPHA = 2 / 3;
+export const MAX_PHYSICAL_OMEGA = 45.0;
+
+// 3D rigid thin-spherical-shell contact impulse in camera-facing right-handed coords
+// (+x right, +y up, +z toward camera = -room.z). Zero heap allocations.
+export function applySphereContactImpulse(ball, inVx, inVy, inVz, outVx, outVy, outVz, nx, ny, nz, vsx, vsy, mu, et) {
+  const r = ball.radius || ROOM.ballRadius;
+  const rcx = -r * nx;
+  const rcy = -r * ny;
+  const rcz = -r * nz;
+
+  const vinX = inVx;
+  const vinY = inVy;
+  const vinZ = -inVz;
+  const voutX = outVx;
+  const voutY = outVy;
+  const voutZ = -outVz;
+
+  const wx = ball.omegaX || 0;
+  const wy = ball.omegaY || 0;
+  const wz = ball.omegaZ || 0;
+
+  // Surface patch velocity: v_patch = v_in + omega x r_c
+  const vcx = vinX + (wy * rcz - wz * rcy);
+  const vcy = vinY + (wz * rcx - wx * rcz);
+  const vcz = vinZ + (wx * rcy - wy * rcx);
+
+  // Relative velocity wrt surface (Vs has z=0)
+  const gx = vcx - vsx;
+  const gy = vcy - vsy;
+  const gz = vcz;
+
+  const gn = gx * nx + gy * ny + gz * nz;
+  const gtx = gx - gn * nx;
+  const gty = gy - gn * ny;
+  const gtz = gz - gn * nz;
+
+  const jn = Math.abs((voutX - vinX) * nx + (voutY - vinY) * ny + (voutZ - vinZ) * nz);
+  const gripScale = (1 + et) / (1 + 1 / SPHERE_SHELL_ALPHA);
+
+  let jtx = -gripScale * gtx;
+  let jty = -gripScale * gty;
+  let jtz = -gripScale * gtz;
+  const jtMag = Math.hypot(jtx, jty, jtz);
+  const maxJt = mu * jn;
+  if (jtMag > maxJt && jtMag > 1e-9) {
+    const s = maxJt / jtMag;
+    jtx *= s;
+    jty *= s;
+    jtz *= s;
+  }
+
+  const invAlphaR = 1 / (SPHERE_SHELL_ALPHA * r);
+  let nextWx = wx + ((-ny) * jtz - (-nz) * jty) * invAlphaR;
+  let nextWy = wy + ((-nz) * jtx - (-nx) * jtz) * invAlphaR;
+  let nextWz = wz + ((-nx) * jty - (-ny) * jtx) * invAlphaR;
+
+  const mag = Math.hypot(nextWx, nextWy, nextWz);
+  if (mag > MAX_PHYSICAL_OMEGA) {
+    const clampScale = MAX_PHYSICAL_OMEGA / mag;
+    nextWx *= clampScale;
+    nextWy *= clampScale;
+    nextWz *= clampScale;
+  }
+
+  ball.omegaX = nextWx;
+  ball.omegaY = nextWy;
+  ball.omegaZ = nextWz;
 }
 
 export function checkPaddleHit(paddle, hitX, hitY, ballRadius, hitBoxes = null) {
@@ -493,6 +569,9 @@ export function stepBallPhysics(ball, playerPaddle, opponentPaddle, dt, options 
   const spinDecay = Math.exp(-0.35 * dt);
   ball.spinX *= spinDecay;
   ball.spinY *= spinDecay;
+  ball.omegaX = (ball.omegaX || 0) * spinDecay;
+  ball.omegaY = (ball.omegaY || 0) * spinDecay;
+  ball.omegaZ = (ball.omegaZ || 0) * spinDecay;
 
   ball.x += ball.vx * dt;
   ball.y += ball.vy * dt;
@@ -500,23 +579,31 @@ export function stepBallPhysics(ball, playerPaddle, opponentPaddle, dt, options 
 
   const limitX = room.halfW - ball.radius;
   if (ball.x < -limitX) {
+    const inVx = ball.vx, inVy = ball.vy, inVz = ball.vz;
     ball.x = -limitX - (ball.x + limitX);
     ball.vx = Math.abs(ball.vx);
+    applySphereContactImpulse(ball, inVx, inVy, inVz, ball.vx, ball.vy, ball.vz, 1, 0, 0, 0, 0, 0.28, 0.05);
     events.push({ type: 'wall', surface: 'left', x: -room.halfW, y: ball.y, z: ball.z });
   } else if (ball.x > limitX) {
+    const inVx = ball.vx, inVy = ball.vy, inVz = ball.vz;
     ball.x = limitX - (ball.x - limitX);
     ball.vx = -Math.abs(ball.vx);
+    applySphereContactImpulse(ball, inVx, inVy, inVz, ball.vx, ball.vy, ball.vz, -1, 0, 0, 0, 0, 0.28, 0.05);
     events.push({ type: 'wall', surface: 'right', x: room.halfW, y: ball.y, z: ball.z });
   }
 
   const limitY = room.halfH - ball.radius;
   if (ball.y < -limitY) {
+    const inVx = ball.vx, inVy = ball.vy, inVz = ball.vz;
     ball.y = -limitY - (ball.y + limitY);
     ball.vy = Math.max(1.2, Math.abs(ball.vy) * 0.96);
+    applySphereContactImpulse(ball, inVx, inVy, inVz, ball.vx, ball.vy, ball.vz, 0, 1, 0, 0, 0, 0.28, 0.05);
     events.push({ type: 'wall', surface: 'floor', x: ball.x, y: -room.halfH, z: ball.z });
   } else if (ball.y > limitY) {
+    const inVx = ball.vx, inVy = ball.vy, inVz = ball.vz;
     ball.y = limitY - (ball.y - limitY);
     ball.vy = -Math.abs(ball.vy) * 0.96;
+    applySphereContactImpulse(ball, inVx, inVy, inVz, ball.vx, ball.vy, ball.vz, 0, -1, 0, 0, 0, 0.28, 0.05);
     events.push({ type: 'wall', surface: 'ceiling', x: ball.x, y: room.halfH, z: ball.z });
   }
 
@@ -528,6 +615,7 @@ export function stepBallPhysics(ball, playerPaddle, opponentPaddle, dt, options 
     const hitCheck = checkPaddleHit(playerPaddle, hitX, hitY, ball.radius, playerBoxes);
 
     if (hitCheck.hit) {
+      const inVx = ball.vx, inVy = ball.vy, inVz = ball.vz;
       const nextSpeed = Math.min(
         maxZSpeed,
         Math.max(minZSpeed, Math.abs(ball.vz) * 1.035 * speedMultiplier)
@@ -540,6 +628,22 @@ export function stepBallPhysics(ball, playerPaddle, opponentPaddle, dt, options 
       ball.vy = hitCheck.normY * nextSpeed * 0.34 + playerPaddle.vy * 0.28 + 0.95;
       ball.spinX = (playerPaddle.vx * 0.22 - hitCheck.normX * 0.4) * spinMultiplier;
       ball.spinY = (playerPaddle.vy * 0.18 - hitCheck.normY * 0.25) * spinMultiplier;
+
+      const pbx = 0.22 * hitCheck.normX;
+      const pby = 0.16 * hitCheck.normY;
+      const pbz = -1;
+      const pbLen = Math.hypot(pbx, pby, pbz) || 1;
+      applySphereContactImpulse(
+        ball,
+        inVx, inVy, inVz,
+        ball.vx, ball.vy, ball.vz,
+        pbx / pbLen, pby / pbLen, pbz / pbLen,
+        (playerPaddle.vx || 0) * spinMultiplier,
+        (playerPaddle.vy || 0) * spinMultiplier,
+        0.85 * spinMultiplier,
+        0.30
+      );
+
       events.push({
         type: 'paddle',
         side: 'player',
@@ -564,6 +668,7 @@ export function stepBallPhysics(ball, playerPaddle, opponentPaddle, dt, options 
     const hitCheck = checkPaddleHit(opponentPaddle, hitX, hitY, ball.radius, opponentBoxes);
 
     if (hitCheck.hit) {
+      const inVx = ball.vx, inVy = ball.vy, inVz = ball.vz;
       const returnScale = options.opponentReturnSpeedScale ?? 1.0;
       const nextSpeed = Math.min(
         maxZSpeed,
@@ -578,6 +683,22 @@ export function stepBallPhysics(ball, playerPaddle, opponentPaddle, dt, options 
       ball.vy = hitCheck.normY * nextSpeed * 0.28 + opponentPaddle.vy * 0.22 + 0.85;
       ball.spinX = (opponentPaddle.vx * 0.18 + oppSpin) * spinMultiplier;
       ball.spinY = opponentPaddle.vy * 0.14 * spinMultiplier;
+
+      const obx = 0.20 * hitCheck.normX;
+      const oby = 0.14 * hitCheck.normY;
+      const obz = 1;
+      const obLen = Math.hypot(obx, oby, obz) || 1;
+      applySphereContactImpulse(
+        ball,
+        inVx, inVy, inVz,
+        ball.vx, ball.vy, ball.vz,
+        obx / obLen, oby / obLen, obz / obLen,
+        ((opponentPaddle.vx || 0) + oppSpin * 3.5) * spinMultiplier,
+        (opponentPaddle.vy || 0) * spinMultiplier,
+        0.85 * spinMultiplier,
+        0.30
+      );
+
       events.push({
         type: 'paddle',
         side: 'opponent',

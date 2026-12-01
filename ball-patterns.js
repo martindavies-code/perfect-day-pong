@@ -104,31 +104,33 @@ export function createBallOrientation() {
 
 export function stepBallOrientation(q, ball, dt, { reducedMotion = false } = {}) {
   if (!q || !ball || dt <= 0) return q;
-  // Sign conventions match logic.js physics:
-  // - spinX > 0 curves ball toward +x -> positive rotation around +y sweeps front face (z>0) right (+x)
-  // - spinY > 0 curves ball toward +y -> negative rotation around +x sweeps front face (z>0) up (+y)
-  // - vz > 0 moves ball into room -> negative rotation around +x rolls over the top away from viewer
-  const rawWx = -((ball.spinY || 0) * 2.2 + (ball.vy || 0) * 0.14 + (ball.vz || 0) * 0.08);
-  const rawWy = (ball.spinX || 0) * 2.2 + (ball.vx || 0) * 0.14;
-  const rawWz = ((ball.spinX || 0) * (ball.vy || 0) - (ball.spinY || 0) * (ball.vx || 0)) * 0.03;
+  // Integrate pure rigid-body angular velocity (omegaX, omegaY, omegaZ) in
+  // camera-facing right-handed coords (+x right, +y up, +z toward viewer).
+  // Zero angular velocity keeps the sphere dead-still (knuckleball / flat serve).
+  const wx = ball.omegaX || 0;
+  const wy = ball.omegaY || 0;
+  const wz = ball.omegaZ || 0;
 
-  const rawMag = Math.hypot(rawWx, rawWy, rawWz);
+  const rawMag = Math.hypot(wx, wy, wz);
   if (rawMag <= 1e-6) return q;
 
-  const maxOmega = reducedMotion ? 3.5 : 14.0;
-  const motionScale = reducedMotion ? 0.35 : 1.0;
-  const omegaMag = maxOmega * Math.tanh((rawMag * motionScale) / maxOmega);
-  const s = omegaMag / rawMag;
-  const wx = rawWx * s;
-  const wy = rawWy * s;
-  const wz = rawWz * s;
+  // Tango '78 / Classic Panels have 5-fold symmetry (72 deg period -> 36 deg/frame
+  // Nyquist limit at 60 Hz). Cap visual step rate smoothly below aliasing while
+  // preserving the exact 3D spin axis.
+  const maxVisualOmega = reducedMotion ? 5.0 : 20.0;
+  const motionScale = reducedMotion ? 0.35 : 0.75;
+  const visOmega = maxVisualOmega * Math.tanh((rawMag * motionScale) / maxVisualOmega);
 
-  const halfAngle = 0.5 * omegaMag * dt;
-  const sinHalfOverMag = Math.sin(halfAngle) / omegaMag;
+  const ux = wx / rawMag;
+  const uy = wy / rawMag;
+  const uz = wz / rawMag;
+
+  const halfAngle = 0.5 * visOmega * dt;
+  const s = Math.sin(halfAngle);
   const dw = Math.cos(halfAngle);
-  const dx = wx * sinHalfOverMag;
-  const dy = wy * sinHalfOverMag;
-  const dz = wz * sinHalfOverMag;
+  const dx = ux * s;
+  const dy = uy * s;
+  const dz = uz * s;
 
   const qw = q[0];
   const qx = q[1];
