@@ -13,14 +13,26 @@ export function createRenderer(canvas) {
   let vignetteCanvas = null;
   let backdropCanvas = null;
   let backdropKey = '';
+  let lastScaledW = 0;
+  let lastScaledH = 0;
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = Math.max(320, Math.floor(rect.width));
-    height = Math.max(240, Math.floor(rect.height));
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
+    const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nextW = Math.max(320, Math.floor(rect.width));
+    const nextH = Math.max(240, Math.floor(rect.height));
+    const sw = Math.floor(nextW * nextDpr);
+    const sh = Math.floor(nextH * nextDpr);
+    if (nextW === width && nextH === height && nextDpr === dpr && sw === lastScaledW && sh === lastScaledH) {
+      return;
+    }
+    dpr = nextDpr;
+    width = nextW;
+    height = nextH;
+    lastScaledW = sw;
+    lastScaledH = sh;
+    canvas.width = sw;
+    canvas.height = sh;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     vignetteCanvas = null;
     backdropCanvas = null;
@@ -417,7 +429,8 @@ export function createRenderer(canvas) {
       }
       ctx.save();
       // Soft outer glow
-      const glow = ctx.createRadialGradient(bp.x, bp.y, bRad * 0.4, bp.x, bp.y, bRad * (onFire ? 3.0 : 2.1));
+      const glowRad = bRad * (onFire ? 3.0 : 2.1);
+      const glow = ctx.createRadialGradient(bp.x, bp.y, bRad * 0.4, bp.x, bp.y, glowRad);
       if (onFire) {
         glow.addColorStop(0, 'rgba(255,154,60,0.55)');
         glow.addColorStop(0.55, 'rgba(224,83,60,0.28)');
@@ -428,7 +441,7 @@ export function createRenderer(canvas) {
       }
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(bp.x, bp.y, bRad * 2.1, 0, Math.PI * 2);
+      ctx.arc(bp.x, bp.y, glowRad, 0, Math.PI * 2);
       ctx.fill();
       // Lit sphere: white hotspot up-left, body to mid-grey at the far edge
       const sphere = ctx.createRadialGradient(
@@ -748,6 +761,8 @@ export function createRenderer(canvas) {
     ctx.restore();
   }
 
+  const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
+  resizeObserver?.observe(canvas);
   resize();
   return {
     resize,

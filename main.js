@@ -61,7 +61,14 @@ import {
 import { createCloudManager } from './cloud.js';
 import { pickInterstitialCard } from './content.js';
 import { createInputManager } from './input.js';
-import { initDiagnostics, diagLog, exportDiagnosticsJson } from './diagnostics.js';
+import {
+  initDiagnostics,
+  diagLog,
+  diagMatchSummary,
+  setDiagEnv,
+  diagCounts,
+  exportDiagnosticsJson,
+} from './diagnostics.js';
 import { createAudioEngine } from './audio.js';
 import { createRenderer } from './renderer.js';
 
@@ -151,10 +158,10 @@ let resetConfirmPending = false;
 let saveNotice = '';
 let shopNotice = '';
 let lastInterstitial = pickInterstitialCard(Math.random);
+const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 function renderCardHtml(card) {
-  const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const label = card.tag === 'SOURCED' ? 'SOURCED' : card.tag === 'SATIRE, INVENTED' ? 'SATIRE, INVENTED, NOT A QUOTE' : card.tag;
-  return `<small class="card-tag">${esc(label)}${card.source ? ' · ' + esc(card.source) : ''}</small><br>“${esc(card.text)}”`;
+  return `<small class="card-tag">${esc(label)}${card.source ? ' · ' + esc(card.source) : ''}</small><br>${esc(card.text)}`;
 }
 let charterReviewBanner = '';
 let prevActSeen = 1;
@@ -163,6 +170,7 @@ let choiceLocked = false;
 let lastOverlayScreen = null;
 // On pick screens nothing is highlighted until keyboard/gamepad navigation starts.
 let overlayNavActive = false;
+let lastPointerUnlockPauseAt = 0;
 
 function getOverlayButtons() {
   return Array.from(overlay.querySelectorAll('button:not([disabled])'));
@@ -195,11 +203,26 @@ function moveOverlayFocus(dir) {
 }
 
 function activateOverlayFocus() {
+  const active = document.activeElement;
+  if (active && active !== document.body && active.tagName === 'BUTTON' && !active.disabled && (overlay.contains(active) || active.closest?.('#topbar'))) {
+    active.click();
+    return;
+  }
   if (isPickScreen() && !overlayNavActive) { moveOverlayFocus('down'); return; }
   const btns = getOverlayButtons();
   const target = btns[overlayFocusIdx] || btns[0];
   target?.click();
 }
+
+overlay.addEventListener('focusin', (e) => {
+  const btn = e.target?.closest?.('button:not([disabled])');
+  if (!btn) return;
+  const idx = getOverlayButtons().indexOf(btn);
+  if (idx !== -1) {
+    overlayFocusIdx = idx;
+    syncOverlayFocus();
+  }
+});
 
 function persistSave() {
   saveLocalSave(saveDoc);
@@ -221,15 +244,130 @@ function persistRunSnapshot() {
   }
 }
 
+function createMatchTelemetry(run, oppDef, mode, pickups, up, startTempoIdx) {
+  return {
+    t: Date.now(),
+    seed: run.seed,
+    matchIndex: run.matchIndex + 1,
+    act: oppDef.act,
+    oppId: oppDef.id,
+    mode: mode.id,
+    livesBefore: run.lives,
+    build: {
+      upgrades: { ...up },
+      pickups: { ...pickups },
+      borrowedPickupId: oppDef.id === 'lou_reed' ? run.borrowedPickupId || null : null,
+    },
+    serves: { player: 0, opponent: 0 },
+    hits: { player: 0, opponent: 0 },
+    rallyLens: [],
+    playerMisses: [],
+    oppMisses: [],
+    lastMissShot: null,
+    peakBallSpeed: 0,
+    peakTempoIdx: startTempoIdx,
+    louMaxPhase: 1,
+    bowieShifted: false,
+    secondChanceUsed: false,
+    stickyCatches: 0,
+    timed: {
+      earlyHits: 0,
+      lateHits: 0,
+      mistimedEarly: 0,
+      mistimedExpired: 0,
+      deltasMs: [],
+      onFireCount: 0,
+      firePointsWon: 0,
+      fireTimeouts: 0,
+      fireMistimed: 0,
+      firePointEnds: 0,
+    },
+    inputCounts: { mouse: 0, touch: 0, keyboard: 0, gamepad: 0 },
+    swipe: { maxSpeed: 0, clampedCount: 0 },
+    pointerLock: { attempts: 0, acquired: 0, unlockedMidPlay: 0 },
+    perf: { frames: 0, dtSumMs: 0, dtMaxMs: 0, slow25ms: 0, hitch40ms: 0 },
+    pauses: 0,
+    flushed: false,
+  };
+}
+
+function flushMatchTelemetry(outcome) {
+  const m = matchState;
+  if (!m || !m.telemetry || m.telemetry.flushed) return;
+  const tel = m.telemetry;
+  tel.flushed = true;
+  const peakTempo = getTempoByIndex(tel.peakTempoIdx);
+  const summary = {
+    t: tel.t,
+    seed: tel.seed,
+    matchIndex: tel.matchIndex,
+    act: tel.act,
+    oppId: tel.oppId,
+    mode: tel.mode,
+    outcome,
+    score: {
+      player: m.score.playerPoints,
+      opponent: m.score.opponentPoints,
+      deuceCount: m.score.deuceCount,
+      quickDeuce: m.score.quickDeuce,
+    },
+    livesBefore: tel.livesBefore,
+    livesAfter: runState ? runState.lives : tel.livesBefore,
+    durationSec: Number(m.elapsed.toFixed(1)),
+    build: tel.build,
+    serves: tel.serves,
+    hits: tel.hits,
+    rallyLens: tel.rallyLens,
+    playerMisses: tel.playerMisses,
+    oppMisses: tel.oppMisses,
+    peakBallSpeed: Number(tel.peakBallSpeed.toFixed(2)),
+    peakTempo: peakTempo.label,
+    louMaxPhase: m.oppDef.id === 'lou_reed' ? tel.louMaxPhase : undefined,
+    bowieShifted: m.oppDef.id === 'david_bowie' ? tel.bowieShifted : undefined,
+    secondChanceUsed: tel.secondChanceUsed || undefined,
+    stickyCatches: tel.stickyCatches || undefined,
+    timed: {
+      ...tel.timed,
+      onFireCount: m.timed.activations,
+    },
+    inputCounts: tel.inputCounts,
+    swipe: {
+      maxSpeed: Number(tel.swipe.maxSpeed.toFixed(2)),
+      clampedCount: tel.swipe.clampedCount,
+    },
+    pointerLock: tel.pointerLock,
+    perf: {
+      frames: tel.perf.frames,
+      dtSumMs: Math.round(tel.perf.dtSumMs),
+      dtMaxMs: Number(tel.perf.dtMaxMs.toFixed(1)),
+      slow25ms: tel.perf.slow25ms,
+      hitch40ms: tel.perf.hitch40ms,
+      fpsEst: tel.perf.dtSumMs > 0 ? Number(((tel.perf.frames * 1000) / tel.perf.dtSumMs).toFixed(1)) : null,
+    },
+    pauses: tel.pauses,
+  };
+  diagMatchSummary(summary);
+  diagLog('match', `${outcome} M${tel.matchIndex} vs ${tel.oppId}`, {
+    score: `${m.score.playerPoints}-${m.score.opponentPoints}`,
+    sec: summary.durationSec,
+    hits: tel.hits,
+    peakSpd: summary.peakBallSpeed,
+    onFire: m.timed.activations,
+    fps: summary.perf.fpsEst,
+  });
+}
+
 function resumeSavedRun() {
   const snap = loadRunSnapshot();
   if (!snap) return;
+  flushMatchTelemetry('abandoned');
   scoreAnnouncer.unlock();
   runState = snap;
   prevActSeen = 0; // force the act continuity ident to replay on resume
   charterReviewBanner = '';
   lastInterstitial = pickInterstitialCard(mulberry32(hashSeed(`${runState.seed}-resume`)));
   audio.unlockFromGesture();
+  diagLog('run', 'resume', { seed: runState.seed, match: runState.matchIndex + 1, lives: runState.lives, status: runState.status });
   if (runState.status === 'playing') {
     // Resume at the start of the current fixture (score resets for this match).
     beginCurrentMatch();
@@ -276,12 +414,14 @@ function scoreCallNames(m) {
 }
 
 function startNewRun() {
+  flushMatchTelemetry('abandoned');
   runState = createRunState({ upgradeLevels: saveDoc.upgradeLevels });
   prevActSeen = 1;
   charterReviewBanner = '';
   lastInterstitial = pickInterstitialCard(mulberry32(hashSeed(runState.seed)));
   audio.playContinuityIdent(1);
   persistRunSnapshot();
+  diagLog('run', 'start', { seed: runState.seed, mode: saveDoc.settings.difficulty, upgrades: saveDoc.upgradeLevels });
   if (runState.status === 'playing') {
     beginCurrentMatch();
   } else {
@@ -304,7 +444,8 @@ function beginCurrentMatch() {
   const sizeMult = 1 + (up.startBatSize || 0) * 0.08 + (pickups.bat_size || 0) * 0.18;
   const speedMult = 1 + (up.startBatSpeed || 0) * 0.1 + (pickups.bat_speed || 0) * 0.18 + (up.tempoCharges || 0) * 0.04 + (pickups.tempo_control || 0) * 0.10;
   const mode = getDifficultyMode(saveDoc.settings.difficulty);
-  diagLog('match', `start M${runState.matchIndex + 1} vs ${oppDef.id}`, { mode: mode.id, act: oppDef.act });
+  const startTempoIdx = mode.startTempoIndex(oppDef.act);
+  diagLog('match', `start M${runState.matchIndex + 1} vs ${oppDef.id}`, { mode: mode.id, act: oppDef.act, lives: runState.lives });
 
   const rng = mulberry32(hashSeed(`${runState.seed}-M${runState.matchIndex}`));
   matchState = {
@@ -340,7 +481,7 @@ function beginCurrentMatch() {
     serveAutoTimer: 1.0,
     serveReturnBoostLeft: (up.serveWindow || 0) > 0,
     mode,
-    tempoIndex: mode.startTempoIndex(oppDef.act),
+    tempoIndex: startTempoIdx,
     rallyHits: 0,
     elapsed: 0,
     gravityY: ROOM.defaultGravityY,
@@ -354,6 +495,7 @@ function beginCurrentMatch() {
     bonoDecoy: null,
     bonoShades: oppDef.style === 'bono',
     opponentStyle: oppDef.style,
+    telemetry: createMatchTelemetry(runState, oppDef, mode, pickups, up, startTempoIdx),
     announcer:
       runState.currentOpponentId === 'lou_reed' && runState.borrowedPickupId
         ? `Lou Reed borrows ${PICKUPS[runState.borrowedPickupId].name}. Serve when ready.`
@@ -374,6 +516,7 @@ function launchServe() {
   const m = matchState;
   scoreAnnouncer.cancel();
   const isPlayerServe = m.score.server === 'player';
+  if (m.telemetry) m.telemetry.serves[isPlayerServe ? 'player' : 'opponent'] += 1;
   const deuceBoost = 1 + m.score.deuceCount * 0.06;
   const tempo = getTempoByIndex(m.tempoIndex);
   const actBase = 11.4 + (m.oppDef.act - 1) * 0.9;
@@ -531,11 +674,11 @@ function updateHud() {
 
 function finishMatch(won) {
   if (!runState || !matchState) return;
-  diagLog('match', `end vs ${matchState.oppDef.id}`, { won, playerPoints: matchState.score.playerPoints, opponentPoints: matchState.score.opponentPoints });
   const pts = matchState.score.playerPoints;
   const prevMatchIdx = runState.matchIndex;
   audio.triggerStinger(won ? 'win' : 'loss');
   recordMatchResult(runState, { won, playerPointsScored: pts });
+  flushMatchTelemetry(won ? 'won' : 'lost');
   persistRunSnapshot();
   lastInterstitial = pickInterstitialCard(matchState.rng, runState.matchIndex);
 
@@ -569,6 +712,13 @@ function finishMatch(won) {
       borrowedTimeBonus: runState.borrowedTimeBonus,
       seed: runState.seed,
     };
+    diagLog('run', 'end', {
+      won: lastRunSummary.won,
+      matchesWon: lastRunSummary.matchesWon,
+      pointsScored: lastRunSummary.pointsScored,
+      earned: lastRunSummary.earned,
+      borrowedTimeBonus: lastRunSummary.borrowedTimeBonus,
+    });
     screen = 'run_end';
     renderOverlay();
   } else if (!won) {
@@ -595,7 +745,7 @@ function renderCloudBlockHtml() {
     return `
       <div class="interstitial-box">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <span>${cloudNotice || 'Optional Google Drive appDataFolder sync (guest mode is fully playable).'}</span>
+          <span>${cloudNotice ? esc(cloudNotice) : 'Optional Google Drive appDataFolder sync (guest mode is fully playable).'}</span>
           <button id="btn-google-signin" class="primary" type="button">Sign in with Google to save progress</button>
         </div>
       </div>
@@ -613,7 +763,7 @@ function renderCloudBlockHtml() {
           <button id="btn-google-signout" type="button">Sign out</button>
         </div>
       </div>
-      ${cloudNotice ? `<div class="choice-sub" style="margin-top:6px">${cloudNotice}</div>` : ''}
+      ${cloudNotice ? `<div class="choice-sub" style="margin-top:6px">${esc(cloudNotice)}</div>` : ''}
     </div>
   `;
 }
@@ -827,7 +977,7 @@ function renderOverlay() {
         <div class="btn-row">
           <button class="primary" id="btn-up-back" type="button">Back to Title</button>
         </div>
-        ${shopNotice ? `<p class="note-line" style="margin-top:10px">${shopNotice}</p>` : ''}
+        ${shopNotice ? `<p class="note-line" style="margin-top:10px">${esc(shopNotice)}</p>` : ''}
       </div>
     `;
     for (const btn of overlay.querySelectorAll('.btn-buy-upgrade')) {
@@ -837,6 +987,7 @@ function renderOverlay() {
           saveDoc = res.save;
           persistSave();
           cloud.scheduleDebouncedSync(() => saveDoc, handleCloudSyncResult);
+          diagLog('pick', 'upgrade', { id: btn.dataset.up, level: saveDoc.upgradeLevels[btn.dataset.up] });
           audio.playUiBeep(740, 0.06);
           shopNotice = '';
           renderOverlay();
@@ -889,6 +1040,7 @@ function renderOverlay() {
         choiceLocked = true;
         audio.unlockFromGesture();
         scoreAnnouncer.unlock();
+        diagLog('pick', 'opponent', { match: runState.matchIndex + 1, offered: runState.offeredOpponents, picked: btn.dataset.opp });
         pickOpponent(runState, btn.dataset.opp);
         persistRunSnapshot();
         beginCurrentMatch();
@@ -927,6 +1079,7 @@ function renderOverlay() {
       btn.onclick = () => {
         if (choiceLocked) return;
         choiceLocked = true;
+        diagLog('pick', 'pickup', { match: runState.matchIndex + 1, offered: runState.offeredPickups, picked: btn.dataset.pickup });
         choosePickup(runState, btn.dataset.pickup);
         persistRunSnapshot();
         audio.playUiBeep(820, 0.07);
@@ -1010,11 +1163,7 @@ function renderOverlay() {
         </div>
       </div>
     `;
-    document.getElementById('btn-resume').onclick = () => {
-      screen = 'playing';
-      renderOverlay();
-      syncAudioTrack();
-    };
+    document.getElementById('btn-resume').onclick = () => resumeMatch('button');
     document.getElementById('btn-pause-settings').onclick = () => {
       prevScreenBeforeSettings = 'paused';
       resetConfirmPending = false;
@@ -1023,6 +1172,8 @@ function renderOverlay() {
       renderOverlay();
     };
     document.getElementById('btn-quit-title').onclick = () => {
+      flushMatchTelemetry('abandoned');
+      diagLog('run', 'abandoned', runState ? { match: runState.matchIndex + 1, lives: runState.lives } : undefined);
       runState = null;
       matchState = null;
       clearRunSnapshot();
@@ -1099,6 +1250,7 @@ function renderOverlay() {
     };
   } else if (screen === 'settings') {
     const st = saveDoc.settings;
+    const dc = diagCounts();
     overlay.innerHTML = `
       <div class="card">
         <div class="card-header">
@@ -1138,6 +1290,7 @@ function renderOverlay() {
           <input id="set-sfx" type="range" min="0" max="1" step="0.05" value="${st.sfxVolume}" />
         </div>
         ${renderCloudBlockHtml()}
+        <p class="note-line">On-device telemetry ready to export: ${dc.matches} match${dc.matches === 1 ? '' : 'es'}, ${dc.recent} recent event${dc.recent === 1 ? '' : 's'}, ${dc.errors} error${dc.errors === 1 ? '' : 's'} (nothing uploaded).</p>
         <div class="btn-row">
           <button id="btn-export-save" type="button">Export Save (.json)</button>
           <button id="btn-export-diag" type="button">Export Diagnostics (.json)</button>
@@ -1146,7 +1299,7 @@ function renderOverlay() {
           <button id="btn-reset-save" type="button">${resetConfirmPending ? 'Click Again to Confirm Reset' : 'Reset Progress'}</button>
           <button class="primary" id="btn-settings-back" type="button">Done</button>
         </div>
-        ${saveNotice ? `<p class="note-line" style="margin-top:10px">${saveNotice}</p>` : ''}
+        ${saveNotice ? `<p class="note-line" style="margin-top:10px">${esc(saveNotice)}</p>` : ''}
       </div>
     `;
     wireCloudButtons();
@@ -1189,6 +1342,7 @@ function renderOverlay() {
       renderOverlay();
     };
     document.getElementById('btn-export-diag').onclick = () => {
+      diagLog('ui', 'exportDiagnostics', diagCounts());
       triggerDownload('perfect-day-pong-diagnostics.json', exportDiagnosticsJson('0.2.0'));
       saveNotice = 'Exported diagnostics (on-device log only; nothing was uploaded).';
       renderOverlay();
@@ -1210,6 +1364,7 @@ function renderOverlay() {
         renderOverlay();
         return;
       }
+      flushMatchTelemetry('abandoned');
       saveDoc = res.save;
       persistSave();
       audio.applyVolumes();
@@ -1225,6 +1380,7 @@ function renderOverlay() {
         saveNotice = 'Click Reset Progress a second time to confirm (a backup will be kept).';
         renderOverlay();
       } else {
+        flushMatchTelemetry('abandoned');
         resetConfirmPending = false;
         saveDoc = resetProgress(saveDoc);
         runState = null;
@@ -1234,15 +1390,49 @@ function renderOverlay() {
         renderOverlay();
       }
     };
-    document.getElementById('btn-settings-back').onclick = () => {
-      resetConfirmPending = false;
-      screen = prevScreenBeforeSettings;
-      renderOverlay();
-    };
+    document.getElementById('btn-settings-back').onclick = () => closeSettings();
   }
   syncOverlayFocus();
   // Reset only on a screen transition, not on same-screen feedback refreshes.
   if (resetOverlayScroll) overlay.scrollTop = 0;
+}
+
+const FIXED_DT = 1 / 120;
+let accumulator = 0;
+let lastTime = performance.now();
+
+function pauseMatch(via = 'unknown') {
+  if (screen !== 'playing') return;
+  screen = 'paused';
+  accumulator = 0;
+  if (matchState?.telemetry) matchState.telemetry.pauses += 1;
+  input.exitPointerLock();
+  syncAudioTrack();
+  diagLog('ui', 'pause', { via });
+  renderOverlay();
+}
+
+function resumeMatch(via = 'unknown') {
+  if (screen !== 'paused') return;
+  screen = 'playing';
+  accumulator = 0;
+  lastTime = performance.now();
+  syncAudioTrack();
+  diagLog('ui', 'resume', { via });
+  renderOverlay();
+}
+
+function closeSettings() {
+  resetConfirmPending = false;
+  screen = prevScreenBeforeSettings;
+  syncAudioTrack();
+  renderOverlay();
+}
+
+function closeUpgrades() {
+  shopNotice = '';
+  screen = 'title';
+  renderOverlay();
 }
 
 input.on('gesture', () => { audio.unlockFromGesture(); });
@@ -1253,24 +1443,38 @@ input.on('mute', () => {
 });
 input.on('pause', () => {
   if (screen === 'playing') {
-    screen = 'paused';
-    input.exitPointerLock();
-    syncAudioTrack();
-    renderOverlay();
+    pauseMatch('key_or_pad');
   } else if (screen === 'paused') {
-    screen = 'playing';
-    syncAudioTrack();
-    renderOverlay();
+    resumeMatch('key_or_pad');
+  }
+});
+input.on('escape', () => {
+  if (Date.now() - lastPointerUnlockPauseAt < 180) return;
+  if (screen === 'playing') {
+    pauseMatch('escape');
+  } else if (screen === 'paused') {
+    resumeMatch('escape');
   } else if (screen === 'settings') {
-    screen = prevScreenBeforeSettings;
-    renderOverlay();
+    closeSettings();
+  } else if (screen === 'upgrades') {
+    closeUpgrades();
+  }
+});
+input.on('pointerUnlock', () => {
+  if (screen === 'playing') {
+    lastPointerUnlockPauseAt = Date.now();
+    if (matchState?.telemetry) matchState.telemetry.pointerLock.unlockedMidPlay += 1;
+    pauseMatch('pointer_unlock');
+  }
+});
+input.on('pointerLock', (ev) => {
+  if (ev?.locked && matchState?.telemetry) {
+    matchState.telemetry.pointerLock.acquired += 1;
   }
 });
 input.on('padDisconnect', () => {
   if (screen === 'playing') {
-    screen = 'paused';
-    syncAudioTrack();
-    renderOverlay();
+    pauseMatch('pad_disconnect');
   }
 });
 function releaseStickyBall(m) {
@@ -1286,16 +1490,11 @@ input.on('nav', (dir) => {
 });
 input.on('back', () => {
   if (screen === 'settings') {
-    resetConfirmPending = false;
-    screen = prevScreenBeforeSettings;
-    renderOverlay();
+    closeSettings();
   } else if (screen === 'upgrades') {
-    screen = 'title';
-    renderOverlay();
+    closeUpgrades();
   } else if (screen === 'paused') {
-    screen = 'playing';
-    syncAudioTrack();
-    renderOverlay();
+    resumeMatch('pad_b');
   }
 });
 // Honour prefers-reduced-motion for the canvas-side impact feedback: no
@@ -1321,8 +1520,16 @@ input.on('confirm', () => {
       // Optional timed-strike click: judged against ball contact, never the
       // music. A click with no contact inside the window is mistimed and
       // costs the streak, never the return.
+      const prevContactAt = matchState.timed.lastContactAt;
       const res = timedStrikeClick(matchState.timed, matchState.elapsed);
       if (res.timed) {
+        const tel = matchState.telemetry;
+        if (tel && res.late && prevContactAt !== null) {
+          tel.timed.lateHits += 1;
+          if (tel.timed.deltasMs.length < 40) {
+            tel.timed.deltasMs.push(Math.round((matchState.elapsed - prevContactAt) * 1000));
+          }
+        }
         matchState.announcer = res.firedUp ? 'ON FIRE! The ball is actually on fire.' : 'Timed strike!';
         if (res.firedUp) diagLog('match', 'on fire activated', `streak ${matchState.timed.streak}`);
         if (res.late) {
@@ -1335,6 +1542,9 @@ input.on('confirm', () => {
       }
     }
     if (input.getLastInputMethod() === 'mouse') {
+      if (!input.isPointerLocked() && matchState.telemetry) {
+        matchState.telemetry.pointerLock.attempts += 1;
+      }
       input.requestPointerLock();
     }
   }
@@ -1381,26 +1591,28 @@ btnSettings.onclick = () => {
 };
 btnPause.onclick = () => {
   if (screen === 'playing') {
-    screen = 'paused';
-    input.exitPointerLock();
-    syncAudioTrack();
-    renderOverlay();
+    pauseMatch('button');
   } else if (screen === 'paused') {
-    screen = 'playing';
-    syncAudioTrack();
-    renderOverlay();
+    resumeMatch('button');
   }
 };
 
-window.addEventListener('resize', () => renderer.resize());
-
-const FIXED_DT = 1 / 120;
-let accumulator = 0;
-let lastTime = performance.now();
+window.addEventListener('resize', () => {
+  renderer.resize();
+  setDiagEnv({
+    ua: typeof navigator !== 'undefined' ? navigator.userAgent : 'node',
+    viewport: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1 },
+    coarsePointer: typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)').matches : false,
+    reducedMotion: REDUCED_MOTION,
+    fullscreenEnabled: Boolean(document.fullscreenEnabled),
+  });
+});
+window.addEventListener('pagehide', () => flushMatchTelemetry('abandoned'));
 
 function stepFixed(dt, inp) {
   const m = matchState;
   if (!m) return;
+  const tel = m.telemetry;
   m.elapsed += dt;
 
   const pad = m.playerPaddle;
@@ -1422,12 +1634,14 @@ function stepFixed(dt, inp) {
   }
   if (m.oppDef.id === 'david_bowie' && !m.bowieGravityShifted && m.score.pointNumber >= 3) {
     m.bowieGravityShifted = true;
+    if (tel) tel.bowieShifted = true;
     m.gravityY = -2.35;
     m.announcer = 'Bowie shifts room gravity slightly.';
   }
   if (m.oppDef.id === 'lou_reed') {
     const lp = getLouReedPhase(m.score);
     m.isWarmPhase = lp.warm;
+    if (tel && lp.phase > tel.louMaxPhase) tel.louMaxPhase = lp.phase;
     if (lp.phase === 1) {
       m.ai.maxSpeed = 6.2;
       m.ai.predictionError = 0.56;
@@ -1511,14 +1725,28 @@ function stepFixed(dt, inp) {
       opponentReturnSpeedScale: m.oppDef.returnSpeedScale || 1.0,
     });
 
+    if (tel) {
+      const spd = Math.hypot(m.ball.vx, m.ball.vy, m.ball.vz);
+      if (spd > tel.peakBallSpeed) tel.peakBallSpeed = spd;
+    }
+
     for (const ev of events) {
       audio.playImpact(ev);
       if (ev.type === 'paddle') {
         m.rallyHits += 1;
         m.hueyShiftedThisFlight = false;
+        if (tel) tel.hits[ev.side] += 1;
         if (ev.side === 'player') {
+          const prevClickAt = m.timed.lastClickAt;
+          const wasOnFireBefore = m.onFire;
           const res = timedStrikeContact(m.timed, m.elapsed);
           if (res.timed) {
+            if (tel && prevClickAt !== null) {
+              tel.timed.earlyHits += 1;
+              if (tel.timed.deltasMs.length < 40) {
+                tel.timed.deltasMs.push(Math.round((prevClickAt - m.elapsed) * 1000));
+              }
+            }
             m.announcer = res.firedUp ? 'ON FIRE! The ball is actually on fire.' : 'Timed strike!';
             if (res.firedUp) diagLog('match', 'on fire activated', `streak ${m.timed.streak}`);
             // Clear impact feedback: a hot yellow flash and extra sparks mark
@@ -1527,11 +1755,19 @@ function stepFixed(dt, inp) {
             spawnParticles(ev.x, ev.y, ev.z, '#ffd23c', REDUCED_MOTION ? 6 : (res.firedUp ? 26 : 16));
             if (res.firedUp && !REDUCED_MOTION) m.shake.mag = Math.min(0.2, m.shake.mag + 0.08);
           } else if (res.mistimed) {
+            if (tel) {
+              tel.timed.mistimedEarly += 1;
+              if (prevClickAt !== null && tel.timed.deltasMs.length < 40) {
+                tel.timed.deltasMs.push(Math.round((prevClickAt - m.elapsed) * 1000));
+              }
+              if (wasOnFireBefore) tel.timed.fireMistimed += 1;
+            }
             m.announcer = 'Mistimed click. Streak lost; the return still counts.';
           }
         }
         if (ev.side === 'player' && m.stickyEnabled && m.rallyHits > 1) {
           m.stickyTimer = 0.28;
+          if (tel) tel.stickyCatches += 1;
         }
         m.flashes.push({
           x: ev.x, y: ev.y, z: ev.z,
@@ -1544,25 +1780,65 @@ function stepFixed(dt, inp) {
 
         if (m.rallyHits % m.mode.rampEveryHits === 0 && m.tempoIndex < m.mode.maxTempoIndex) {
           m.tempoIndex += 1;
+          if (tel && m.tempoIndex > tel.peakTempoIdx) tel.peakTempoIdx = m.tempoIndex;
           syncAudioTrack();
         }
       } else if (ev.type === 'wall') {
         spawnParticles(ev.x, ev.y, ev.z, '#d4a84f', 5);
       } else if (ev.type === 'miss') {
+        if (tel) {
+          tel.lastMissShot = {
+            pt: m.score.pointNumber + 1,
+            rallyHits: m.rallyHits,
+            vz: Number(m.ball.vz.toFixed(2)),
+            x: Number(ev.x.toFixed(2)),
+            spinX: Number(m.ball.spinX.toFixed(2)),
+            onFire: m.onFire,
+          };
+        }
         m.shake.mag = 0.16;
         spawnParticles(ev.x, ev.y, ev.z, '#e0533c', 18);
       }
     }
 
+    const wasFireBeforeSweep = m.onFire;
     const sweep = timedStrikeFrame(m.timed, m.elapsed);
-    if (sweep.mistimed) m.announcer = 'Mistimed click. Streak lost; the return still counts.';
+    if (sweep.mistimed) {
+      m.announcer = 'Mistimed click. Streak lost; the return still counts.';
+      if (tel) {
+        tel.timed.mistimedExpired += 1;
+        if (wasFireBeforeSweep) tel.timed.fireMistimed += 1;
+      }
+    }
+    if (sweep.fireEnded && tel) {
+      tel.timed.fireTimeouts += 1;
+    }
     m.onFire = isOnFire(m.timed, m.elapsed);
 
     if (scoredBy) {
+      const wasOnFireAtPointEnd = m.onFire;
+      if (tel) {
+        if (tel.rallyLens.length < 60) tel.rallyLens.push(m.rallyHits);
+        if (wasOnFireAtPointEnd) {
+          tel.timed.firePointEnds += 1;
+          if (scoredBy === 'player') tel.timed.firePointsWon += 1;
+        }
+        const shot = tel.lastMissShot;
+        tel.lastMissShot = null;
+        if (shot) {
+          if (scoredBy === 'opponent' && tel.playerMisses.length < 30) {
+            if (m.secondChanceLeft > 0) shot.secondChance = true;
+            tel.playerMisses.push(shot);
+          } else if (scoredBy === 'player' && tel.oppMisses.length < 30) {
+            tel.oppMisses.push(shot);
+          }
+        }
+      }
       timedStrikePointEnd(m.timed);
       m.onFire = false;
       if (scoredBy === 'opponent' && m.secondChanceLeft > 0) {
         m.secondChanceLeft -= 1;
+        if (tel) tel.secondChanceUsed = true;
         m.announcer = `Second Chance! Point replayed. ${getScoreCall(m.score, scoreCallNames(m))}`;
         scoreAnnouncer.say(getSpokenScoreCall(m.score, scoreCallNames(m)));
         m.phase = 'awaiting_serve';
@@ -1575,6 +1851,7 @@ function stepFixed(dt, inp) {
         m.phase = 'point_pause';
         m.phaseTimer = 1.0;
         m.tempoIndex = Math.min(m.mode.maxTempoIndex, m.mode.startTempoIndex(m.oppDef.act) + Math.floor(m.score.deuceCount / 2));
+        if (tel && m.tempoIndex > tel.peakTempoIdx) tel.peakTempoIdx = m.tempoIndex;
         syncAudioTrack();
       }
     }
@@ -1613,7 +1890,8 @@ function stepFixed(dt, inp) {
 }
 
 function frame(now) {
-  const rawDt = Math.max(0, (now - lastTime) / 1000);
+  const rawFrameMs = Math.max(0, now - lastTime);
+  const rawDt = rawFrameMs / 1000;
   lastTime = now;
   const clampedDt = Math.min(rawDt, 0.05);
 
@@ -1623,7 +1901,26 @@ function frame(now) {
     : 'PAD: NOT DETECTED');
 
   if (screen === 'playing' && matchState) {
-    if (inp.mode === 'absolute') applyMouseSample(matchState.playerPaddle, inp, clampedDt);
+    const tel = matchState.telemetry;
+    if (tel) {
+      tel.perf.frames += 1;
+      tel.perf.dtSumMs += rawFrameMs;
+      if (rawFrameMs > tel.perf.dtMaxMs) tel.perf.dtMaxMs = rawFrameMs;
+      if (rawFrameMs > 25) tel.perf.slow25ms += 1;
+      if (rawFrameMs > 40) tel.perf.hitch40ms += 1;
+      if (inp.method in tel.inputCounts) tel.inputCounts[inp.method] += 1;
+    }
+    if (inp.mode === 'absolute') {
+      const prevPx = matchState.playerPaddle.x;
+      const prevPy = matchState.playerPaddle.y;
+      applyMouseSample(matchState.playerPaddle, inp, clampedDt);
+      if (tel) {
+        const swEl = Math.max(clampedDt, 1 / 240);
+        const rawSw = Math.hypot((matchState.playerPaddle.x - prevPx) / swEl, (matchState.playerPaddle.y - prevPy) / swEl);
+        if (rawSw > tel.swipe.maxSpeed) tel.swipe.maxSpeed = rawSw;
+        if (rawSw > 24.001) tel.swipe.clampedCount += 1;
+      }
+    }
     accumulator += clampedDt;
     while (accumulator >= FIXED_DT) {
       stepFixed(FIXED_DT, inp);
