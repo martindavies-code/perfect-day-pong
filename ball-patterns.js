@@ -34,7 +34,7 @@ export const BALL_PATTERN_LIST = [
   {
     id: 'globe97',
     name: 'Continuity Globe',
-    blurb: 'Late-night latitude & longitude graticule in warm gold and indigo.',
+    blurb: 'BBC Sport latitude & longitude graticule in championship gold and cobalt.',
     requirementText: 'Score 15 career points',
     isUnlocked: (stats) => (stats?.pointsScored || 0) >= 15,
     progressText: (stats) => `${Math.min(15, stats?.pointsScored || 0)}/15 pts`,
@@ -42,7 +42,7 @@ export const BALL_PATTERN_LIST = [
   {
     id: 'starman',
     name: 'Aladdin Bolt',
-    blurb: 'Twin geometric lightning bolts in coral and electric cyan.',
+    blurb: 'Twin geometric lightning bolts in signal crimson and BBC cerulean.',
     requirementText: 'Win 5 career matches',
     isUnlocked: (stats) => (stats?.matchesWon || 0) >= 5,
     progressText: (stats) => `${Math.min(5, stats?.matchesWon || 0)}/5 wins`,
@@ -430,8 +430,8 @@ function buildStarmanMeshes() {
     [6, 46], [-18, 4], [-2, 4], [-14, -46], [20, -2], [2, -2],
   ];
   const bolts = [
-    { color: '#e0533c', ...mapSphPolygon(0, 4, boltShape) },
-    { color: '#4ea8de', ...mapSphPolygon(180, -4, boltShape) },
+    { color: '#e11d48', ...mapSphPolygon(0, 4, boltShape) },
+    { color: '#2ea8ff', ...mapSphPolygon(180, -4, boltShape) },
   ];
   const deg = Math.PI / 180;
   const seam = [];
@@ -637,7 +637,7 @@ function drawFrontPolyline(ctx, cx, cy, bRad, line, mat3) {
   ctx.stroke();
 }
 
-export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patternId = DEFAULT_BALL_PATTERN, { accent = '#4ea8de', onFire = false } = {}) {
+export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patternId = DEFAULT_BALL_PATTERN, { accent = '#2ea8ff', onFire = false } = {}) {
   const m = mat3 || DEFAULT_MAT3;
   const id = BALL_PATTERNS[patternId] ? patternId : DEFAULT_BALL_PATTERN;
   const detailOk = bRad >= 10;
@@ -653,14 +653,14 @@ export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patter
   } else if (id === 'charter_gold') {
     ctx.fillStyle = '#fffdf7';
   } else {
-    ctx.fillStyle = '#f6f4ee';
+    ctx.fillStyle = '#f4f7fc';
   }
   ctx.fillRect(cx - bRad - 1, cy - bRad - 1, bRad * 2 + 2, bRad * 2 + 2);
 
   // 2. Pattern layer
   if (id === 'tango78' || id === 'charter_gold') {
-    const outerCol = onFire ? '#3c1b12' : id === 'charter_gold' ? '#181529' : '#1b1c26';
-    const innerCol = onFire ? '#ffd23c' : id === 'charter_gold' ? '#e6b95c' : '#35384a';
+    const outerCol = onFire ? '#5c0f26' : id === 'charter_gold' ? '#0b1838' : '#0f1f40';
+    const innerCol = onFire ? '#f7d038' : id === 'charter_gold' ? '#f7d038' : '#294880';
     ctx.fillStyle = outerCol;
     for (let i = 0; i < TANGO_MESH.outer.length; i++) {
       if (projectClippedPolygon(ctx, cx, cy, bRad, TANGO_MESH.outer[i], m)) {
@@ -676,19 +676,19 @@ export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patter
       }
     }
   } else if (id === 'telstar70') {
-    ctx.fillStyle = onFire ? '#3c1b12' : '#191a24';
+    ctx.fillStyle = onFire ? '#5c0f26' : '#0f1d38';
     for (let i = 0; i < TELSTAR_MESH.length; i++) {
       if (projectClippedPolygon(ctx, cx, cy, bRad, TELSTAR_MESH[i], m)) {
         ctx.fill();
         if (detailOk) {
-          ctx.strokeStyle = 'rgba(244,242,235,0.28)';
+          ctx.strokeStyle = 'rgba(244,247,252,0.28)';
           ctx.lineWidth = Math.max(0.8, bRad * 0.04);
           ctx.stroke();
         }
       }
     }
   } else if (id === 'testcard') {
-    ctx.fillStyle = '#181624';
+    ctx.fillStyle = '#0b1630';
     for (let i = 0; i < TESTCARD_MESH.trimPolys.length; i++) {
       if (projectClippedPolygon(ctx, cx, cy, bRad, TESTCARD_MESH.trimPolys[i], m)) {
         ctx.fill();
@@ -702,18 +702,18 @@ export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patter
       }
     }
     if (detailOk) {
-      ctx.strokeStyle = '#181624';
+      ctx.strokeStyle = '#0b1630';
       ctx.lineWidth = Math.max(1.1, bRad * 0.065);
       for (let i = 0; i < TESTCARD_MESH.polarRings.length; i++) {
         drawFrontPolyline(ctx, cx, cy, bRad, TESTCARD_MESH.polarRings[i], m);
       }
-      ctx.strokeStyle = '#e0533c';
+      ctx.strokeStyle = '#e11d48';
       for (let i = 0; i < TESTCARD_MESH.polarCross.length; i++) {
         drawFrontPolyline(ctx, cx, cy, bRad, { verts: TESTCARD_MESH.polarCross[i], count: 2, closed: false }, m);
       }
     }
   } else if (id === 'globe97') {
-    ctx.strokeStyle = onFire ? '#853c16' : '#25214a';
+    ctx.strokeStyle = onFire ? '#991538' : '#122b66';
     ctx.lineWidth = Math.max(1.0, bRad * 0.075);
     for (let i = 0; i < GLOBE_MESH.meridians.length; i++) {
       drawFrontPolyline(ctx, cx, cy, bRad, GLOBE_MESH.meridians[i], m);
@@ -721,20 +721,20 @@ export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patter
     for (let i = 0; i < GLOBE_MESH.latitudes.length; i++) {
       drawFrontPolyline(ctx, cx, cy, bRad, GLOBE_MESH.latitudes[i], m);
     }
-    ctx.fillStyle = onFire ? '#ff9a3c' : '#d4a84f';
+    ctx.fillStyle = onFire ? '#f7d038' : '#e0b833';
     for (let i = 0; i < GLOBE_MESH.eqBand.length; i++) {
       if (projectClippedPolygon(ctx, cx, cy, bRad, GLOBE_MESH.eqBand[i], m)) {
         ctx.fill();
       }
     }
-    ctx.fillStyle = '#e0533c';
+    ctx.fillStyle = '#e11d48';
     for (let i = 0; i < GLOBE_MESH.pips.length; i++) {
       if (projectClippedPolygon(ctx, cx, cy, bRad, GLOBE_MESH.pips[i], m)) {
         ctx.fill();
       }
     }
   } else if (id === 'starman') {
-    ctx.fillStyle = '#231f3a';
+    ctx.fillStyle = '#0f2247';
     for (let i = 0; i < STARMAN_MESH.seam.length; i++) {
       if (projectClippedPolygon(ctx, cx, cy, bRad, STARMAN_MESH.seam[i], m)) {
         ctx.fill();
@@ -746,7 +746,7 @@ export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patter
         ctx.fillStyle = bolt.color;
         ctx.fill();
         if (detailOk) {
-          ctx.strokeStyle = '#181529';
+          ctx.strokeStyle = '#09152e';
           ctx.lineWidth = Math.max(1, bRad * 0.05);
           ctx.stroke();
         }
@@ -770,15 +770,15 @@ export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patter
     cx, cy, bRad
   );
   limb.addColorStop(0, 'rgba(0,0,0,0)');
-  limb.addColorStop(0.74, onFire ? 'rgba(224,83,60,0.14)' : 'rgba(14,10,28,0.12)');
-  limb.addColorStop(1, onFire ? 'rgba(224,83,60,0.42)' : 'rgba(14,10,28,0.34)');
+  limb.addColorStop(0.74, onFire ? 'rgba(225,29,72,0.18)' : 'rgba(6,16,36,0.14)');
+  limb.addColorStop(1, onFire ? 'rgba(225,29,72,0.44)' : 'rgba(6,16,36,0.36)');
   ctx.fillStyle = limb;
   ctx.fillRect(cx - bRad - 1, cy - bRad - 1, bRad * 2 + 2, bRad * 2 + 2);
 
   ctx.restore();
 
   // 4. Crisp high-contrast outer perimeter rim
-  ctx.strokeStyle = onFire ? '#ffd23c' : accent;
+  ctx.strokeStyle = onFire ? '#f7d038' : accent;
   ctx.lineWidth = Math.max(1.5, bRad * 0.13);
   ctx.beginPath();
   ctx.arc(cx, cy, bRad, 0, Math.PI * 2);

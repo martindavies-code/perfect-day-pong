@@ -196,7 +196,7 @@ function renderNodeIconSvg(kind, oppId, x, y, r, color) {
   if (oppId === 'lou_reed' || kind === 'boss') {
     const w = r * 0.52;
     const h = r * 0.44;
-    return `<path d="M ${x - w} ${y + h * 0.65} L ${x - w} ${y - h * 0.35} L ${x - w * 0.4} ${y + h * 0.1} L ${x} ${y - h * 0.75} L ${x + w * 0.4} ${y + h * 0.1} L ${x + w} ${y - h * 0.35} L ${x + w} ${y + h * 0.65} Z" fill="${color}" stroke="#120d1e" stroke-width="0.9"/>`;
+    return `<path d="M ${x - w} ${y + h * 0.65} L ${x - w} ${y - h * 0.35} L ${x - w * 0.4} ${y + h * 0.1} L ${x} ${y - h * 0.75} L ${x + w * 0.4} ${y + h * 0.1} L ${x + w} ${y - h * 0.35} L ${x + w} ${y + h * 0.65} Z" fill="${color}" stroke="#061024" stroke-width="0.9"/>`;
   }
   return '';
 }
@@ -286,7 +286,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
           x,
           y,
           r,
-          br.past ? '#141022' : st.current ? '#ffd23c' : actCol
+          br.past ? '#061024' : st.current ? '#f7d038' : actCol
         );
 
         let shape;
@@ -413,7 +413,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         x,
         y,
         r,
-        br.past ? '#141022' : st.current ? '#ffd23c' : actCol
+        br.past ? '#061024' : st.current ? '#f7d038' : actCol
       );
 
       let shape;

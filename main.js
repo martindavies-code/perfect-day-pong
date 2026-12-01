@@ -799,7 +799,7 @@ function syncAudioTrack() {
   });
 }
 
-function spawnParticles(x, y, z, color = '#e0533c', count = 10) {
+function spawnParticles(x, y, z, color = '#2ea8ff', count = 10) {
   if (!matchState) return;
   for (let i = 0; i < count; i++) {
     matchState.particles.push({
@@ -882,7 +882,7 @@ function updateHud() {
     setHudVar(appEl, '--act-accent', actDef.accent);
     setHudText(catBadge, `${actDef.prefix}0${runState.matchIndex + 1}`);
     setHudStyle(catBadge, 'backgroundColor', actDef.accent);
-    setHudStyle(catBadge, 'color', '#111214');
+    setHudStyle(catBadge, 'color', actIdx === 2 ? '#ffffff' : '#061024');
     setHudStyle(catBadge, 'borderColor', actDef.accent);
     setHudText(topTitle, `${actDef.title} // MATCH ${Math.min(9, runState.matchIndex + 1)} OF 9`);
     setHudText(seedHud, `SEED: ${runState.seed}`);
@@ -937,12 +937,12 @@ function updateHud() {
       setHudHtml(hudLadder, ladderHtml);
     }
   } else {
-    setHudVar(appEl, '--act-accent', '#e0533c');
+    setHudVar(appEl, '--act-accent', '#2ea8ff');
     setHudText(catBadge, 'PDP 001');
     setHudStyle(catBadge, 'backgroundColor', '');
     setHudStyle(catBadge, 'color', '');
     setHudStyle(catBadge, 'borderColor', '');
-    setHudText(topTitle, 'BBC / ROOM TEN — CONTINUITY TRANSMISSION');
+    setHudText(topTitle, 'BBC / ROOM TEN — GRANDSTAND 97');
     setHudHtml(livesHud, `FEE PTS: ${computeUnspentPoints(saveDoc)}`);
     setHudText(hudRigCount, 'STANDARD');
     setHudHtml(pickupsHud, '');
@@ -1294,7 +1294,18 @@ function renderOverlay() {
           <div class="sleeve-main">
             <div class="sleeve-kicker">
               <span class="fac-cat">PDP 001</span>
-              <span class="sleeve-meta">BBC / ROOM TEN ROGUELIKE</span>
+              <span class="sleeve-meta bbc-kicker-mark">
+                <span class="bbc-blocks" aria-hidden="true"><b>B</b><b>B</b><b>C</b></span>
+                <span class="bbc-sport-word">SPORT</span>
+                <svg class="bbc-orbit-mini" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+                  <circle cx="14" cy="14" r="7.5" fill="#f4f7fc" fill-opacity="0.12" stroke="#f4f7fc" stroke-width="1"/>
+                  <ellipse cx="14" cy="14" rx="12" ry="4.6" fill="none" stroke="#2ea8ff" stroke-width="1.5" transform="rotate(-24 14 14)"/>
+                  <ellipse cx="14" cy="14" rx="12" ry="4.6" fill="none" stroke="#f7d038" stroke-width="1.3" transform="rotate(24 14 14)"/>
+                  <ellipse cx="14" cy="14" rx="11.5" ry="3.8" fill="none" stroke="#e11d48" stroke-width="1.15" transform="rotate(72 14 14)"/>
+                  <circle cx="14" cy="14" r="2.2" fill="#f4f7fc"/>
+                </svg>
+                <span>ROOM TEN</span>
+              </span>
             </div>
             <h1>Perfect Day Pong</h1>
             <p class="title-persona-lead">
@@ -1306,14 +1317,15 @@ function renderOverlay() {
           <div class="sleeve-side">
             <img class="birt-portrait" src="${BIRT_PORTRAIT_SRC}" width="112" height="112" alt="Pixel-art portrait of John Birt, BBC Director-General, 1997" />
             <svg class="tx-clock" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-            <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.5"/>
-            <g stroke="currentColor" stroke-width="1.5">
-              <line x1="50" y1="10" x2="50" y2="4"/><line x1="70" y1="15.36" x2="73" y2="10.16"/><line x1="84.64" y1="30" x2="89.84" y2="27"/><line x1="90" y1="50" x2="96" y2="50"/><line x1="84.64" y1="70" x2="89.84" y2="73"/><line x1="70" y1="84.64" x2="73" y2="89.84"/><line x1="50" y1="90" x2="50" y2="96"/><line x1="30" y1="84.64" x2="27" y2="89.84"/><line x1="15.36" y1="70" x2="10.16" y2="73"/><line x1="10" y1="50" x2="4" y2="50"/><line x1="15.36" y1="30" x2="10.16" y2="27"/><line x1="30" y1="15.36" x2="27" y2="10.16"/>
+            <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="50" cy="50" r="33" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="0.9"/>
+            <g stroke="currentColor" stroke-width="2" stroke-linecap="square">
+              <line x1="50" y1="11" x2="50" y2="4"/><line x1="70" y1="15.36" x2="73" y2="10.16"/><line x1="84.64" y1="30" x2="89.84" y2="27"/><line x1="89" y1="50" x2="96" y2="50"/><line x1="84.64" y1="70" x2="89.84" y2="73"/><line x1="70" y1="84.64" x2="73" y2="89.84"/><line x1="50" y1="89" x2="50" y2="96"/><line x1="30" y1="84.64" x2="27" y2="89.84"/><line x1="15.36" y1="70" x2="10.16" y2="73"/><line x1="11" y1="50" x2="4" y2="50"/><line x1="15.36" y1="30" x2="10.16" y2="27"/><line x1="30" y1="15.36" x2="27" y2="10.16"/>
             </g>
-            <line class="tx-hour-hand" x1="50" y1="50" x2="50" y2="30" stroke="currentColor" stroke-width="3" stroke-linecap="square"/>
-            <line class="tx-minute-hand" x1="50" y1="50" x2="50" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
-            <line class="tx-accent-stroke tx-second-hand" x1="50" y1="56" x2="50" y2="8" stroke-width="1" stroke-linecap="square"/>
-            <circle class="tx-accent-fill" cx="50" cy="50" r="2.4"/>
+            <line class="tx-hour-hand" x1="50" y1="50" x2="50" y2="29" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/>
+            <line class="tx-minute-hand" x1="50" y1="50" x2="50" y2="16" stroke="currentColor" stroke-width="2.1" stroke-linecap="square"/>
+            <line class="tx-accent-stroke tx-second-hand" x1="50" y1="56" x2="50" y2="8" stroke-width="1.2" stroke-linecap="square"/>
+            <circle class="tx-accent-fill" cx="50" cy="50" r="2.8"/>
             </svg>
           </div>
         </div>
@@ -2147,7 +2159,7 @@ function stepFixed(dt, inp) {
       m.ai.maxSpeed = 7.3;
       m.ai.predictionError = 0.43;
       if (Math.random() < dt * 4) {
-        spawnParticles((Math.random() - 0.5) * 7, 2.3, 2 + Math.random() * 12, '#f5c7a3', 1);
+        spawnParticles((Math.random() - 0.5) * 7, 2.3, 2 + Math.random() * 12, '#f7d038', 1);
       }
     }
     syncAudioTrack();
@@ -2247,8 +2259,8 @@ function stepFixed(dt, inp) {
             if (res.firedUp) diagLog('match', 'on fire activated', `streak ${m.timed.streak}`);
             // Clear impact feedback: a hot yellow flash and extra sparks mark
             // a timed strike; ignition adds a bigger burst and a heavier shake.
-            m.flashes.push({ x: ev.x, y: ev.y, z: ev.z, radius: (res.firedUp ? 1.6 : 1.2) * (REDUCED_MOTION ? 0.7 : 1), alpha: REDUCED_MOTION ? 0.55 : 1.0, color: '#ffd23c' });
-            spawnParticles(ev.x, ev.y, ev.z, '#ffd23c', REDUCED_MOTION ? 6 : (res.firedUp ? 26 : 16));
+            m.flashes.push({ x: ev.x, y: ev.y, z: ev.z, radius: (res.firedUp ? 1.6 : 1.2) * (REDUCED_MOTION ? 0.7 : 1), alpha: REDUCED_MOTION ? 0.55 : 1.0, color: '#f7d038' });
+            spawnParticles(ev.x, ev.y, ev.z, '#f7d038', REDUCED_MOTION ? 6 : (res.firedUp ? 26 : 16));
             if (res.firedUp && !REDUCED_MOTION) m.shake.mag = Math.min(0.2, m.shake.mag + 0.08);
           } else if (res.mistimed) {
             if (tel) {
@@ -2272,10 +2284,10 @@ function stepFixed(dt, inp) {
           x: ev.x, y: ev.y, z: ev.z,
           radius: 0.9,
           alpha: 0.95,
-          color: ev.side === 'player' ? '#f4f2eb' : m.actDef.accent,
+          color: ev.side === 'player' ? '#f4f7fc' : m.actDef.accent,
         });
         m.shake.mag = Math.min(0.14, m.shake.mag + 0.05);
-        spawnParticles(ev.x, ev.y, ev.z, ev.side === 'player' ? '#f4f2eb' : m.actDef.accent, 12);
+        spawnParticles(ev.x, ev.y, ev.z, ev.side === 'player' ? '#f4f7fc' : m.actDef.accent, 12);
 
         if (m.rallyHits % m.mode.rampEveryHits === 0 && m.tempoIndex < m.mode.maxTempoIndex) {
           m.tempoIndex += 1;
@@ -2283,7 +2295,7 @@ function stepFixed(dt, inp) {
           syncAudioTrack();
         }
       } else if (ev.type === 'wall') {
-        spawnParticles(ev.x, ev.y, ev.z, '#d4a84f', 5);
+        spawnParticles(ev.x, ev.y, ev.z, '#2ea8ff', 5);
       } else if (ev.type === 'miss') {
         if (tel) {
           tel.lastMissShot = {
@@ -2296,7 +2308,7 @@ function stepFixed(dt, inp) {
           };
         }
         m.shake.mag = 0.16;
-        spawnParticles(ev.x, ev.y, ev.z, '#e0533c', 18);
+        spawnParticles(ev.x, ev.y, ev.z, '#e11d48', 18);
       }
     }
 
@@ -2373,9 +2385,9 @@ function stepFixed(dt, inp) {
     stepBallOrientation(m.ballQuat, m.ball, dt, { reducedMotion: REDUCED_MOTION });
     m.ballTrail.push({ x: m.ball.x, y: m.ball.y, z: m.ball.z });
     if (m.ballTrail.length > 10) m.ballTrail.shift();
-    // ON FIRE: a couple of flame motes per frame; life decay keeps the count bounded.
+    // ON FIRE: golden-white sparks and signal crimson embers; life decay keeps the count bounded.
     if (m.onFire && m.particles.length < 220) {
-      spawnParticles(m.ball.x, m.ball.y, m.ball.z, m.rng() < 0.5 ? '#ff9a3c' : '#ffd23c', 2);
+      spawnParticles(m.ball.x, m.ball.y, m.ball.z, m.rng() < 0.5 ? '#e11d48' : '#f7d038', 2);
     }
   }
   if (m.shake.mag > 0.001) {
@@ -2398,7 +2410,7 @@ function renderSettingsBallPreview(dt) {
   stepBallOrientation(settingsPreviewQuat, PREVIEW_SPIN_BALL, dt, { reducedMotion: REDUCED_MOTION });
   quatToMat3(settingsPreviewQuat, settingsPreviewMat3);
   pctx.clearRect(0, 0, pv.width, pv.height);
-  const accent = (runState ? ACTS[Math.min(2, Math.floor(runState.matchIndex / 3))]?.accent : null) || '#e0533c';
+  const accent = (runState ? ACTS[Math.min(2, Math.floor(runState.matchIndex / 3))]?.accent : null) || '#2ea8ff';
   drawPatternedBall(pctx, pv.width * 0.5, pv.height * 0.5, pv.width * 0.4, settingsPreviewMat3, resolveActiveBallPattern(saveDoc), {
     accent,
     onFire: false,

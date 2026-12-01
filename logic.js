@@ -843,9 +843,9 @@ export function stepAI(ai, paddle, ball, dt, rng = Math.random, room = ROOM, opt
 // ============================================================================
 
 export const ACTS = [
-  { id: 1, title: 'ACT I — THE WARM-UP SLOT', prefix: 'PDP 1', bg: '#111214', accent: '#4ea8de', opponentColor: '#4ea8de' },
-  { id: 2, title: 'ACT II — THE RUNNING ORDER', prefix: 'PDP 2', bg: '#121116', accent: '#d4a84f', opponentColor: '#d4a84f' },
-  { id: 3, title: 'ACT III — THE FINALE', prefix: 'PDP 3', bg: '#141111', accent: '#e0533c', opponentColor: '#e0533c' },
+  { id: 1, title: 'ACT I — THE WARM-UP SLOT', prefix: 'PDP 1', bg: '#061024', accent: '#2ea8ff', opponentColor: '#2ea8ff' },
+  { id: 2, title: 'ACT II — THE RUNNING ORDER', prefix: 'PDP 2', bg: '#081226', accent: '#f7d038', opponentColor: '#f7d038' },
+  { id: 3, title: 'ACT III — THE FINALE', prefix: 'PDP 3', bg: '#091122', accent: '#e11d48', opponentColor: '#e11d48' },
 ];
 
 export const OPPONENTS = {

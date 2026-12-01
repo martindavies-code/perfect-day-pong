@@ -1,5 +1,12 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 1 December 1990s BBC Sport aesthetic overhaul
+- Palette transformation across all code, CSS, 3D court, and assets (`style.css`, `logic.js`, `renderer.js`, `main.js`, `route-map.js`, `ball-patterns.js`, `icon.svg`, `index.html`, `tests/audio-test.html`): removed all orange (`#e0533c`, `#ec6149`, `#ff9a3c`, `#f08a6c`) and sunset-plum (`#0d0a18`, `#181324`, `#231c36`, `#43284a`) theme tokens in favour of a mid-to-late 1990s **BBC Sport / Grandstand** palette: midnight broadcast navy (`#040b1a`), studio control-room blue (`#09152e`), slate cobalt (`#0f2247`), crisp broadcast white (`#f4f7fc`), BBC Sport cerulean (`#2ea8ff`), cobalt primary CTAs (`#1668d6`), championship gold (`#f7d038`), signal crimson (`#e11d48`), and turf emerald (`#12a150`).
+- 1997 BBC Sport iconography & broadcast craft:
+  - Header & title sleeve (`index.html`, `main.js`, `style.css`, `icon.svg`): added `[P][D][P]` upright blocks, italic `SPORT` wordmark, and multi-ring Orbital Atom Globe badge, 5-band BBC Sport Grandstand flash across the title card, baton-tick 1997 cobalt studio clock, and compact narrow header layout keeping `#btn-new-run` cleanly above the 700px fold at `480x700`.
+  - 3D Studio Court (`renderer.js`, `ball-patterns.js`, `route-map.js`): cobalt studio cyclorama backdrop, acoustic back wall featuring an etched **BBC Sport Orbital Atom Globe** reticle behind the opponent, gold-to-crimson `ON FIRE` ball trail, cobalt/gold/crimson act accents (`ACTS`), and updated pattern/route-map swatches with zero gameplay, physics, AI, audio, or `SAVE_SCHEMA_VERSION` changes.
+- Verification: `npm test`, `npm run test:ui`, and `npm run test:touch` all pass with 0 errors; visually verified across Title (`1280x720`, `480x700`), Settings (`1280x720`), Opponent Select / Route Map (`1280x720`), and live gameplay (`1920x960`, `1920x1080`, `1280x720`, `1024x768`, `480x700`).
+
 ## 1 December desktop broadcast sports HUD refresh
 - Geometry-driven desktop side-rail layout (`index.html`, `main.js`, `style.css`): `syncHudLayout()` computes exact empty wing width outside the `viewScale(w, h)` near-plane court (`w >= 1140 && h >= 540 && wingW >= 152`) and switches `#hud-overlay` between `data-hud-layout="rail"` (`compact` / `mid` / `wide` tiers sized cleanly inside `--rail-w`) and `data-hud-layout="compact"` so tablet (`1024x768`, `768x1024`) and mobile (`480x700`, `390x780`, `360x740`, landscape) keep the compact top-bar HUD untouched.
 - Non-duplicative BBC Sport / Factory Sleeve broadcast modules on desktop rails:
