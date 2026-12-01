@@ -1,5 +1,8 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 1 December visual quick guide overhaul
+- Controls & mechanics guide (`main.js`, `style.css`, `tests/ui-progression.test.mjs`): replaced the wall-of-text paragraphs inside `renderMechanicsHtml()` with a concise 2×2 BBC Sport tactical card grid (`AIM AT CONTACT` with paddle edge/arrow diagram SVG, `SWIPE FOR CURVE` with curved trajectory SVG, `TIMED STRIKE & ON FIRE` with 3-pip lamp meter, and `CONTROLS & SCORING` with `MOUSE`/`TOUCH`/`KEYS`/`4+` badges and `◀ ▲ ▼ ▶` directional keys). Collapses cleanly to 1 column at `<= 680px`.
+
 ## 1 December verified John Birt quotes & title cleanup
 - Verified quote deck (`content.js`, `main.js`, `style.css`): removed all invented satire (`SATIRE, INVENTED`), `PERIOD STYLE`, and mock BBC continuity (`ORIGINAL`) interstitial cards. Replaced `INTERSTITIAL_CARDS` exclusively with 19 verified verbatim quotes by John Birt (`JOHN BIRT`) and named contemporaries about him (`ON JOHN BIRT`: Greg Dyke, Michael Grade, John Tusa, Michael Checkland, Janet Street-Porter, Cilla Black, Nigel Williams, Bill Gates), each citing speaker and primary published/broadcast source (`The Guardian`, `The Observer`, `The Independent`, Edinburgh TV Festival MacTaggart Lecture, *The Harder Path*, `BBC News`).
 - Clean title intro (`main.js`, `tests/ui-progression.test.mjs`): removed the `.lead-role` dates line (`BBC Director-General, 1992–2000`) and the redundant `.note-line.persona` biography/disclaimer paragraph from the title card while retaining `You are John Birt` and the concise 1997 *Perfect Day* premise.

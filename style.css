@@ -2421,3 +2421,162 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   .bbc-kicker-mark > span:last-child { display: none; }
   #top-title { font-size: 10px; letter-spacing: 0.04em; }
 }
+
+/* ===== Visual Quick Guide (Aiming, Spin & Controls) ===== */
+.mechanics-guide summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  list-style: none;
+}
+.mechanics-guide summary::-webkit-details-marker {
+  display: none;
+}
+.mechanics-guide summary::before {
+  content: "▸";
+  font-size: 11px;
+  color: var(--accent);
+  margin-right: 4px;
+}
+.mechanics-guide[open] summary::before {
+  content: "▾";
+}
+.mechanics-guide summary > span:first-child {
+  margin-right: auto;
+}
+.mech-sum-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  color: var(--accent);
+  background: rgba(46, 168, 255, 0.14);
+  border: 1px solid rgba(46, 168, 255, 0.40);
+  padding: 2px 7px;
+}
+.mech-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.mech-card {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--accent);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mech-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(244, 247, 252, 0.08);
+}
+.mech-head strong {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--accent-2);
+}
+.mech-ico {
+  width: 56px;
+  height: 36px;
+  flex: 0 0 56px;
+  display: block;
+}
+.mech-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.mech-pips i {
+  width: 10px;
+  height: 10px;
+  background: #f7d038;
+  border: 1px solid #fef08a;
+  display: block;
+}
+.mech-pips span {
+  margin-left: 3px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  background: var(--bbc-red, #e11d48);
+  color: #ffffff;
+}
+.mech-score-pill {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  padding: 2px 6px;
+  background: #0b1c3f;
+  border: 1px solid var(--rule);
+  color: var(--accent-2);
+}
+.mech-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mech-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.mech-list kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  min-width: 34px;
+  background: #040b1a;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.mech-list kbd.k-dir {
+  color: var(--accent);
+  border-color: rgba(46, 168, 255, 0.45);
+}
+.mech-list kbd.k-hot {
+  color: #fef08a;
+  background: rgba(225, 29, 72, 0.25);
+  border-color: var(--bbc-red, #e11d48);
+}
+.mech-list kbd.k-ctrl {
+  min-width: 52px;
+  background: #1668d6;
+  border-color: var(--accent);
+  color: #ffffff;
+  letter-spacing: 0.06em;
+}
+.mech-list li span kbd {
+  min-width: 18px;
+  padding: 1px 4px;
+  font-size: 9.5px;
+  color: var(--accent);
+}
+@media (max-width: 680px) {
+  .mech-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

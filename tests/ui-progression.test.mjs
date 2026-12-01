@@ -455,6 +455,10 @@ try {
   await evalJs(cdp, 'document.getElementById("btn-quit-title").click()');
   await new Promise((r) => setTimeout(r, 120));
   assert.equal(await evalJs(cdp, '(() => { const b = document.querySelector(".interstitial-box"); const t = b?.textContent || ""; return t.includes("“") && t.includes("”") && Boolean(b?.querySelector(".quote-attr")?.textContent?.trim()) && !/SATIRE|ORIGINAL|PERIOD STYLE/i.test(t); })()'), true, 'Quote box shows verified quote marks, source attribution, and no satire');
+  await evalJs(cdp, 'document.querySelector(".mechanics-guide summary").click()');
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(await evalJs(cdp, 'document.querySelectorAll(".mechanics-guide .mech-card").length'), 4, 'Quick guide renders 4 concise visual cards');
+  assert.equal(await evalJs(cdp, 'document.documentElement.scrollWidth > document.documentElement.clientWidth'), false, 'Open quick guide causes no horizontal overflow');
   await evalJs(cdp, 'document.getElementById("btn-open-settings").focus()');
   await pressKey('Enter', 'Enter', 13);
   assert.equal(await evalJs(cdp, 'document.querySelector(".card h2")?.textContent'), 'Engineering, Audio & Save Data', 'Enter activates Tab-focused button rather than btn[0]');
