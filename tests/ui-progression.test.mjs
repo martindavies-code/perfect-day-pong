@@ -198,7 +198,17 @@ try {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   await new Promise((r) => setTimeout(r, 200));
 
-  // 2. Unaffordable upgrade feedback check
+  // 2. Unaffordable upgrade feedback + fresh-save locked Ball Patterns check
+  await evalJs(cdp, 'document.getElementById("btn-open-settings").click()');
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(await evalJs(cdp, 'Boolean(document.getElementById("ball-pattern-preview"))'), true, 'Settings renders live ball pattern preview canvas');
+  assert.equal(await evalJs(cdp, 'document.querySelectorAll(".pattern-btn").length'), 6, 'Settings renders all 6 ball patterns');
+  assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn.active")?.dataset.pattern'), 'tango78', 'Tango 78 is active by default');
+  assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn[data-pattern=\\"charter_gold\\"]")?.disabled'), true, 'Locked pattern disabled on fresh save');
+  assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn[data-pattern=\\"starman\\"]")?.disabled'), true, '5-win pattern disabled on fresh save');
+  await evalJs(cdp, 'document.getElementById("btn-settings-back").click()');
+  await new Promise((r) => setTimeout(r, 120));
+
   await evalJs(cdp, 'document.getElementById("btn-upgrades").click()');
   await new Promise((r) => setTimeout(r, 150));
   await evalJs(cdp, 'document.querySelector(".btn-buy-upgrade").click()');
@@ -250,6 +260,8 @@ try {
 
   assert.ok((await evalJs(cdp, 'document.querySelector(".persona")?.textContent || ""')).includes('John Birt'), 'Title names the playable character');
   assert.ok((await evalJs(cdp, 'document.querySelector(".lead-you")?.textContent || ""')).includes('You are John Birt'), 'Title leads with You are John Birt');
+  const standfirstTxt = await evalJs(cdp, 'document.querySelector(".title-standfirst")?.textContent || ""');
+  assert.ok(/1997 BBC/i.test(standfirstTxt) && /Perfect Day/i.test(standfirstTxt) && /performing artists/i.test(standfirstTxt), `Title explains 1997 BBC Perfect Day performing artists premise: ${standfirstTxt}`);
   assert.ok(await evalJs(cdp, '(() => { const i = document.querySelector(".birt-portrait"); return !!i && i.complete && i.naturalWidth > 0; })()'), 'Birt pixel portrait is present and loaded');
   assert.ok((await evalJs(cdp, 'document.getElementById("srv-player")?.parentElement.textContent')).includes('BIRT'), 'HUD labels the player as Birt');
   // Title clock is live: hands carry rotation transforms matching local time.
@@ -281,18 +293,24 @@ try {
   assert.match(advCalls.screen, /^Advantage, Dando\./, 'On-screen advantage call names the opponent');
   assert.match(advCalls.spoken, /^Advantage, Dando\./, 'Spoken advantage call names the opponent');
   await maybeShot(cdp, 'title-birt.png');
-  // 5. Run start -> pick opponent -> reload -> Continue Run persists
+  // 5. Run start -> visual SVG route map (desktop horizontal + narrow vertical) -> pick opponent -> reload -> Continue Run persists
   await evalJs(cdp, 'document.getElementById("btn-new-run").click()');
   await new Promise((r) => setTimeout(r, 200));
   assert.equal(await evalJs(cdp, 'document.querySelectorAll(".route-node").length'), 9, 'Nine real route stages shown before play');
+  assert.equal(await evalJs(cdp, 'Boolean(document.querySelector(".route-svg-h"))'), true, 'Desktop renders horizontal node-and-path route SVG');
+  assert.equal(await evalJs(cdp, 'document.querySelectorAll(".rm-node-item.clickable").length'), 2, 'Current split offers 2 clickable branch nodes');
   assert.ok(await evalJs(cdp, 'document.querySelector(".card").getBoundingClientRect().top >= document.getElementById("screen-overlay").getBoundingClientRect().top'), 'Tall route header must remain reachable');
   assert.equal(await evalJs(cdp, 'document.querySelectorAll(".choice-card.pad-focus").length'), 0, 'No opponent looks pre-selected before the player chooses');
   assert.ok(await evalJs(cdp, 'document.querySelector(".interstitial-box .card-tag")?.textContent.length > 0'), 'Card source/satire label is shown');
   await maybeShot(cdp, 'playtest-route-desktop.png');
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 480, height: 700, deviceScaleFactor: 1, mobile: false });
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(await evalJs(cdp, 'Boolean(document.querySelector(".route-svg-v"))'), true, 'Narrow viewport switches to vertical node-and-path route SVG');
+  assert.equal(await evalJs(cdp, 'document.querySelectorAll(".route-node").length'), 9, 'Nine route stages preserved on vertical SVG');
   assert.equal(await evalJs(cdp, 'document.documentElement.scrollWidth > document.documentElement.clientWidth'), false);
   await maybeShot(cdp, 'playtest-route-narrow.png');
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  await new Promise((r) => setTimeout(r, 120));
   await evalJs(cdp, 'document.getElementById("screen-overlay").scrollTop = document.getElementById("screen-overlay").scrollHeight');
   await evalJs(cdp, 'document.querySelector(".btn-pick-opp").click()');
   await new Promise((r) => setTimeout(r, 250));
@@ -302,6 +320,13 @@ try {
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(await evalJs(cdp, 'document.getElementById("screen-overlay").scrollTop'), 0, 'Settings starts at top after leaving a scrolled route');
   assert.ok(await evalJs(cdp, 'document.querySelector(".card-header").getBoundingClientRect().top >= document.getElementById("screen-overlay").getBoundingClientRect().top'), 'Settings heading remains reachable');
+  assert.equal(await evalJs(cdp, 'Boolean(document.getElementById("ball-pattern-preview"))'), true, 'Settings renders live ball pattern preview canvas');
+  assert.equal(await evalJs(cdp, 'document.querySelectorAll(".pattern-btn").length'), 6, 'Settings renders all 6 ball patterns');
+  assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn.active")?.dataset.pattern'), 'tango78', 'Tango 78 is active by default');
+  assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn[data-pattern=\\"charter_gold\\"]")?.disabled'), false, 'Cloud Lou Reed win unlocks Royal Charter Gold retroactively');
+  await evalJs(cdp, 'document.querySelector(".pattern-btn[data-pattern=\\"telstar70\\"]")?.click()');
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn.active")?.dataset.pattern'), 'telstar70', 'Classic Panels selectable immediately');
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 480, height: 700, deviceScaleFactor: 1, mobile: false });
   await evalJs(cdp, 'document.getElementById("screen-overlay").scrollTop = document.getElementById("screen-overlay").scrollHeight');
   await evalJs(cdp, 'document.getElementById("btn-settings-back").click()');
@@ -315,6 +340,7 @@ try {
 
   await cdp.send('Page.reload');
   await new Promise((r) => setTimeout(r, 600));
+  assert.equal(await evalJs(cdp, 'JSON.parse(localStorage.getItem("pdp_save_v1"))?.settings?.ballPattern'), 'telstar70', 'Ball pattern selection persists across reload');
   assert.equal(await evalJs(cdp, 'Boolean(document.getElementById("btn-continue-run"))'), true, 'Continue Run should appear on reload');
   await evalJs(cdp, 'document.getElementById("btn-continue-run").click()');
   await new Promise((r) => setTimeout(r, 250));

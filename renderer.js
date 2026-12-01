@@ -1,4 +1,5 @@
 import { ROOM, viewScale } from './logic.js';
+import { DEFAULT_BALL_PATTERN, drawPatternedBall, quatToMat3 } from './ball-patterns.js';
 
 /**
  * 3D Perspective Projection + Room Ten / Factory-inspired Canvas 2D Renderer.
@@ -13,8 +14,11 @@ export function createRenderer(canvas) {
   let vignetteCanvas = null;
   let backdropCanvas = null;
   let backdropKey = '';
+  let backWallCanvas = null;
+  let backWallKey = '';
   let lastScaledW = 0;
   let lastScaledH = 0;
+  const ballMat3 = new Float32Array(9);
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -36,6 +40,7 @@ export function createRenderer(canvas) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     vignetteCanvas = null;
     backdropCanvas = null;
+    backWallCanvas = null;
   }
 
   // Cached AGA-style copper-gradient sky, built once per resize + theme: deep
@@ -155,6 +160,8 @@ export function createRenderer(canvas) {
       bonoDecoy = null,
       bonoShades = false,
       onFire = false,
+      ballQuat = null,
+      ballPattern = DEFAULT_BALL_PATTERN,
     } = state;
 
     const sx = shake.x || 0;
@@ -192,24 +199,8 @@ export function createRenderer(canvas) {
     ctx.closePath();
     ctx.fill();
 
-    // Back wall plane
-    ctx.fillStyle = isWarmPhase ? '#261b13' : '#100e18';
-    ctx.beginPath();
-    ctx.moveTo(fl1.x, fl1.y);
-    ctx.lineTo(fr1.x, fr1.y);
-    ctx.lineTo(tr1.x, tr1.y);
-    ctx.lineTo(tl1.x, tl1.y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(244,242,235,0.55)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 1b. Broom-cupboard broadcast gear on the back wall: a bar monitor (with
-    // a tiny duck perched on top), a bouncing VU meter, a patch bay and an ON
-    // AIR lamp. Drawn in wall space, kept small, dim and at the edges so the
-    // far-plane ball arrival zone stays clean.
-    drawBackWallSet(tl1, tr1, fl1, fr1, state.elapsed || 0, isWarmPhase);
+    // Back wall plane: cached 6x4 acoustic studio wall aligned with room ribs
+    drawBackWall(tl1, tr1, fl1, fr1, theme.accent, isWarmPhase);
 
     // Side walls and ceiling: faint tonal planes (flat fills, no per-frame gradients)
     const wallFill = (p, q, r, s, color) => {
@@ -443,22 +434,11 @@ export function createRenderer(canvas) {
       ctx.beginPath();
       ctx.arc(bp.x, bp.y, glowRad, 0, Math.PI * 2);
       ctx.fill();
-      // Lit sphere: white hotspot up-left, body to mid-grey at the far edge
-      const sphere = ctx.createRadialGradient(
-        bp.x - bRad * 0.35, bp.y - bRad * 0.35, bRad * 0.1,
-        bp.x, bp.y, bRad
-      );
-      sphere.addColorStop(0, '#ffffff');
-      sphere.addColorStop(0.55, '#f4f2eb');
-      sphere.addColorStop(1, '#b9b6ac');
-      ctx.fillStyle = sphere;
-      ctx.beginPath();
-      ctx.arc(bp.x, bp.y, bRad, 0, Math.PI * 2);
-      ctx.fill();
-      // Hard geometric shadow crescent for readability
-      ctx.strokeStyle = theme.accent;
-      ctx.lineWidth = Math.max(1.5, bRad * 0.14);
-      ctx.stroke();
+      if (ballQuat) quatToMat3(ballQuat, ballMat3);
+      drawPatternedBall(ctx, bp.x, bp.y, bRad, ballQuat ? ballMat3 : null, ballPattern, {
+        accent: theme.accent,
+        onFire,
+      });
       ctx.restore();
     }
 
@@ -537,135 +517,166 @@ export function createRenderer(canvas) {
     }
   }
 
-  // Radiophonic-workshop / broom-cupboard set dressing for the back wall.
-  // Everything is mapped in wall space (u: 0 left -> 1 right, v: 0 top -> 1
-  // bottom) so it sits correctly in perspective, and kept dim and peripheral.
-  function drawBackWallSet(tl, tr, fl, fr, elapsed, isWarmPhase) {
-    const wallPoint = (u, v) => {
-      const topX = tl.x + (tr.x - tl.x) * u;
-      const topY = tl.y + (tr.y - tl.y) * u;
-      const botX = fl.x + (fr.x - fl.x) * u;
-      const botY = fl.y + (fr.y - fl.y) * u;
-      return { x: topX + (botX - topX) * v, y: topY + (botY - topY) * v };
-    };
-    const wallQuadPath = (u0, v0, u1, v1) => {
-      const a = wallPoint(u0, v0);
-      const b = wallPoint(u1, v0);
-      const c = wallPoint(u1, v1);
-      const d2 = wallPoint(u0, v1);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.lineTo(c.x, c.y);
-      ctx.lineTo(d2.x, d2.y);
-      ctx.closePath();
-    };
-    ctx.save();
-    const gearAlpha = isWarmPhase ? 0.5 : 0.75;
-    ctx.globalAlpha = gearAlpha;
+  // Architectural 6x4 acoustic-baffle studio wall cached per resize + act theme.
+  // Aligns cleanly with the tunnel's 6 longitudinal ribs and 4 horizontal ribs,
+  // giving clear far-plane contrast without distracting from ball or bats.
+  function drawBackWall(tl, tr, fl, fr, accent, isWarmPhase) {
+    const bw = tr.x - tl.x;
+    const bh = fl.y - tl.y;
+    if (bw <= 2 || bh <= 2) return;
+    const pxW = Math.max(64, Math.round(bw * dpr));
+    const pxH = Math.max(48, Math.round(bh * dpr));
+    const key = `${pxW}x${pxH}:${accent}:${isWarmPhase ? 'w' : 'c'}`;
 
-    // -- Bar monitor, top-left of the wall: casing, screen, 7 colour bars.
-    wallQuadPath(0.045, 0.07, 0.19, 0.3);
-    ctx.fillStyle = '#191b1f';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(244,242,235,0.35)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    const bars = ['#8a8a86', '#b7a400', '#00a3a3', '#00923f', '#a3007b', '#c01c1c', '#1c3fa0'];
-    const mu0 = 0.055;
-    const mu1 = 0.18;
-    const mv0 = 0.1;
-    const mv1 = 0.26;
-    for (let i = 0; i < bars.length; i++) {
-      const bu0 = mu0 + ((mu1 - mu0) * i) / bars.length;
-      const bu1 = mu0 + ((mu1 - mu0) * (i + 1)) / bars.length;
-      wallQuadPath(bu0, mv0, bu1, mv1);
-      ctx.fillStyle = bars[i];
-      ctx.globalAlpha = gearAlpha * 0.6;
-      ctx.fill();
-    }
-    ctx.globalAlpha = gearAlpha;
+    if (!backWallCanvas || backWallKey !== key) {
+      const wc = document.createElement('canvas');
+      wc.width = pxW;
+      wc.height = pxH;
+      const wctx = wc.getContext('2d');
 
-    // -- Tiny duck perched on the monitor casing: yellow body/head, orange
-    // beak, green Mohican. A stylised nod to a certain broom-cupboard puppet.
-    const duckBlocks = [
-      // [u0, v0, u1, v1, colour]
-      [0.085, 0.035, 0.115, 0.07, '#e8c832'],   // body
-      [0.1, 0.005, 0.125, 0.04, '#e8c832'],    // head
-      [0.125, 0.018, 0.14, 0.032, '#e07b28'],  // beak
-      [0.104, -0.014, 0.121, 0.008, '#2f9e44'],// Mohican
-      [0.09, 0.055, 0.1, 0.07, '#d4a017'],     // wing shade
-    ];
-    for (const [du0, dv0, du1, dv1, col] of duckBlocks) {
-      wallQuadPath(du0, dv0, du1, dv1);
-      ctx.fillStyle = col;
-      ctx.fill();
-    }
-    const eye = wallPoint(0.121, 0.016);
-    ctx.fillStyle = '#111214';
-    ctx.fillRect(eye.x - 1, eye.y - 1, 2, 2);
-
-    // -- VU meter, top-right: 8 bars bouncing on a slow pseudo-level pattern.
-    wallQuadPath(0.8, 0.07, 0.955, 0.24);
-    ctx.fillStyle = '#191b1f';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(244,242,235,0.35)';
-    ctx.stroke();
-    for (let i = 0; i < 8; i++) {
-      const level = 0.25 + 0.7 * Math.abs(Math.sin(elapsed * 2.2 + i * 1.7) * Math.cos(elapsed * 0.9 + i));
-      const vu0 = 0.812 + i * 0.017;
-      const vu1 = vu0 + 0.011;
-      const vTop = 0.21 - level * 0.11;
-      wallQuadPath(vu0, vTop, vu1, 0.21);
-      ctx.fillStyle = i >= 6 ? '#c01c1c' : i >= 4 ? '#d4a84f' : '#00923f';
-      ctx.fill();
-    }
-
-    // -- Patch bay, right edge: socket grid + one patched cable.
-    wallQuadPath(0.86, 0.44, 0.965, 0.72);
-    ctx.fillStyle = '#14161a';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(244,242,235,0.25)';
-    ctx.stroke();
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 4; c++) {
-        const p = wallPoint(0.878 + c * 0.023, 0.49 + r * 0.075);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 1.6, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(244,242,235,0.4)';
-        ctx.fill();
+      // 1. Overhead studio key-light slate-indigo / warm mahogany base
+      const wallGrad = wctx.createLinearGradient(0, 0, 0, pxH);
+      if (isWarmPhase) {
+        wallGrad.addColorStop(0, '#3d2b1d');
+        wallGrad.addColorStop(0.45, '#312217');
+        wallGrad.addColorStop(1, '#1e150e');
+      } else {
+        wallGrad.addColorStop(0, '#292347');
+        wallGrad.addColorStop(0.42, '#201b38');
+        wallGrad.addColorStop(1, '#151126');
       }
+      wctx.fillStyle = wallGrad;
+      wctx.fillRect(0, 0, pxW, pxH);
+
+      // Soft central studio flood spill from overhead cornice
+      const overheadGlow = wctx.createRadialGradient(
+        pxW * 0.5, pxH * 0.08, 0,
+        pxW * 0.5, pxH * 0.16, pxW * 0.55
+      );
+      overheadGlow.addColorStop(0, hexA(accent || '#4ea8de', isWarmPhase ? 0.14 : 0.16));
+      overheadGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      wctx.fillStyle = overheadGlow;
+      wctx.fillRect(0, 0, pxW, pxH * 0.5);
+
+      // 2. 6x4 Coffered Acoustic-Baffle Panelling aligned with room grid ribs
+      const cols = 6;
+      const rows = 4;
+      const panelW = pxW / cols;
+      const panelH = pxH / rows;
+      const pad = Math.max(2, Math.round(Math.min(panelW, panelH) * 0.07));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = Math.round(c * panelW) + pad;
+          const y = Math.round(r * panelH) + pad;
+          const w = Math.max(6, Math.round((c + 1) * panelW) - pad - x);
+          const h = Math.max(6, Math.round((r + 1) * panelH) - pad - y);
+
+          // Recessed acoustic pad interior
+          wctx.fillStyle = r === rows - 1
+            ? (isWarmPhase ? 'rgba(18,11,7,0.45)' : 'rgba(11,9,22,0.46)')
+            : (isWarmPhase ? 'rgba(26,17,10,0.34)' : 'rgba(14,12,28,0.34)');
+          wctx.fillRect(x, y, w, h);
+
+          // Subtle vertical acoustic diffuser flutes inside main bays
+          if (r < rows - 1 && w >= 12 && h >= 12) {
+            const slats = 4;
+            const innerX = x + 2;
+            const innerW = w - 4;
+            for (let s = 0; s < slats; s++) {
+              const sx2 = Math.round(innerX + ((s + 0.5) / slats) * innerW);
+              wctx.fillStyle = 'rgba(0,0,0,0.22)';
+              wctx.fillRect(sx2, y + 3, 1, h - 6);
+              wctx.fillStyle = 'rgba(244,242,235,0.045)';
+              wctx.fillRect(sx2 + 1, y + 3, 1, h - 6);
+            }
+          }
+
+          // Crisp AGA panel bevel: top/left highlight, bottom/right recess shadow
+          wctx.strokeStyle = 'rgba(244,242,235,0.08)';
+          wctx.lineWidth = Math.max(1, dpr * 0.75);
+          wctx.beginPath();
+          wctx.moveTo(x, y + h);
+          wctx.lineTo(x, y);
+          wctx.lineTo(x + w, y);
+          wctx.stroke();
+
+          wctx.strokeStyle = 'rgba(0,0,0,0.36)';
+          wctx.beginPath();
+          wctx.moveTo(x + w, y);
+          wctx.lineTo(x + w, y + h);
+          wctx.lineTo(x, y + h);
+          wctx.stroke();
+        }
+      }
+
+      // 3. Lower architectural dado / skirting rail along bottom 11%
+      const dadoY = Math.round(pxH * 0.89);
+      wctx.fillStyle = isWarmPhase ? 'rgba(14,9,6,0.46)' : 'rgba(9,7,18,0.5)';
+      wctx.fillRect(0, dadoY, pxW, pxH - dadoY);
+      wctx.fillStyle = 'rgba(244,242,235,0.12)';
+      wctx.fillRect(0, dadoY, pxW, Math.max(1, Math.round(dpr)));
+
+      // 4. Subtle etched Room Ten studio calibration target at centre
+      const cx2 = pxW * 0.5;
+      const cy2 = pxH * 0.48;
+      const ringR = Math.min(pxW, pxH) * 0.25;
+      wctx.strokeStyle = 'rgba(244,242,235,0.085)';
+      wctx.lineWidth = Math.max(1, dpr);
+      wctx.beginPath();
+      wctx.arc(cx2, cy2, ringR, 0, Math.PI * 2);
+      wctx.stroke();
+      const tick = ringR * 0.22;
+      wctx.beginPath();
+      wctx.moveTo(cx2 - ringR - tick, cy2);
+      wctx.lineTo(cx2 - ringR + tick, cy2);
+      wctx.moveTo(cx2 + ringR - tick, cy2);
+      wctx.lineTo(cx2 + ringR + tick, cy2);
+      wctx.moveTo(cx2, cy2 - ringR - tick);
+      wctx.lineTo(cx2, cy2 - ringR + tick);
+      wctx.moveTo(cx2, cy2 + ringR - tick);
+      wctx.lineTo(cx2, cy2 + ringR + tick);
+      wctx.stroke();
+
+      // 5. Recessed inner studio cornice frame + act-accent top/bottom backlit trim
+      const inset = Math.max(3, Math.round(pxW * 0.009));
+      wctx.strokeStyle = 'rgba(244,242,235,0.12)';
+      wctx.lineWidth = Math.max(1, dpr);
+      wctx.strokeRect(inset, inset, pxW - inset * 2, pxH - inset * 2);
+
+      const trimH = Math.max(2, Math.round(dpr * 2));
+      wctx.fillStyle = hexA(accent || '#4ea8de', isWarmPhase ? 0.26 : 0.34);
+      wctx.fillRect(inset, inset, pxW - inset * 2, trimH);
+      wctx.fillRect(inset, pxH - inset - trimH, pxW - inset * 2, trimH);
+
+      // Subtle corner bracket rivets
+      const rPad = inset + Math.max(3, Math.round(dpr * 4));
+      const rRad = Math.max(1.2, dpr * 1.4);
+      wctx.fillStyle = 'rgba(244,242,235,0.22)';
+      for (const [rx, ry] of [
+        [rPad, rPad],
+        [pxW - rPad, rPad],
+        [rPad, pxH - rPad],
+        [pxW - rPad, pxH - rPad],
+      ]) {
+        wctx.beginPath();
+        wctx.arc(rx, ry, rRad, 0, Math.PI * 2);
+        wctx.fill();
+      }
+
+      backWallCanvas = wc;
+      backWallKey = key;
     }
-    const cab0 = wallPoint(0.878, 0.49);
-    const cab1 = wallPoint(0.947, 0.64);
-    const cabMid = wallPoint(0.93, 0.53);
-    ctx.beginPath();
-    ctx.moveTo(cab0.x, cab0.y);
-    ctx.quadraticCurveTo(cabMid.x, cabMid.y + 8, cab1.x, cab1.y);
-    ctx.strokeStyle = '#e0533c';
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
 
-    // -- ON AIR lamp, left edge, mostly lit with a slow breathing glow.
-    const onAir = 0.55 + 0.2 * Math.sin(elapsed * 1.4);
-    wallQuadPath(0.045, 0.46, 0.125, 0.54);
-    ctx.fillStyle = '#2a0f0c';
-    ctx.fill();
-    ctx.strokeStyle = `rgba(224,83,60,${(0.5 + onAir * 0.5).toFixed(3)})`;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    const oa0 = wallPoint(0.055, 0.478);
-    const oa1 = wallPoint(0.115, 0.522);
-    ctx.fillStyle = `rgba(224,83,60,${(0.35 + onAir * 0.55).toFixed(3)})`;
+    ctx.drawImage(backWallCanvas, tl.x, tl.y, bw, bh);
+    ctx.strokeStyle = 'rgba(244,242,235,0.58)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(oa0.x, oa0.y);
-    ctx.lineTo(oa1.x, oa0.y);
-    ctx.lineTo(oa1.x, oa1.y);
-    ctx.lineTo(oa0.x, oa1.y);
+    ctx.moveTo(fl.x, fl.y);
+    ctx.lineTo(fr.x, fr.y);
+    ctx.lineTo(tr.x, tr.y);
+    ctx.lineTo(tl.x, tl.y);
     ctx.closePath();
-    ctx.fill();
-
-    ctx.restore();
+    ctx.stroke();
   }
 
   function drawOpponentBat(paddle, boxes, style = 'default', theme, sx, sy, elapsed = 0, scorePoints = 0) {
