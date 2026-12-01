@@ -43,10 +43,9 @@ export function createRenderer(canvas) {
     backWallCanvas = null;
   }
 
-  // Cached AGA-style copper-gradient sky, built once per resize + theme: deep
-  // indigo space overhead, a warm act-accent horizon band behind the room, dark
-  // plum floor surround, with faint static raster bars for the era's look.
-  // Pure backdrop: it sits outside the room and never touches ball or bats.
+  // Cached 1997 BBC Sport studio cyclorama: deep midnight navy overhead,
+  // Grandstand royal cobalt horizon behind the court, crisp scanlines and a
+  // subtle act-accent studio wash (zero orange or sunset purple).
   function drawBackdrop(accent, isWarmPhase) {
     const key = `${width}x${height}:${accent}:${isWarmPhase ? 'w' : 'c'}`;
     if (!backdropCanvas || backdropKey !== key) {
@@ -56,37 +55,38 @@ export function createRenderer(canvas) {
       const bctx = bc.getContext('2d');
       const g = bctx.createLinearGradient(0, 0, 0, height);
       if (isWarmPhase) {
-        g.addColorStop(0, '#241610');
-        g.addColorStop(0.42, '#3a2114');
-        g.addColorStop(0.58, '#6b3a1e');
-        g.addColorStop(0.75, '#2a1810');
-        g.addColorStop(1, '#140c08');
+        g.addColorStop(0, '#071124');
+        g.addColorStop(0.38, '#10274a');
+        g.addColorStop(0.57, '#1d446e');
+        g.addColorStop(0.76, '#0d1e3b');
+        g.addColorStop(1, '#040a17');
       } else {
-        g.addColorStop(0, '#0d0a1c');
-        g.addColorStop(0.38, '#1b1230');
-        g.addColorStop(0.56, '#43284a');
-        g.addColorStop(0.62, '#55303e');
-        g.addColorStop(0.78, '#1a1024');
-        g.addColorStop(1, '#0b0714');
+        g.addColorStop(0, '#030917');
+        g.addColorStop(0.36, '#081838');
+        g.addColorStop(0.56, '#12316b');
+        g.addColorStop(0.64, '#153878');
+        g.addColorStop(0.80, '#091734');
+        g.addColorStop(1, '#030814');
       }
       bctx.fillStyle = g;
       bctx.fillRect(0, 0, width, height);
-      // Faint copper raster bars: static, evenly spaced, almost subliminal.
+      // Faint broadcast TV raster scanlines.
       bctx.save();
-      bctx.globalAlpha = 0.05;
-      bctx.fillStyle = accent || '#e0533c';
+      bctx.globalAlpha = 0.045;
+      bctx.fillStyle = accent || '#2ea8ff';
       const gap = Math.max(26, Math.floor(height / 18));
       for (let y = gap; y < height; y += gap) {
         bctx.fillRect(0, y, width, 1.5);
       }
       bctx.restore();
-      // Slow-breathing horizon glow around the act accent colour.
+      // Subtle horizon flood around the act accent (or championship gold spotlights in Lou finale).
       const glow = bctx.createRadialGradient(
-        width * 0.5, height * 0.58, 0,
-        width * 0.5, height * 0.58, Math.max(width, height) * 0.55
+        width * 0.5, height * 0.56, 0,
+        width * 0.5, height * 0.56, Math.max(width, height) * 0.55
       );
-      glow.addColorStop(0, hexA(accent || '#e0533c', isWarmPhase ? 0.22 : 0.16));
-      glow.addColorStop(0.5, hexA(accent || '#e0533c', isWarmPhase ? 0.08 : 0.05));
+      const glowCol = isWarmPhase ? '#f7d038' : (accent || '#2ea8ff');
+      glow.addColorStop(0, hexA(glowCol, isWarmPhase ? 0.16 : 0.17));
+      glow.addColorStop(0.5, hexA(glowCol, 0.055));
       glow.addColorStop(1, 'rgba(0,0,0,0)');
       bctx.fillStyle = glow;
       bctx.fillRect(0, 0, width, height);
@@ -98,7 +98,7 @@ export function createRenderer(canvas) {
 
   function hexA(hex, alpha) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-    if (!m) return `rgba(224,83,60,${alpha})`;
+    if (!m) return `rgba(46,168,255,${alpha})`;
     const n = parseInt(m[1], 16);
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
   }
@@ -154,7 +154,7 @@ export function createRenderer(canvas) {
       particles = [],
       ballTrail = [],
       shake = { x: 0, y: 0 },
-      theme = { bg: '#111214', roomBg: '#16181c', accent: '#e0533c', line: '#e8e6df' },
+      theme = { bg: '#061024', roomBg: '#0a1836', accent: '#2ea8ff', line: '#e8eef8' },
       isWarmPhase = false,
       shadowBoost = 1.0,
       bonoDecoy = null,
@@ -167,7 +167,7 @@ export function createRenderer(canvas) {
     const sx = shake.x || 0;
     const sy = shake.y || 0;
 
-    // Backdrop: AGA copper-gradient sky (act-accent horizon), or warm Lou tint
+    // Backdrop: 1997 BBC Sport midnight-cobalt cyclorama
     drawBackdrop(theme.accent, isWarmPhase);
 
     const hw = ROOM.halfW;
@@ -187,9 +187,9 @@ export function createRenderer(canvas) {
 
     // Floor plane shading
     const floorGrad = ctx.createLinearGradient(0, fl1.y, 0, fl0.y);
-    floorGrad.addColorStop(0, isWarmPhase ? '#2e2118' : '#151824');
-    floorGrad.addColorStop(0.55, isWarmPhase ? '#352619' : '#1c2030');
-    floorGrad.addColorStop(1, isWarmPhase ? '#3a2a1e' : '#252a3c');
+    floorGrad.addColorStop(0, isWarmPhase ? '#0f2238' : '#081228');
+    floorGrad.addColorStop(0.55, isWarmPhase ? '#142d47' : '#0c1b3b');
+    floorGrad.addColorStop(1, isWarmPhase ? '#193756' : '#122752');
     ctx.fillStyle = floorGrad;
     ctx.beginPath();
     ctx.moveTo(fl0.x, fl0.y);
@@ -202,7 +202,7 @@ export function createRenderer(canvas) {
     // Back wall plane: cached 6x4 acoustic studio wall aligned with room ribs
     drawBackWall(tl1, tr1, fl1, fr1, theme.accent, isWarmPhase);
 
-    // Side walls and ceiling: faint tonal planes (flat fills, no per-frame gradients)
+    // Side walls and ceiling: cool BBC Sport cobalt tonal planes
     const wallFill = (p, q, r, s, color) => {
       ctx.fillStyle = color;
       ctx.beginPath();
@@ -213,14 +213,13 @@ export function createRenderer(canvas) {
       ctx.closePath();
       ctx.fill();
     };
-    wallFill(fl0, fl1, tl1, tl0, 'rgba(96,74,150,0.10)');
-    wallFill(fr0, fr1, tr1, tr0, 'rgba(96,74,150,0.10)');
-    wallFill(tl0, tl1, tr1, tr0, 'rgba(255,255,255,0.03)');
+    wallFill(fl0, fl1, tl1, tl0, 'rgba(30, 108, 224, 0.11)');
+    wallFill(fr0, fr1, tr1, tr0, 'rgba(30, 108, 224, 0.11)');
+    wallFill(tl0, tl1, tr1, tr0, 'rgba(244, 247, 252, 0.03)');
 
-    // 1c. Wipeout-style floor: glowing track edges with chevron ticks and a
-    // soft specular sheen, all low-alpha so the grid and depth ring still lead.
+    // 1c. Broadcast court floor: subtle accent edge guide lines + soft specular sheen.
     {
-      const edgeAlpha = isWarmPhase ? 0.18 : 0.3;
+      const edgeAlpha = isWarmPhase ? 0.22 : 0.30;
       ctx.save();
       ctx.strokeStyle = theme.accent;
       ctx.globalAlpha = edgeAlpha;
@@ -237,7 +236,7 @@ export function createRenderer(canvas) {
       ctx.restore();
       const sheen = project(0, -hh + 0.005, d * 0.45, sx, sy);
       const sheenGrad = ctx.createRadialGradient(sheen.x, sheen.y, 0, sheen.x, sheen.y, sheen.scale * 3.2);
-      sheenGrad.addColorStop(0, isWarmPhase ? 'rgba(244,212,168,0.05)' : 'rgba(232,230,223,0.05)');
+      sheenGrad.addColorStop(0, isWarmPhase ? 'rgba(247,208,56,0.06)' : 'rgba(244,247,252,0.05)');
       sheenGrad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = sheenGrad;
       ctx.beginPath();
@@ -251,8 +250,8 @@ export function createRenderer(canvas) {
       const z = (d * i) / slices;
       const fogAlpha = 0.08 + (1 - i / slices) * 0.28;
       ctx.strokeStyle = isWarmPhase
-        ? `rgba(244, 212, 168, ${fogAlpha.toFixed(3)})`
-        : `rgba(232, 230, 223, ${fogAlpha.toFixed(3)})`;
+        ? `rgba(247, 224, 150, ${fogAlpha.toFixed(3)})`
+        : `rgba(232, 238, 248, ${fogAlpha.toFixed(3)})`;
       ctx.lineWidth = i === 0 ? 1.8 : 1;
       const a = project(-hw, -hh, z, sx, sy);
       const b = project(hw, -hh, z, sx, sy);
@@ -391,9 +390,9 @@ export function createRenderer(canvas) {
         const tp = project(pt.x, pt.y, pt.z, sx, sy);
         const tFrac = (i + 1) / (ballTrail.length + 1);
         ctx.save();
-        // ON FIRE: flame trail (deep red tail to bright yellow head) instead of accent.
+        // ON FIRE: championship gold-to-signal-crimson streak instead of carrot orange.
         ctx.fillStyle = onFire
-          ? (tFrac > 0.66 ? '#ffd23c' : tFrac > 0.33 ? '#ff9a3c' : '#e0533c')
+          ? (tFrac > 0.66 ? '#fff3a8' : tFrac > 0.33 ? '#f7d038' : '#e11d48')
           : theme.accent;
         ctx.globalAlpha = onFire ? tFrac * 0.55 : tFrac * 0.25;
         ctx.beginPath();
@@ -403,8 +402,7 @@ export function createRenderer(canvas) {
       }
 
       // 7. Ball in 3D perspective: lit sphere (offset hotspot + rim) with a
-      // soft glow and a mirrored floor reflection - 1997 gloss, white core and
-      // accent rim preserved for readability.
+      // soft glow and a mirrored floor reflection.
       const bp = project(ball.x, ball.y, ball.z, sx, sy);
       const bRad = Math.max(4, ball.radius * bp.scale);
       // Mirrored floor reflection, fading with height above the floor.
@@ -412,7 +410,7 @@ export function createRenderer(canvas) {
       const reflAlpha = Math.max(0, 0.16 - heightAboveFloor / (ROOM.height * 1.4) * 0.16);
       if (reflAlpha > 0.01) {
         ctx.save();
-        ctx.fillStyle = `rgba(244,242,235,${reflAlpha.toFixed(3)})`;
+        ctx.fillStyle = `rgba(244,247,252,${reflAlpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.ellipse(refl.x, refl.y, bRad, Math.max(2, bRad * 0.38), 0, 0, Math.PI * 2);
         ctx.fill();
@@ -423,12 +421,12 @@ export function createRenderer(canvas) {
       const glowRad = bRad * (onFire ? 3.0 : 2.1);
       const glow = ctx.createRadialGradient(bp.x, bp.y, bRad * 0.4, bp.x, bp.y, glowRad);
       if (onFire) {
-        glow.addColorStop(0, 'rgba(255,154,60,0.55)');
-        glow.addColorStop(0.55, 'rgba(224,83,60,0.28)');
-        glow.addColorStop(1, 'rgba(224,83,60,0)');
+        glow.addColorStop(0, 'rgba(247,208,56,0.58)');
+        glow.addColorStop(0.55, 'rgba(225,29,72,0.32)');
+        glow.addColorStop(1, 'rgba(225,29,72,0)');
       } else {
-        glow.addColorStop(0, 'rgba(244,242,235,0.16)');
-        glow.addColorStop(1, 'rgba(244,242,235,0)');
+        glow.addColorStop(0, 'rgba(244,247,252,0.16)');
+        glow.addColorStop(1, 'rgba(244,247,252,0)');
       }
       ctx.fillStyle = glow;
       ctx.beginPath();
@@ -469,9 +467,9 @@ export function createRenderer(canvas) {
       ctx.lineWidth = 7;
       ctx.strokeRect(bx, by, bw, bh);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = 'rgba(244, 242, 235, 0.08)';
+      ctx.fillStyle = 'rgba(244, 247, 252, 0.08)';
       ctx.fillRect(bx, by, bw, bh);
-      ctx.strokeStyle = '#f4f2eb';
+      ctx.strokeStyle = '#f4f7fc';
       ctx.lineWidth = 2.4;
       ctx.strokeRect(bx, by, bw, bh);
 
@@ -489,7 +487,7 @@ export function createRenderer(canvas) {
 
       // Corner registration marks
       const mk = 8;
-      ctx.strokeStyle = '#f4f2eb';
+      ctx.strokeStyle = '#f4f7fc';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(bx, by + mk); ctx.lineTo(bx, by); ctx.lineTo(bx + mk, by);
@@ -503,8 +501,8 @@ export function createRenderer(canvas) {
     // 10. Optional Bono corner sunglasses overlay (strictly in corners, never obscures playfield)
     if (bonoShades) {
       ctx.save();
-      ctx.fillStyle = 'rgba(12, 13, 15, 0.72)';
-      ctx.strokeStyle = '#d4a84f';
+      ctx.fillStyle = 'rgba(6, 14, 32, 0.78)';
+      ctx.strokeStyle = '#f7d038';
       ctx.lineWidth = 1.5;
       const wCorner = width * 0.14;
       const hCorner = height * 0.11;
@@ -519,7 +517,7 @@ export function createRenderer(canvas) {
 
   // Architectural 6x4 acoustic-baffle studio wall cached per resize + act theme.
   // Aligns cleanly with the tunnel's 6 longitudinal ribs and 4 horizontal ribs,
-  // giving clear far-plane contrast without distracting from ball or bats.
+  // etched with a faint 1997 BBC Sport orbital-globe calibration emblem.
   function drawBackWall(tl, tr, fl, fr, accent, isWarmPhase) {
     const bw = tr.x - tl.x;
     const bh = fl.y - tl.y;
@@ -534,16 +532,16 @@ export function createRenderer(canvas) {
       wc.height = pxH;
       const wctx = wc.getContext('2d');
 
-      // 1. Overhead studio key-light slate-indigo / warm mahogany base
+      // 1. Studio key-light royal navy / spotlight slate-teal base
       const wallGrad = wctx.createLinearGradient(0, 0, 0, pxH);
       if (isWarmPhase) {
-        wallGrad.addColorStop(0, '#3d2b1d');
-        wallGrad.addColorStop(0.45, '#312217');
-        wallGrad.addColorStop(1, '#1e150e');
+        wallGrad.addColorStop(0, '#142b47');
+        wallGrad.addColorStop(0.45, '#0e2036');
+        wallGrad.addColorStop(1, '#081424');
       } else {
-        wallGrad.addColorStop(0, '#292347');
-        wallGrad.addColorStop(0.42, '#201b38');
-        wallGrad.addColorStop(1, '#151126');
+        wallGrad.addColorStop(0, '#0f224a');
+        wallGrad.addColorStop(0.42, '#0a1836');
+        wallGrad.addColorStop(1, '#060e21');
       }
       wctx.fillStyle = wallGrad;
       wctx.fillRect(0, 0, pxW, pxH);
@@ -553,7 +551,7 @@ export function createRenderer(canvas) {
         pxW * 0.5, pxH * 0.08, 0,
         pxW * 0.5, pxH * 0.16, pxW * 0.55
       );
-      overheadGlow.addColorStop(0, hexA(accent || '#4ea8de', isWarmPhase ? 0.14 : 0.16));
+      overheadGlow.addColorStop(0, hexA(isWarmPhase ? '#f7d038' : (accent || '#2ea8ff'), 0.16));
       overheadGlow.addColorStop(1, 'rgba(0,0,0,0)');
       wctx.fillStyle = overheadGlow;
       wctx.fillRect(0, 0, pxW, pxH * 0.5);
@@ -573,8 +571,8 @@ export function createRenderer(canvas) {
 
           // Recessed acoustic pad interior
           wctx.fillStyle = r === rows - 1
-            ? (isWarmPhase ? 'rgba(18,11,7,0.45)' : 'rgba(11,9,22,0.46)')
-            : (isWarmPhase ? 'rgba(26,17,10,0.34)' : 'rgba(14,12,28,0.34)');
+            ? (isWarmPhase ? 'rgba(6,16,28,0.48)' : 'rgba(5,10,24,0.48)')
+            : (isWarmPhase ? 'rgba(10,24,42,0.34)' : 'rgba(8,16,36,0.36)');
           wctx.fillRect(x, y, w, h);
 
           // Subtle vertical acoustic diffuser flutes inside main bays
@@ -586,13 +584,13 @@ export function createRenderer(canvas) {
               const sx2 = Math.round(innerX + ((s + 0.5) / slats) * innerW);
               wctx.fillStyle = 'rgba(0,0,0,0.22)';
               wctx.fillRect(sx2, y + 3, 1, h - 6);
-              wctx.fillStyle = 'rgba(244,242,235,0.045)';
+              wctx.fillStyle = 'rgba(244,247,252,0.045)';
               wctx.fillRect(sx2 + 1, y + 3, 1, h - 6);
             }
           }
 
-          // Crisp AGA panel bevel: top/left highlight, bottom/right recess shadow
-          wctx.strokeStyle = 'rgba(244,242,235,0.08)';
+          // Crisp panel bevel: top/left highlight, bottom/right recess shadow
+          wctx.strokeStyle = 'rgba(244,247,252,0.08)';
           wctx.lineWidth = Math.max(1, dpr * 0.75);
           wctx.beginPath();
           wctx.moveTo(x, y + h);
@@ -600,7 +598,7 @@ export function createRenderer(canvas) {
           wctx.lineTo(x + w, y);
           wctx.stroke();
 
-          wctx.strokeStyle = 'rgba(0,0,0,0.36)';
+          wctx.strokeStyle = 'rgba(0,0,0,0.38)';
           wctx.beginPath();
           wctx.moveTo(x + w, y);
           wctx.lineTo(x + w, y + h);
@@ -611,47 +609,49 @@ export function createRenderer(canvas) {
 
       // 3. Lower architectural dado / skirting rail along bottom 11%
       const dadoY = Math.round(pxH * 0.89);
-      wctx.fillStyle = isWarmPhase ? 'rgba(14,9,6,0.46)' : 'rgba(9,7,18,0.5)';
+      wctx.fillStyle = 'rgba(4,9,20,0.52)';
       wctx.fillRect(0, dadoY, pxW, pxH - dadoY);
-      wctx.fillStyle = 'rgba(244,242,235,0.12)';
+      wctx.fillStyle = 'rgba(244,247,252,0.12)';
       wctx.fillRect(0, dadoY, pxW, Math.max(1, Math.round(dpr)));
 
-      // 4. Subtle etched Room Ten studio calibration target at centre
+      // 4. Subtle etched 1997 BBC Sport Orbital Atom Globe emblem at centre
       const cx2 = pxW * 0.5;
       const cy2 = pxH * 0.48;
-      const ringR = Math.min(pxW, pxH) * 0.25;
-      wctx.strokeStyle = 'rgba(244,242,235,0.085)';
+      const ringR = Math.min(pxW, pxH) * 0.22;
+      wctx.strokeStyle = 'rgba(244,247,252,0.095)';
       wctx.lineWidth = Math.max(1, dpr);
       wctx.beginPath();
       wctx.arc(cx2, cy2, ringR, 0, Math.PI * 2);
       wctx.stroke();
+      // Orbital atom rings around the globe
+      for (const ang of [-0.46, 0.46, Math.PI * 0.5]) {
+        wctx.beginPath();
+        wctx.ellipse(cx2, cy2, ringR * 1.48, ringR * 0.46, ang, 0, Math.PI * 2);
+        wctx.stroke();
+      }
       const tick = ringR * 0.22;
       wctx.beginPath();
-      wctx.moveTo(cx2 - ringR - tick, cy2);
-      wctx.lineTo(cx2 - ringR + tick, cy2);
-      wctx.moveTo(cx2 + ringR - tick, cy2);
-      wctx.lineTo(cx2 + ringR + tick, cy2);
-      wctx.moveTo(cx2, cy2 - ringR - tick);
-      wctx.lineTo(cx2, cy2 - ringR + tick);
-      wctx.moveTo(cx2, cy2 + ringR - tick);
-      wctx.lineTo(cx2, cy2 + ringR + tick);
+      wctx.moveTo(cx2 - ringR * 1.48 - tick, cy2);
+      wctx.lineTo(cx2 - ringR * 1.48 + tick, cy2);
+      wctx.moveTo(cx2 + ringR * 1.48 - tick, cy2);
+      wctx.lineTo(cx2 + ringR * 1.48 + tick, cy2);
       wctx.stroke();
 
       // 5. Recessed inner studio cornice frame + act-accent top/bottom backlit trim
       const inset = Math.max(3, Math.round(pxW * 0.009));
-      wctx.strokeStyle = 'rgba(244,242,235,0.12)';
+      wctx.strokeStyle = 'rgba(244,247,252,0.12)';
       wctx.lineWidth = Math.max(1, dpr);
       wctx.strokeRect(inset, inset, pxW - inset * 2, pxH - inset * 2);
 
       const trimH = Math.max(2, Math.round(dpr * 2));
-      wctx.fillStyle = hexA(accent || '#4ea8de', isWarmPhase ? 0.26 : 0.34);
+      wctx.fillStyle = hexA(isWarmPhase ? '#f7d038' : (accent || '#2ea8ff'), 0.34);
       wctx.fillRect(inset, inset, pxW - inset * 2, trimH);
       wctx.fillRect(inset, pxH - inset - trimH, pxW - inset * 2, trimH);
 
       // Subtle corner bracket rivets
       const rPad = inset + Math.max(3, Math.round(dpr * 4));
       const rRad = Math.max(1.2, dpr * 1.4);
-      wctx.fillStyle = 'rgba(244,242,235,0.22)';
+      wctx.fillStyle = 'rgba(244,247,252,0.22)';
       for (const [rx, ry] of [
         [rPad, rPad],
         [pxW - rPad, rPad],
@@ -668,7 +668,7 @@ export function createRenderer(canvas) {
     }
 
     ctx.drawImage(backWallCanvas, tl.x, tl.y, bw, bh);
-    ctx.strokeStyle = 'rgba(244,242,235,0.58)';
+    ctx.strokeStyle = 'rgba(244,247,252,0.58)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(fl.x, fl.y);
@@ -695,9 +695,9 @@ export function createRenderer(canvas) {
       const bw = Math.max(6, p2.x - p1.x);
       const bh = Math.max(6, p1.y - p2.y);
 
-      const bowieColors = ['#e0533c', '#4ea8de', '#d4a84f', '#f4f2eb'];
+      const bowieColors = ['#2ea8ff', '#f7d038', '#e11d48', '#f4f7fc'];
       const strokeCol = style === 'lou'
-        ? '#f4f2eb'
+        ? '#f4f7fc'
         : style === 'bowie'
           ? bowieColors[Math.floor(scorePoints / 2) % bowieColors.length]
           : (theme.opponentColor || theme.accent);
@@ -705,13 +705,14 @@ export function createRenderer(canvas) {
       let fillTop;
       let fillBottom;
       if (style === 'lou') {
-        [fillTop, fillBottom] = i % 2 === 0 ? ['rgba(255,255,255,0.94)', 'rgba(212,209,200,0.88)'] : ['rgba(34,35,38,0.96)', 'rgba(12,13,15,0.94)'];
+        [fillTop, fillBottom] = i % 2 === 0 ? ['rgba(255,255,255,0.94)', 'rgba(212,218,230,0.88)'] : ['rgba(18,24,38,0.96)', 'rgba(8,12,22,0.94)'];
       } else if (style === 'piano') {
-        [fillTop, fillBottom] = i % 2 === 0 ? ['rgba(255,255,255,0.95)', 'rgba(214,211,202,0.92)'] : ['rgba(36,37,41,0.96)', 'rgba(14,15,18,0.95)'];
+        [fillTop, fillBottom] = i % 2 === 0 ? ['rgba(255,255,255,0.95)', 'rgba(214,220,232,0.92)'] : ['rgba(18,24,38,0.96)', 'rgba(8,12,22,0.95)'];
       } else if (style === 'horn') {
-        [fillTop, fillBottom] = ['rgba(226, 188, 100, 0.34)', 'rgba(196, 146, 58, 0.2)'];
+        [fillTop, fillBottom] = ['rgba(247, 208, 56, 0.34)', 'rgba(202, 162, 34, 0.20)'];
       } else {
-        [fillTop, fillBottom] = ['rgba(238, 105, 84, 0.3)', 'rgba(210, 62, 42, 0.18)'];
+        const oppFillCol = strokeCol || '#2ea8ff';
+        [fillTop, fillBottom] = [hexA(oppFillCol, 0.30), hexA(oppFillCol, 0.16)];
       }
 
       // Metallic 16-bit bar: vertical gradient fill + top bevel highlight
