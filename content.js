@@ -1,49 +1,123 @@
 /**
- * BBC Continuity / Factory Records editorial layer.
- * Every interstitial card is tagged PERIOD STYLE (archive recollections of 1986-97 trails)
- * or ORIGINAL (new satire in the BBC institutional voice).
+ * Verified, verbatim quotes by John Birt (Lord Birt) and named contemporaries about him.
+ * Every entry is attributed to its speaker and primary published/broadcast source.
  */
 
 export const INTERSTITIAL_CARDS = [
-  { tag: 'PERIOD STYLE', text: 'Good value at 16p a day, or roughly two thirds of a regional bounce.' },
-  { tag: 'PERIOD STYLE', text: 'A day of Room Ten costs less than a picture hook, or a prawn at 22p.' },
-  { tag: 'PERIOD STYLE', text: 'Every rally preference is catered for, thanks to the unique way the BBC is funded. By you.' },
-  { tag: 'ORIGINAL', text: 'Your pickup was made possible by the unique way this bat is funded. By you.' },
-  { tag: 'ORIGINAL', text: 'Whatever your spin preference, it is catered for. Mostly cross-court.' },
-  { tag: 'ORIGINAL', text: 'Detector van sighted near the centre line. Keep your television licence visible.' },
-  { tag: 'ORIGINAL', text: 'This transmission originates from Room Ten, Broadcasting House, Sub-Basement B.' },
-  { tag: 'ORIGINAL', text: 'Continuity reminds viewers that all bounces remain subject to Charter review.' },
-  { tag: 'ORIGINAL', text: 'If you are watching in black and white, Lou Reed has not changed the colour balance.' },
-  { tag: 'ORIGINAL', text: 'Please do not adjust your paddle. Low gravity is an editorial decision.' },
-  { tag: 'ORIGINAL', text: 'BBC Engineering advises that deuce battles are now accelerating for public convenience.' },
-  { tag: 'ORIGINAL', text: 'The following artist appears by arrangement with late-night public service television.' },
-  { tag: 'ORIGINAL', text: 'Regional opt-outs are unavailable during Allegro and Vivace passages.' },
-  { tag: 'ORIGINAL', text: 'A reminder: unspent Fee Points are held in a non-interest-bearing charter ledger.' },
-  { tag: 'ORIGINAL', text: 'Viewers using Bluetooth controllers should pair them in Windows before approaching the baseline.' },
-  { tag: 'ORIGINAL', text: 'Stereo separation verified by the Broadcasting Standards Council (North-West Division).' },
-  { tag: 'ORIGINAL', text: 'This room has been calibrated for headphones, late-night tea, and austere geometry.' },
-  { tag: 'ORIGINAL', text: 'Should a ball appear to curve, that is spin, not a fault on your aerial.' },
-  { tag: 'ORIGINAL', text: 'Factory-style catalogue numbering does not imply Manchester warehouse availability.' },
-  { tag: 'ORIGINAL', text: 'All backhand returns are archived on 16-millimetre tape in Acton.' },
-  { tag: 'ORIGINAL', text: 'Public Service Announcement: two clear points are required to conclude any disagreement.' },
-  { tag: 'ORIGINAL', text: 'Bono is appearing slightly more frequently than statistical fairness would suggest.' },
-  { tag: 'ORIGINAL', text: 'Viewers in Scotland and Wales may experience identical wireframe geometry.' },
-  { tag: 'ORIGINAL', text: 'Licence fee payers who reach Act III are entitled to a warm amber glow.' },
-
-  // John Birt cards. SOURCED cards restate what the Wikipedia article on John Birt, Baron Birt says,
-  // with quotation marks only around wording that article quotes. SATIRE cards are invented
-  // jokes about his management style; they are not quotes and are labelled as such on screen.
-  { tag: 'SOURCED', source: 'Wikipedia: John Birt, Baron Birt', text: 'As Director-General he said he wanted the BBC to be "the best managed public sector organisation".' },
-  { tag: 'SOURCED', source: 'Wikipedia: John Birt, Baron Birt', text: 'Producer Choice, April 1993: programme makers could buy from BBC departments or from outside. Some found records cheaper in local shops than from BBC resources.' },
-  { tag: 'SOURCED', source: 'Wikipedia: John Birt, Baron Birt', text: 'With Peter Jay, he argued television news had a "bias against understanding" and called for "a mission to explain".' },
-  { tag: 'SOURCED', source: 'Wikipedia: John Birt, Baron Birt', text: 'Dennis Potter called him a "croak-voiced Dalek" in the 1993 MacTaggart Lecture. His management jargon became known as "Birtspeak".' },
-  { tag: 'SOURCED', source: 'Wikipedia: John Birt, Baron Birt', text: 'On BBC drama he conceded: "The originality is not there as it was in the Sixties."' },
-  { tag: 'SATIRE, INVENTED', text: 'Every rally will be internally invoiced. Spin may be sourced from a BBC department or externally.' },
-  { tag: 'SATIRE, INVENTED', text: 'Objectives have been set for the ball. The ball will be reviewed against them.' },
-  { tag: 'SATIRE, INVENTED', text: 'The bat is under-utilised between 02:00 and 02:15. A resources review will explain why.' },
-  { tag: 'SATIRE, INVENTED', text: 'This bounce has been outsourced to a consultant, who will explain it at length.' },
-  { tag: 'SATIRE, INVENTED', text: 'Deuce is now a performance-management event. Both parties will receive a framework.' },
-  { tag: 'SATIRE, INVENTED', text: 'A mission to explain this point will follow, once the point has been unified with the centre line.' },
+  {
+    tag: 'JOHN BIRT',
+    speaker: 'John Birt',
+    source: 'The Independent, 29 August 1993',
+    text: "It's not a lot of fun when these attacks are so personal but you have got to keep your eye on the ball and not worry about what's in the papers.",
+  },
+  {
+    tag: 'JOHN BIRT',
+    speaker: 'John Birt',
+    source: 'The Harder Path (note to David Frost), quoted in The Independent, 16 January 2009',
+    text: 'Keep up the pressure at all times: you will win only if you can, so to speak, sprint the mile.',
+  },
+  {
+    tag: 'JOHN BIRT',
+    speaker: 'John Birt',
+    source: 'Edinburgh Television Festival, August 1996 (quoted in The Guardian, 27 June 1999)',
+    text: "Don't diminish the BBC. Let it flower; let it blossom; let it flourish; let it pioneer; let it grow!",
+  },
+  {
+    tag: 'JOHN BIRT',
+    speaker: 'John Birt',
+    source: 'The Independent, 17 February 1997',
+    text: 'Being Director General of the BBC is not only a job at the top of the industry in which I have spent my whole working life but it is one of the most privileged positions to hold in the whole of British society.',
+  },
+  {
+    tag: 'JOHN BIRT',
+    speaker: 'John Birt',
+    source: 'The Independent, 29 August 1993',
+    text: "Dennis Potter's speech was powerfully argued, wonderfully poetic and lyrical. But it told a story of the BBC which was bleakly pessimistic and had no basis in reality. We are in a strong and healthy condition.",
+  },
+  {
+    tag: 'JOHN BIRT',
+    speaker: 'John Birt',
+    source: 'The Independent, 29 August 1993',
+    text: 'Something has gone wrong. The originality is not there as it was in the Sixties.',
+  },
+  {
+    tag: 'JOHN BIRT',
+    speaker: 'John Birt',
+    source: 'The Independent, 29 August 1993',
+    text: 'I would like to wean the BBC away from bureaucracy. There are far fewer bureaucrats in the BBC now than a few years ago.',
+  },
+  {
+    tag: 'JOHN BIRT',
+    speaker: 'John Birt',
+    source: 'The Guardian, 22 October 2002',
+    text: 'The BBC I went into in 1987 was on the rocks. It had severe problems. Its journalism was not strong. It was creatively patchy. It was bloated and inefficient.',
+  },
+  {
+    tag: 'JOHN BIRT',
+    speaker: 'John Birt',
+    source: 'July 1994 (quoted in The Guardian, 27 June 1999)',
+    text: 'We are going to go on the attack around the world - we are going to overtake CNN as the major news provider.',
+  },
+  {
+    tag: 'ON JOHN BIRT',
+    speaker: 'Greg Dyke',
+    source: 'MacTaggart Lecture, Edinburgh Television Festival, 25 August 2000',
+    text: "Remember when John Birt set up BBC Online? He was widely accused of wasting licence payers' money and yet now it is the most visited content site in Europe and widely loved by some of the very people who accused him of wasting money at the time.",
+  },
+  {
+    tag: 'ON JOHN BIRT',
+    speaker: 'Greg Dyke',
+    source: 'MacTaggart Lecture, Edinburgh Television Festival, 25 August 2000',
+    text: 'Look at the venom directed at John Birt - the man who had the courage to start the modernisation process at the BBC.',
+  },
+  {
+    tag: 'ON JOHN BIRT',
+    speaker: 'Michael Grade',
+    source: 'BBC4, Understanding John Birt (The Guardian, 28 October 2002)',
+    text: "He was very hierarchical in his thinking. He wouldn't talk to anybody in the lift who wasn't his direct report.",
+  },
+  {
+    tag: 'ON JOHN BIRT',
+    speaker: 'Michael Grade',
+    source: 'BBC4, Understanding John Birt (The Guardian, 28 October 2002)',
+    text: 'My problem with him is that when he got to the BBC the lust for power rather overpowered his great instincts and I did not recognise this change until too late.',
+  },
+  {
+    tag: 'ON JOHN BIRT',
+    speaker: 'John Tusa',
+    source: 'BBC4, Understanding John Birt (The Guardian, 28 October 2002)',
+    text: 'I think his theory of journalism is almost total rubbish. It bears no relationship to the nature of events. It bears no relation to what gathering news on the ground is like.',
+  },
+  {
+    tag: 'ON JOHN BIRT',
+    speaker: 'Michael Checkland',
+    source: 'Letter to The Times (quoted in The Guardian, 22 October 2002)',
+    text: 'The rest is history - but whose version?',
+  },
+  {
+    tag: 'ON JOHN BIRT',
+    speaker: 'Janet Street-Porter',
+    source: 'The Observer, 26 October 2002',
+    text: "I don't know if a man like that can be happy. He is always looking to the next thing.",
+  },
+  {
+    tag: 'ON JOHN BIRT',
+    speaker: 'Cilla Black',
+    source: 'The Observer, 26 October 2002',
+    text: 'He is a great dancer. He is not the John Birt people think he is.',
+  },
+  {
+    tag: 'ON JOHN BIRT',
+    speaker: 'Nigel Williams',
+    source: 'The Observer, 26 October 2002',
+    text: 'Birt set up a process that was unstoppable and that gradually strangled creativity. There was a big divorce between the programme-makers and management, and power became centralised.',
+  },
+  {
+    tag: 'ON JOHN BIRT',
+    speaker: 'Bill Gates',
+    source: 'BBC News (cited in Wikipedia: John Birt, Baron Birt)',
+    text: "The BBC's move into online media has set high standards for the rest of the world and has ensured that, through the power of the internet, the BBC continues to be respected and recognised as a trusted source of news and information in the digital age.",
+  },
 ];
 
 export function pickInterstitialCard(rng, indexOffset = 0) {

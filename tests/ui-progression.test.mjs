@@ -258,8 +258,11 @@ try {
   await evalJs(cdp, 'document.getElementById("btn-decide-later").click()');
   await new Promise((r) => setTimeout(r, 150));
 
-  assert.ok((await evalJs(cdp, 'document.querySelector(".persona")?.textContent || ""')).includes('John Birt'), 'Title names the playable character');
+  assert.equal(await evalJs(cdp, 'document.querySelector(".note-line.persona")'), null, 'Title omits extra John Birt bio/disclaimer clutter');
+  assert.equal(await evalJs(cdp, 'document.querySelector(".lead-role")'), null, 'Title sleeve omits redundant DG dates');
   assert.ok((await evalJs(cdp, 'document.querySelector(".lead-you")?.textContent || ""')).includes('You are John Birt'), 'Title leads with You are John Birt');
+  const cardTagTxt = await evalJs(cdp, 'document.querySelector(".interstitial-box .card-tag")?.textContent || ""');
+  assert.ok(cardTagTxt === 'JOHN BIRT' || cardTagTxt === 'ON JOHN BIRT', `Quote card displays verified quote tag, got: ${cardTagTxt}`);
   const standfirstTxt = await evalJs(cdp, 'document.querySelector(".title-standfirst")?.textContent || ""');
   assert.ok(/1997 BBC/i.test(standfirstTxt) && /Perfect Day/i.test(standfirstTxt) && /performing artists/i.test(standfirstTxt), `Title explains 1997 BBC Perfect Day performing artists premise: ${standfirstTxt}`);
   assert.ok(await evalJs(cdp, '(() => { const i = document.querySelector(".birt-portrait"); return !!i && i.complete && i.naturalWidth > 0; })()'), 'Birt pixel portrait is present and loaded');
@@ -447,11 +450,11 @@ try {
   await pressKey('KeyP', 'p', 80);
   assert.equal(await evalJs(cdp, 'document.getElementById("screen-overlay").classList.contains("hidden")'), true, 'KeyP resumes gameplay');
 
-  // Abandon back to title, test Tab/focus + Enter on Settings & Save, plus badge non-overlap & unquoted continuity box
+  // Abandon back to title, test Tab/focus + Enter on Settings & Save, plus badge non-overlap & verified quote box
   await pressKey('Escape', 'Escape', 27);
   await evalJs(cdp, 'document.getElementById("btn-quit-title").click()');
   await new Promise((r) => setTimeout(r, 120));
-  assert.equal(await evalJs(cdp, '(() => { const t = document.querySelector(".interstitial-box")?.textContent || ""; return !t.includes("“") && !t.includes("”"); })()'), true, 'Continuity box has no outer curly quotes');
+  assert.equal(await evalJs(cdp, '(() => { const b = document.querySelector(".interstitial-box"); const t = b?.textContent || ""; return t.includes("“") && t.includes("”") && Boolean(b?.querySelector(".quote-attr")?.textContent?.trim()) && !/SATIRE|ORIGINAL|PERIOD STYLE/i.test(t); })()'), true, 'Quote box shows verified quote marks, source attribution, and no satire');
   await evalJs(cdp, 'document.getElementById("btn-open-settings").focus()');
   await pressKey('Enter', 'Enter', 13);
   assert.equal(await evalJs(cdp, 'document.querySelector(".card h2")?.textContent'), 'Engineering, Audio & Save Data', 'Enter activates Tab-focused button rather than btn[0]');
