@@ -358,7 +358,7 @@ try {
     requestAnimationFrame(next);
   })`);
   assert.equal(hudMutations, 0, 'No unchanged HUD rewrites across twelve animation frames');
-  assert.ok(await evalJs(cdp, 'parseFloat(getComputedStyle(document.getElementById("score-player")).fontSize) >= 36'), 'Score is prominent');
+  assert.ok(await evalJs(cdp, 'parseFloat(getComputedStyle(document.getElementById("score-player")).fontSize) >= 30'), 'Score is prominent (>=30px; compact rail uses 30px so long opponent names fit in 2 lines)');
   // Desktop 1280x720 uses broadcast side-rails strictly outside the 3D court near-plane.
   const rail1280 = await evalJs(cdp, `(() => {
     const hud = document.getElementById('hud-overlay');
