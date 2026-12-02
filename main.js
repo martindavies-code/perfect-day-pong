@@ -35,6 +35,7 @@ import {
   timedStrikeBoost,
   applyLateBoost,
   TIMED_STRIKE_WINDOW,
+  BOWIE_GRAVITY_Y,
   TIMED_STRIKE_BOOST,
   ON_FIRE_BOOST,
   createAIState,
@@ -915,7 +916,7 @@ function getOpponentSpecialTag(m) {
     return { text: `PHASE ${lp.phase} · ${lp.name.toUpperCase()}`, hot: lp.phase === 3 };
   }
   if (id === 'david_bowie') {
-    return { text: m.bowieGravityShifted ? 'GRAVITY INVERTED' : 'GRAVITY SHIFT ARMED', hot: m.bowieGravityShifted };
+    return { text: m.bowieGravityShifted ? 'GRAVITY FLIPPED: BALL RISES' : 'GRAVITY FLIPS AFTER POINT 3', hot: m.bowieGravityShifted };
   }
   if (id === 'bono') return { text: 'SHADES + DECOY ACTIVE', hot: true };
   if (id === 'courtney_pine') return { text: 'JAZZ SPIN BIAS', hot: false };
@@ -1123,6 +1124,14 @@ function updateHud() {
     updateSpinHud(m);
     updateOnFireHud(m);
     updateStreakHud(m);
+    const reapPad = document.getElementById('btn-reap');
+    if (reapPad) {
+      // REAP pad lights gold while a click would count (same window as the ball ring).
+      const b = m.ball;
+      const hot = m.phase === 'rally' && b && b.vz < -1e-6 && b.z > ROOM.playerZ
+        && (b.z - ROOM.playerZ) / -b.vz <= TIMED_STRIKE_WINDOW + 0.1;
+      reapPad.classList.toggle('reap-hot', !!hot);
+    }
   }
 
   const method = input.getLastInputMethod();
@@ -1131,7 +1140,7 @@ function updateHud() {
   if (method === 'gamepad') {
     setHudText(controlsHint, 'PAD: STICK/D-PAD MOVE · A: SERVE · START: PAUSE');
   } else if (method === 'touch' || (method === 'mouse' && isCoarsePointer)) {
-    setHudText(controlsHint, 'TOUCH: DRAG BAT · TAP: SERVE / REAP · REAP BUTTON AT THE GOLD RING');
+    setHudText(controlsHint, 'TOUCH: DRAG BAT · TAP: SERVE / REAP · 2ND FINGER OR REAP PAD');
   } else if (method === 'keyboard') {
     setHudText(controlsHint, 'KEYS: WASD/ARROWS MOVE · SPACE: SERVE · ESC: PAUSE · M: MUTE');
   } else {
@@ -1311,7 +1320,7 @@ function renderMechanicsHtml() {
         <ul class="mech-list">
           <li><kbd class="k-dir">L / R</kbd><span>Bat edge angles shot <b>Left / Right</b></span></li>
           <li><kbd class="k-dir">U / D</kbd><span>Top / bottom <b>Lifts / Dips</b> launch</span></li>
-          <li><kbd class="k-dir">CTR</kbd><span>Centre returns straight <i>(gravity pulls down)</i></span></li>
+          <li><kbd class="k-dir">CTR</kbd><span>Centre returns straight <i>(gravity pulls the ball down; arrows on the walls show it. Bowie flips it up)</i></span></li>
         </ul>
       </div>
 
@@ -2347,8 +2356,8 @@ function stepFixed(dt, inp) {
   if (m.oppDef.id === 'david_bowie' && !m.bowieGravityShifted && m.score.pointNumber >= 3) {
     m.bowieGravityShifted = true;
     if (tel) tel.bowieShifted = true;
-    m.gravityY = -2.35;
-    m.announcer = 'Bowie inverts studio gravity.';
+    m.gravityY = BOWIE_GRAVITY_Y;
+    m.announcer = 'Bowie flips gravity. The ball now rises!';
   }
   if (m.oppDef.id === 'lou_reed') {
     const lp = getLouReedPhase(m.score);
@@ -2371,7 +2380,7 @@ function stepFixed(dt, inp) {
   }
 
   const idleTarget = computeOpponentIdleTarget(m.oppDef, m.score, m.elapsed);
-  stepAI(m.ai, m.opponentPaddle, m.ball, dt, m.rng, ROOM, idleTarget);
+  stepAI(m.ai, m.opponentPaddle, m.ball, dt, m.rng, ROOM, { ...idleTarget, gravityY: m.gravityY });
   m.opponentBoxes = computeOpponentFormation(m.opponentPaddle, m.oppDef.style, m.elapsed, ROOM);
 
   if (m.oppDef.style === 'bono') {
