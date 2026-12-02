@@ -391,3 +391,18 @@ console.log('Fresh-device and missing-baseline safety regressions passed.');
   const migrated = validateAndSanitizeSave({ ...save, settings: { ...save.settings, difficulty: 'deleted_mode' } });
   assert.equal(migrated.save.settings.difficulty, DEFAULT_DIFFICULTY, 'Stale difficulty id migrates to Regular');
 }
+
+// Skins: the 1997 look is locked until Lou Reed has been beaten once
+{
+  const { createDefaultSave, resolveSkin, isRebrandUnlocked, validateAndSanitizeSave } = await import('../logic.js');
+  const d = createDefaultSave('t');
+  if (resolveSkin(d) !== 'bbc88' || isRebrandUnlocked(d)) throw new Error('default save must use the 1988 look and be locked');
+  d.settings.skin = 'bbc97';
+  if (resolveSkin(d) !== 'bbc88') throw new Error('locked skin must not apply');
+  d.stats.louReedWins = 1;
+  if (resolveSkin(d) !== 'bbc97') throw new Error('unlocked skin should apply when chosen');
+  if (validateAndSanitizeSave(d).save.settings.skin !== 'bbc97') throw new Error('sanitise keeps an unlocked choice');
+  d.stats.louReedWins = 0;
+  if (validateAndSanitizeSave(d).save.settings.skin !== 'bbc88') throw new Error('sanitise drops a locked choice');
+  console.log('skin logic ok');
+}
