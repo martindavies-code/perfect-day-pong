@@ -3433,3 +3433,100 @@ details[open] > summary::before {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   REAP BUTTON (touch) + 90s GRANDSTAND TYPE TREATMENT
+   ========================================================================== */
+#btn-reap {
+  display: none;
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 30;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 4px solid #fff3a8;
+  background: radial-gradient(circle at 35% 30%, #ffe680 0%, #f7d038 40%, #e11d48 100%);
+  color: #3a0a18;
+  font-family: var(--font-grand);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  text-shadow: 1px 1px 0 #fff3a8;
+  box-shadow: 0 5px 0 #5c0f26, 0 8px 18px rgba(0, 0, 0, 0.55);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+#btn-reap:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #5c0f26, 0 3px 8px rgba(0, 0, 0, 0.55);
+}
+body.in-match.touch-input #btn-reap {
+  display: flex;
+}
+@media (max-height: 460px) {
+  #btn-reap { width: 78px; height: 78px; font-size: 18px; }
+}
+
+:root {
+  --font-grand: 'Arial Black', 'Impact', 'Haettenschweiler', 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Announcer: big chunky italic commentary with a hard drop shadow, pops on change */
+.announcer-line {
+  font-family: var(--font-grand);
+  font-style: italic;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #fff3a8;
+  text-shadow: 2px 2px 0 #e11d48, 4px 4px 0 #061024;
+  -webkit-text-stroke: 0.5px #061024;
+  paint-order: stroke fill;
+}
+#hud-overlay[data-hud-layout='rail'] .announcer-line {
+  font-size: var(--fs-xl);
+  line-height: 1.05;
+}
+/* Wordmark, overlay headings and scores: chrome-gradient broadcast lettering */
+.title-card h1,
+.card h1,
+.card h2,
+.card-header h1,
+.card-header h2,
+.score-val,
+#status-hud {
+  font-family: var(--font-grand);
+  font-style: italic;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #ffffff 0%, #fff3a8 46%, #f7d038 52%, #e8a317 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(2px 2px 0 #e11d48) drop-shadow(4px 4px 0 #061024);
+}
+.hud-kicker,
+.hud-tag,
+.mech-head strong,
+.tempo-badge,
+.onfire-badge,
+.counter-lbl {
+  font-family: var(--font-grand);
+  font-style: italic;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-shadow: 1px 1px 0 #061024;
+}
+.onfire-badge {
+  text-shadow: 2px 2px 0 #5c0f26;
+}
+body.touch-input #seed-hud { display: none; }

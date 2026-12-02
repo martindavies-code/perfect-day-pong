@@ -477,6 +477,7 @@ function createMatchTelemetry(run, oppDef, mode, pickups, up, startTempoIdx) {
     timed: {
       earlyHits: 0,
       lateHits: 0,
+      rallyClicks: 0,
       mistimedEarly: 0,
       mistimedExpired: 0,
       deltasMs: [],
@@ -1079,16 +1080,17 @@ function updateHud() {
 
   const method = input.getLastInputMethod();
   const isCoarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  document.body.classList.toggle('touch-input', method === 'touch' || isCoarsePointer);
   if (method === 'gamepad') {
     setHudText(controlsHint, 'PAD: STICK/D-PAD MOVE · A: SERVE · START: PAUSE');
   } else if (method === 'touch' || (method === 'mouse' && isCoarsePointer)) {
-    setHudText(controlsHint, 'TOUCH: DRAG TO MOVE BAT · TAP: SERVE / REAP · 2ND FINGER: REAP');
+    setHudText(controlsHint, 'TOUCH: DRAG BAT · TAP: SERVE / REAP · REAP BUTTON AT THE GOLD RING');
   } else if (method === 'keyboard') {
     setHudText(controlsHint, 'KEYS: WASD/ARROWS MOVE · SPACE: SERVE · ESC: PAUSE · M: MUTE');
   } else {
     setHudText(controlsHint, input.isPointerLocked()
-      ? 'MOUSE (LOCKED): MOVE BAT · CLICK: SERVE · CLICK AT CONTACT: REAP · ESC: PAUSE'
-      : 'MOUSE: MOVE BAT · CLICK: SERVE & LOCK · CLICK AT CONTACT: REAP · ESC: PAUSE');
+      ? 'MOUSE (LOCKED): MOVE BAT · CLICK: SERVE · CLICK AT CONTACT: REAP (FASTER RETURN) · ESC: PAUSE'
+      : 'MOUSE: MOVE BAT · CLICK: SERVE & LOCK · CLICK AT CONTACT: REAP (FASTER RETURN) · ESC: PAUSE');
   }
 }
 
@@ -1256,9 +1258,9 @@ function renderMechanicsHtml() {
           <strong>REAP &amp; ON FIRE</strong>
         </div>
         <ul class="mech-list">
-          <li><kbd class="k-hot">±0.1s</kbd><span><b>Optional:</b> click/tap right at bat hit for pace</span></li>
-          <li><kbd class="k-hot">3× HIT</kbd><span>Three in a row triggers <b>ON FIRE</b> (5s blaze)</span></li>
-          <li><kbd class="k-dir">SAFE</kbd><span>Early/late resets streak only — return still counts</span></li>
+          <li><kbd class="k-hot">±0.2s</kbd><span><b>Optional:</b> click, or tap the REAP button, as the ball meets your bat when the ring turns gold. <b>Faster return, about +20%</b> (spin and score unchanged)</span></li>
+          <li><kbd class="k-hot">3× HIT</kbd><span>Three Reaps in a row light <b>ON FIRE</b>: 5s of flaming, even faster returns (about +25%)</span></li>
+          <li><kbd class="k-dir">SAFE</kbd><span>A mistimed click only resets your streak. Your return still counts.</span></li>
         </ul>
       </div>
 
@@ -2117,7 +2119,7 @@ input.on('back', () => {
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 input.on('gesture', () => scoreAnnouncer.unlock());
-input.on('confirm', () => {
+const onConfirm = () => {
   if (screen !== 'playing') {
     // Only trigger via keyboard/gamepad confirm; mouse clicks already fire button onclick directly
     if (input.getLastInputMethod() !== 'mouse' && input.getLastInputMethod() !== 'touch') {
@@ -2135,6 +2137,7 @@ input.on('confirm', () => {
       // music. A click with no contact inside the window is mistimed and
       // costs the streak, never the return.
       const prevContactAt = matchState.timed.lastContactAt;
+      if (matchState.telemetry) matchState.telemetry.timed.rallyClicks += 1;
       const res = timedStrikeClick(matchState.timed, matchState.elapsed);
       if (res.timed) {
         const tel = matchState.telemetry;
@@ -2144,7 +2147,7 @@ input.on('confirm', () => {
             tel.timed.deltasMs.push(Math.round((matchState.elapsed - prevContactAt) * 1000));
           }
         }
-        matchState.announcer = res.firedUp ? 'ON FIRE — blazing returns!' : 'Reap!';
+        matchState.announcer = res.firedUp ? 'HE\'S ON FIRE!' : 'Reap! Faster return!';
         if (res.firedUp) diagLog('match', 'on fire activated', `streak ${matchState.timed.streak}`);
         if (res.late) {
           // Accepted late click: the contact already happened, so boost the
@@ -2162,8 +2165,20 @@ input.on('confirm', () => {
       input.requestPointerLock();
     }
   }
-});
+};
+input.on('confirm', onConfirm);
 
+// On-screen REAP button for touch: lets the thumb that is not dragging the bat
+// fire a Reap. It only fires the same confirm action a second finger would.
+const btnReap = document.getElementById('btn-reap');
+if (btnReap) {
+  btnReap.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (screen === 'playing') onConfirm();
+  });
+  btnReap.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 
 // Fullscreen: only offered where the browser supports it (Android Chrome,
 // desktop). iPhone Safari has no page fullscreen; there, Add to Home Screen
@@ -2368,7 +2383,7 @@ function stepFixed(dt, inp) {
                 tel.timed.deltasMs.push(Math.round((prevClickAt - m.elapsed) * 1000));
               }
             }
-            m.announcer = res.firedUp ? 'ON FIRE — blazing returns!' : 'Reap!';
+            m.announcer = res.firedUp ? 'ON FIRE! HE\'S ON FIRE! Blazing returns!' : 'Reap! Faster return!';
             if (res.firedUp) diagLog('match', 'on fire activated', `streak ${m.timed.streak}`);
             // Clear impact feedback: a hot yellow flash and extra sparks mark
             // a timed strike; ignition adds a bigger burst and a heavier shake.
@@ -2385,7 +2400,7 @@ function stepFixed(dt, inp) {
               }
               if (wasOnFireBefore) tel.timed.fireMistimed += 1;
             }
-            m.announcer = 'Early swing — streak reset; return stands.';
+            m.announcer = 'Mistimed! Streak gone, but the return stands.';
           }
         }
         if (ev.side === 'player' && m.stickyEnabled && m.rallyHits > 1) {
@@ -2429,7 +2444,7 @@ function stepFixed(dt, inp) {
     const wasFireBeforeSweep = m.onFire;
     const sweep = timedStrikeFrame(m.timed, m.elapsed);
     if (sweep.mistimed) {
-      m.announcer = 'Early swing — streak reset; return stands.';
+      m.announcer = 'Mistimed! Streak gone, but the return stands.';
       if (tel) {
         tel.timed.mistimedExpired += 1;
         if (wasFireBeforeSweep) tel.timed.fireMistimed += 1;

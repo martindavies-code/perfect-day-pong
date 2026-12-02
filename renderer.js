@@ -1,4 +1,4 @@
-import { ROOM } from './logic.js';
+import { ROOM, TIMED_STRIKE_WINDOW } from './logic.js';
 import { courtFrame } from './playtest.js';
 import { DEFAULT_BALL_PATTERN, drawPatternedBall, quatToMat3 } from './ball-patterns.js';
 
@@ -487,6 +487,34 @@ export function createRenderer(canvas) {
         ctx.beginPath();
         ctx.arc(bp.x, bp.y, rr, Math.PI - 0.45, Math.PI + 0.45);
         ctx.stroke();
+      }
+      // Reap cue: a ring closes in on the ball as it nears your bat and turns
+      // solid gold with REAP while a click would count (the timing window).
+      if (phase === 'rally' && ball.vz < -1e-6 && ball.z > ROOM.playerZ) {
+        const ttc = (ball.z - ROOM.playerZ) / -ball.vz;
+        const lead = TIMED_STRIKE_WINDOW + 0.3;
+        if (ttc < lead) {
+          const inWin = ttc <= TIMED_STRIKE_WINDOW;
+          const k = Math.max(0, Math.min(1, (ttc - TIMED_STRIKE_WINDOW) / 0.3));
+          const rr = bRad * (1.45 + k * 2.4);
+          ctx.strokeStyle = inWin ? '#f7d038' : '#ffffff';
+          ctx.globalAlpha = inWin ? 0.95 : 0.35 + (1 - k) * 0.4;
+          ctx.lineWidth = inWin ? 3.4 : 1.8;
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, rr, 0, Math.PI * 2);
+          ctx.stroke();
+          if (inWin) {
+            ctx.globalAlpha = 1;
+            ctx.font = `900 ${Math.max(13, Math.round(bRad * 0.9))}px 'Arial Black', Impact, 'Helvetica Neue', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#5c0f26';
+            ctx.strokeText('REAP!', bp.x, bp.y - rr - 3);
+            ctx.fillStyle = '#f7d038';
+            ctx.fillText('REAP!', bp.x, bp.y - rr - 3);
+          }
+        }
       }
       ctx.restore();
     }

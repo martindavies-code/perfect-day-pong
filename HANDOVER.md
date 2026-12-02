@@ -222,3 +222,13 @@
 - Rename: the timed-strike mechanic is now "Reap" in everything the player reads (rail header and kicker, aria-label, controls hints, quick guide, announcer "Reap!"). Code identifiers (timedStrike*, TIMED_STRIKE_*) and diagnostics keys keep their names. tests/reap-rename.test.mjs guards the visible text.
 - Route map: SVG text now renders >= 11px at all five audit viewports (vertical map text authored larger, act subtitles split over two lines); audit-polish asserts rendered size.
 - 1280x720 compact rail: names fit in 2 lines worst case,. Phone landscape: court scale raised (550x344 at 844x390, was 494x309); PDP episode chip stays in the topbar.
+
+## 2026-12-02 Reap clarity pass (branch reap-clarity-and-grandstand)
+- Why: Martin won a whole game 5-0 with zero Reaps. Diagnostics showed zero clicks mid-rally (mistimed counts were zero too), so the mechanic was never tried: the hint never said what it does, the window was tight, and touch had no good way to do it.
+- Reap window widened from 0.14 s to 0.22 s each side (`TIMED_STRIKE_WINDOW`, logic.js). Reap is still only a speed boost (x1.18 on the return, x1.25 on fire, clamped), no spin or score effect.
+- Contact cue ring (renderer.js): a ring closes on the ball as it nears the bat and turns gold with "REAP!" while a click would count.
+- Touch: on-screen REAP button (bottom right, shown on touch / coarse pointers) fires the same action as a second finger.
+- Copy: HUD tag "FASTER", controls hints, guide card now say what Reap and ON FIRE do. Announcer lines punched up ("Reap! Faster return!", "He's on fire!", "Mistimed! Streak gone, but the return stands.").
+- Diagnostics: `timed.rallyClicks` counts every mid-rally click (also summed in the export's `timedStrikes.rallyClicks`).
+- Type: 90s grandstand lettering (Arial Black/Impact stack, italic, gold chrome gradient, hard drop shadows) on the announcer, headings, scores and HUD labels.
+- Tests: `npm run test:play` plays real rallies in headless Chromium (mouse on a 1280x720 desktop, touch + REAP button on 1024x640) with a harness-only hook; all other suites pass.
