@@ -1,4 +1,4 @@
-/** Optional local-device speech. No remote voice, service or audio download. */
+/** Optional browser speech (on-device voice preferred). The game downloads no audio and runs no voice service. */
 export function createScoreAnnouncer(getSettings, isMuted, env = globalThis) {
   const synth = env.speechSynthesis;
   let enabledByGesture = false;
@@ -7,9 +7,13 @@ export function createScoreAnnouncer(getSettings, isMuted, env = globalThis) {
   function refreshVoices() {
     try {
       const voices = synth?.getVoices?.() || [];
-      // Prefer an installed English voice. Never silently use a network voice.
+      // Prefer an installed (on-device) English voice. If the browser offers only its own online
+      // voices (common on Android and Chrome), use one of those rather than staying silent: the
+      // browser, not this game, talks to its voice service. voiceKind() reports which was used.
       voice = voices.find(v => v.localService && /^en-GB/i.test(v.lang))
-        || voices.find(v => v.localService && /^en/i.test(v.lang)) || null;
+        || voices.find(v => v.localService && /^en/i.test(v.lang))
+        || voices.find(v => /^en-GB/i.test(v.lang))
+        || voices.find(v => /^en/i.test(v.lang)) || null;
     } catch { voice = null; }
   }
   synth?.addEventListener?.('voiceschanged', refreshVoices);
@@ -38,8 +42,9 @@ export function createScoreAnnouncer(getSettings, isMuted, env = globalThis) {
   }
   function status() {
     if (getSettings().announcerEnabled === false) return 'Voice off. Score calls remain on screen.';
-    if (!synth || !env.SpeechSynthesisUtterance || failed || !voice) return 'No working installed English voice. Score calls are shown on screen.';
-    return 'Low-pitched synthetic score calls, using an installed English voice. Sound varies by device. Calls stop when you serve; play never waits for speech.';
+    if (!synth || !env.SpeechSynthesisUtterance || failed || !voice) return 'No English voice found on this browser. Score calls are shown on screen.';
+    return (voice.localService ? 'Low-pitched synthetic score calls, using an installed English voice. ' : 'Low-pitched synthetic score calls, using your browser\'s online English voice. ') + 'Sound varies by device. Play never waits for speech.';
   }
-  return { say, cancel, unlock, status, destroy() { cancel(); env.document?.removeEventListener?.('visibilitychange', onVisibility); synth?.removeEventListener?.('voiceschanged', refreshVoices); } };
+  function voiceInfo() { refreshVoices(); return voice ? { name: voice.name || '', lang: voice.lang, local: !!voice.localService } : null; }
+  return { say, cancel, unlock, status, voiceInfo, destroy() { cancel(); env.document?.removeEventListener?.('visibilitychange', onVisibility); synth?.removeEventListener?.('voiceschanged', refreshVoices); } };
 }
