@@ -236,3 +236,25 @@ console.log('Playtest controls, spin guide, scoring, route, local-only voice and
     navigator.getGamepads = oldGetGamepads;
   }
 }
+
+// Announcer always gives Birt's score first (HUD order), whoever is serving.
+{
+  const nm = { player: 'Birt', opponent: 'Dando' };
+  for (const server of ['player', 'opponent']) {
+    for (let p = 0; p <= 3; p++) {
+      for (let o = 0; o <= 3; o++) {
+        if (p === o) continue;
+        const sc = { ...createMatchScore(), playerPoints: p, opponentPoints: o, server };
+        for (const call of [getScoreCall(sc, nm), getSpokenScoreCall(sc, nm)]) {
+          const body = call.replace(/^Match point, \w+\.\s*/, '').replace(/\s*Match point, \w+\.$/, '');
+          const [first, second] = body.split('. ');
+          assert.match(first, /, Birt$/, `server ${server} ${p}-${o}: Birt's score first in "${call}"`);
+          assert.match(second, /, Dando\.?$/, `server ${server} ${p}-${o}: Dando second in "${call}"`);
+        }
+        assert.match(getSpokenScoreCall(sc, nm), /^[A-Za-z ,.']+$/, 'spoken call is words only');
+      }
+    }
+    assert.equal(getSpokenScoreCall({ ...createMatchScore(), playerPoints: 3, opponentPoints: 3, server }, nm), 'Deuce.');
+  }
+}
+console.log('Birt-first announcer calls ok');
