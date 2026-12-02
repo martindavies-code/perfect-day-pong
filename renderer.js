@@ -162,6 +162,10 @@ export function createRenderer(canvas) {
       onFire = false,
       ballQuat = null,
       ballPattern = DEFAULT_BALL_PATTERN,
+      phase = 'rally',
+      pointFlashTimer = 0,
+      pointFlashKind = 'none',
+      reducedMotion = false,
     } = state;
 
     const sx = shake.x || 0;
@@ -286,8 +290,8 @@ export function createRenderer(canvas) {
     drawVignette();
 
     // 2c. Slow transmit-scanline sweep: one soft band drifting down the room,
-    // kept near-invisible so it never fights the ball. Phosphor life, 8s cycle.
-    {
+    // kept near-invisible so it never fights the ball. Disabled under reducedMotion.
+    if (!reducedMotion) {
       const sweepY = (((state.elapsed || 0) % 8) / 8) * (height + 160) - 80;
       const sweepGrad = ctx.createLinearGradient(0, sweepY - 40, 0, sweepY + 40);
       sweepGrad.addColorStop(0, 'rgba(244,242,235,0)');
@@ -437,6 +441,21 @@ export function createRenderer(canvas) {
         accent: theme.accent,
         onFire,
       });
+
+      // Serve-ready cue: crisp BBC calibration reticle around poised ball
+      if (phase === 'awaiting_serve') {
+        const pulse = reducedMotion ? 0 : Math.sin((state.elapsed || 0) * 4.5);
+        const rr = bRad * (1.58 + pulse * 0.1);
+        ctx.strokeStyle = state.score?.server === 'player' ? '#f7d038' : theme.accent;
+        ctx.globalAlpha = 0.72 + pulse * 0.14;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, rr, -0.45, 0.45);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, rr, Math.PI - 0.45, Math.PI + 0.45);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -448,6 +467,31 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = Math.max(0, pt.life);
       const sz = Math.max(2, pt.size * pp.scale);
       ctx.fillRect(pp.x - sz * 0.5, pp.y - sz * 0.5, sz, sz);
+      ctx.restore();
+    }
+
+    // 8b. Peripheral broadcast court-rim feedback: point-win, point-loss & ON FIRE
+    if (pointFlashTimer > 0 || onFire) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(tl0.x, tl0.y);
+      ctx.lineTo(tr0.x, tr0.y);
+      ctx.lineTo(fr0.x, fr0.y);
+      ctx.lineTo(fl0.x, fl0.y);
+      ctx.closePath();
+      if (pointFlashTimer > 0) {
+        const frac = Math.min(1, pointFlashTimer / 0.42);
+        ctx.strokeStyle = pointFlashKind === 'win' ? '#12a150' : '#e11d48';
+        ctx.globalAlpha = frac * 0.85;
+        ctx.lineWidth = 3.5 + frac * 2.5;
+        ctx.stroke();
+      } else if (onFire) {
+        const flicker = reducedMotion ? 0.55 : 0.48 + Math.sin((state.elapsed || 0) * 10) * 0.12;
+        ctx.strokeStyle = '#f7d038';
+        ctx.globalAlpha = flicker;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
       ctx.restore();
     }
 

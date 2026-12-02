@@ -697,6 +697,9 @@ function beginCurrentMatch() {
     particles: [],
     ballTrail: [],
     shake: { x: 0, y: 0, mag: 0 },
+    pointFlashTimer: 0,
+    pointFlashKind: 'none',
+    reducedMotion: REDUCED_MOTION,
     bonoDecoy: null,
     bonoShades: oppDef.style === 'bono',
     opponentStyle: oppDef.style,
@@ -2329,7 +2332,9 @@ function stepFixed(dt, inp) {
             // a timed strike; ignition adds a bigger burst and a heavier shake.
             m.flashes.push({ x: ev.x, y: ev.y, z: ev.z, radius: (res.firedUp ? 1.6 : 1.2) * (REDUCED_MOTION ? 0.7 : 1), alpha: REDUCED_MOTION ? 0.55 : 1.0, color: '#f7d038' });
             spawnParticles(ev.x, ev.y, ev.z, '#f7d038', REDUCED_MOTION ? 6 : (res.firedUp ? 26 : 16));
-            if (res.firedUp && !REDUCED_MOTION) m.shake.mag = Math.min(0.2, m.shake.mag + 0.08);
+            if (!REDUCED_MOTION) {
+              m.shake.mag = Math.min(0.12, m.shake.mag + (res.firedUp ? 0.08 : 0.03));
+            }
           } else if (res.mistimed) {
             if (tel) {
               tel.timed.mistimedEarly += 1;
@@ -2351,11 +2356,10 @@ function stepFixed(dt, inp) {
         m.flashes.push({
           x: ev.x, y: ev.y, z: ev.z,
           radius: 0.9,
-          alpha: 0.95,
+          alpha: REDUCED_MOTION ? 0.6 : 0.95,
           color: ev.side === 'player' ? '#f4f7fc' : m.actDef.accent,
         });
-        m.shake.mag = Math.min(0.14, m.shake.mag + 0.05);
-        spawnParticles(ev.x, ev.y, ev.z, ev.side === 'player' ? '#f4f7fc' : m.actDef.accent, 12);
+        spawnParticles(ev.x, ev.y, ev.z, ev.side === 'player' ? '#f4f7fc' : m.actDef.accent, REDUCED_MOTION ? 4 : 10);
 
         if (m.rallyHits % m.mode.rampEveryHits === 0 && m.tempoIndex < m.mode.maxTempoIndex) {
           m.tempoIndex += 1;
@@ -2363,7 +2367,7 @@ function stepFixed(dt, inp) {
           syncAudioTrack();
         }
       } else if (ev.type === 'wall') {
-        spawnParticles(ev.x, ev.y, ev.z, '#2ea8ff', 5);
+        if (!REDUCED_MOTION) spawnParticles(ev.x, ev.y, ev.z, '#2ea8ff', 4);
       } else if (ev.type === 'miss') {
         if (tel) {
           tel.lastMissShot = {
@@ -2375,8 +2379,8 @@ function stepFixed(dt, inp) {
             onFire: m.onFire,
           };
         }
-        m.shake.mag = 0.16;
-        spawnParticles(ev.x, ev.y, ev.z, '#e11d48', 18);
+        if (!REDUCED_MOTION) m.shake.mag = 0.08;
+        spawnParticles(ev.x, ev.y, ev.z, '#e11d48', REDUCED_MOTION ? 6 : 16);
       }
     }
 
@@ -2425,6 +2429,17 @@ function stepFixed(dt, inp) {
         m.ball = createBall({ x: 0, y: 0.2, z: m.score.server === 'player' ? 0.8 : ROOM.opponentZ - 0.8, vz: 0 });
       } else {
         m.score = scorePoint(m.score, scoredBy);
+        m.pointFlashKind = scoredBy === 'player' ? 'win' : 'loss';
+        m.pointFlashTimer = REDUCED_MOTION ? 0 : 0.42;
+        if (!REDUCED_MOTION) {
+          const targetScoreEl = scoredBy === 'player' ? scorePlayerEl : scoreOppEl;
+          if (targetScoreEl) {
+            targetScoreEl.classList.remove('score-pulse');
+            void targetScoreEl.offsetWidth;
+            targetScoreEl.classList.add('score-pulse');
+            targetScoreEl.onanimationend = () => targetScoreEl.classList.remove('score-pulse');
+          }
+        }
         m.announcer = getScoreCall(m.score, scoreCallNames(m));
         scoreAnnouncer.say(getSpokenScoreCall(m.score, scoreCallNames(m)));
         m.phase = 'point_pause';
@@ -2434,6 +2449,10 @@ function stepFixed(dt, inp) {
         syncAudioTrack();
       }
     }
+  }
+
+  if (m.pointFlashTimer > 0) {
+    m.pointFlashTimer = Math.max(0, m.pointFlashTimer - dt);
   }
 
   for (let i = m.flashes.length - 1; i >= 0; i--) {
@@ -2540,6 +2559,7 @@ function frame(now) {
         ballPattern: activePattern,
         playerPaddle: createPaddle(),
         opponentPaddle: createPaddle(),
+        reducedMotion: REDUCED_MOTION,
       });
     }
     renderSettingsBallPreview(clampedDt);
