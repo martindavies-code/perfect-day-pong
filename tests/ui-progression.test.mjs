@@ -264,7 +264,7 @@ try {
   const cardTagTxt = await evalJs(cdp, 'document.querySelector(".interstitial-box .card-tag")?.textContent || ""');
   assert.ok(cardTagTxt === 'JOHN BIRT' || cardTagTxt === 'ON JOHN BIRT', `Quote card displays verified quote tag, got: ${cardTagTxt}`);
   const standfirstTxt = await evalJs(cdp, 'document.querySelector(".title-standfirst")?.textContent || ""');
-  assert.ok(/1997 BBC/i.test(standfirstTxt) && /Perfect Day/i.test(standfirstTxt) && /performing artists/i.test(standfirstTxt), `Title explains 1997 BBC Perfect Day performing artists premise: ${standfirstTxt}`);
+  assert.ok(/1997 BBC/i.test(standfirstTxt) && /Perfect Day/i.test(standfirstTxt) && /performers/i.test(standfirstTxt) && /rebrand/i.test(await evalJs(cdp, 'document.querySelector(".lead-quest")?.textContent || ""')), `Title explains the 1997 BBC Perfect Day rebrand premise: ${standfirstTxt}`);
   assert.ok(await evalJs(cdp, '(() => { const i = document.querySelector(".birt-portrait"); return !!i && i.complete && i.naturalWidth > 0; })()'), 'Birt pixel portrait is present and loaded');
   assert.ok((await evalJs(cdp, 'document.getElementById("srv-player")?.parentElement.textContent')).includes('BIRT'), 'HUD labels the player as Birt');
   // Title clock is live: hands carry rotation transforms matching local time.

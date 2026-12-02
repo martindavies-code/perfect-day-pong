@@ -1,5 +1,13 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 2 December Round 6: slanted BBC blocks identity (`tests/r6-shots.mjs`, `npm run test:r6`)
+- Whole look redrawn from the slanted block logo Martin supplied: 17 degree parallelograms, charcoal `#343e48` blocks with white italic caps, and blue `#0081cc` / red `#e22319` / green `#01ae42` bars (sampled from his image). Stylised in CSS and canvas, no logo file used. Replaces the 1 December navy/cobalt/gold BBC Sport look and the orbital globe.
+- `style.css`: colour tokens remapped, new "ROUND 6" block at the end (slanted clip-path buttons, tags, pills, cards; three-bar rules under the top bar, card tops and HUD module heads; wordmark as three slanted blocks; flat lettering, no chrome gradient). Act colours are now blue, green, red.
+- `main.js`/`index.html`: logo lockup is slanted `P D P` / `B B C` blocks with bars; SPORT word and globe removed; wordmark spans.
+- `renderer.js`: charcoal tunnel, act-colour kerbs, three bars running down each side wall, per-act back walls recoloured (same motifs, Lou Reed skyline unchanged). `route-map.js`: slanted block nodes with a bar, slanted act headers. `icon.svg`/favicon redrawn. `logic.js`: only ACTS colours.
+- Unchanged: gameplay, physics, AI, scoring, audio, saves, commentary, clock geometry, round 5 fixes.
+- Tests: all existing suites green, plus `test:r6` (screens at desktop, phone, landscape; route label overlap check; playing and pickup screens reached; slanted blocks present, orbit gone). Not tested: real phone, speakers, gamepad.
+
 ## 2 December Chromium-measured icon, typography, mobile court & rail audit fixes (`tests/audit-polish.test.mjs`)
 - **Automated DOM measurement suite** (`tests/audit-polish.test.mjs`, wired into `npm run test:ui`): walks every visible `<svg>` and icon indicator (`.rl-dot`, `.mode-check`, `.spin-arrows i`, `.ladder-act i`, `.streak-pips i`, `.bbc-blocks i/b`, `.licence-icon`, `.mech-ico`, `.choice-ico`) and every visible DOM text node via `getBoundingClientRect()` / `getComputedStyle()` across `1920x1080`, `1280x720`, `844x390`, `390x844`, and `360x740` on `title` (+ open quick guide), `opponent_select`, `in_match`, `pause`, and `settings` (`0` violations enforced by CI/test failure; excludes only SVG `<text>` inside `.route-svg` authored in route-map `viewBox` coordinates).
 - **Icon & type floors fixed** (`style.css`, `index.html`, `main.js`):

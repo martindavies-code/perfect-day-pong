@@ -3,9 +3,9 @@
 // Palette keys: K ink, W white, Y gold, O orange, R red, D deep red, B blue,
 // N navy blue, C cyan, G green, L light green, P pink, S slate, T teal.
 const PAL = {
-  K: '#061024', W: '#f4f7fc', Y: '#f7d038', O: '#f08a1c', R: '#e11d48', D: '#8c0f2c',
-  B: '#2ea8ff', N: '#1668d6', C: '#9fe6ff', G: '#12a150', L: '#6fe39a', P: '#ff7ab8',
-  S: '#8aa0c8', T: '#18b8a8',
+  K: '#232a31', W: '#f7f7f7', Y: '#d3d9df', O: '#ff7a6e', R: '#e22319', D: '#8f130c',
+  B: '#1c95da', N: '#0081cc', C: '#9fe6ff', G: '#01ae42', L: '#6fe39a', P: '#ff9a90',
+  S: '#8aa0c8', T: '#7fc4ee',
 };
 const ICONS = {
   check: [

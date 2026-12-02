@@ -9,6 +9,8 @@
     "test:touch": "node tests/touch.test.mjs",
     "test:fail": "node tests/failure-paths.mjs",
     "test:r5": "node tests/round5.mjs desktop && node tests/round5.mjs touch",
-    "test:play": "node tests/reap-play.mjs desktop && node tests/reap-play.mjs touch"
+    "test:play": "node tests/reap-play.mjs desktop && node tests/reap-play.mjs touch",
+    "test:skins": "node tests/skins.test.mjs",
+    "test:r6": "node tests/r6-shots.mjs desktop && node tests/r6-shots.mjs phone && node tests/r6-shots.mjs landscape && PDP_SKIN=bbc97 node tests/r6-shots.mjs desktop && PDP_SKIN=bbc97 node tests/r6-shots.mjs phone"
   }
 }

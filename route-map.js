@@ -26,11 +26,32 @@ const SHORT_NAMES = {
 
 const RM_DEFS = `<defs>
   <radialGradient id="rm-g-node" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#3a4f7e"/><stop offset="1" stop-color="#0f1a35"/></radialGradient>
-  <radialGradient id="rm-g-past" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#1668d6"/></radialGradient>
-  <radialGradient id="rm-g-now" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#6b5a1c"/><stop offset="1" stop-color="#241d08"/></radialGradient>
-  <radialGradient id="rm-g-boss" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#8c1f3c"/><stop offset="1" stop-color="#2a0814"/></radialGradient>
+  <radialGradient id="rm-g-past" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#0081cc"/></radialGradient>
+  <radialGradient id="rm-g-now" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#56626d"/><stop offset="1" stop-color="#1d2329"/></radialGradient>
+  <radialGradient id="rm-g-boss" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#8f2820"/><stop offset="1" stop-color="#2a0e0c"/></radialGradient>
   <filter id="rm-glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>`;
+
+
+// Slanted block (17 degree parallelogram) used for every route node, in the style of the slanted block logo.
+let upright = false;
+export function setRouteSkin(skin) { upright = skin === 'bbc97'; }
+const SLANT_88 = Math.tan((17 * Math.PI) / 180);
+const slantNow = () => (upright ? 0 : SLANT_88);
+const headCut = () => (upright ? 0 : 7);
+function blockPts(x, y, r, grow = 0) {
+  const h = (r + grow) * 1.62, w = (r + grow) * 1.5, s = h * slantNow();
+  return [
+    [x - w / 2 + s / 2, y - h / 2], [x + w / 2 + s / 2, y - h / 2],
+    [x + w / 2 - s / 2, y + h / 2], [x - w / 2 - s / 2, y + h / 2],
+  ].map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+}
+function nodeShape(x, y, r, kind) {
+  const grow = kind === 'miniboss' ? 2 : 0;
+  const barW = (r + grow) * 1.5, barY = y + (r + grow) * 0.81 + 2.2, s = 3.2 * slantNow();
+  return `<polygon points="${blockPts(x, y, r, grow)}" class="rm-shape"/>`
+    + `<polygon points="${(x - barW / 2 + s + 2).toFixed(1)},${barY.toFixed(1)} ${(x + barW / 2 + 2).toFixed(1)},${barY.toFixed(1)} ${(x + barW / 2 - s + 2).toFixed(1)},${(barY + 3.2).toFixed(1)} ${(x - barW / 2 + 2).toFixed(1)},${(barY + 3.2).toFixed(1)}" class="rm-bar"/>`;
+}
 
 function escAttr(s) {
   return String(s ?? '')
@@ -231,10 +252,9 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
       { act: 2, title: 'ACT II · RUNNING ORDER', x0: 272, x1: 530, col: actAccents[1] },
       { act: 3, title: 'ACT III · FINALE', x0: 536, x1: 766, col: actAccents[2] },
     ].map((b) => `
-      <rect x="${b.x0}" y="8" width="${b.x1 - b.x0}" height="204" rx="2" fill="${b.col}" fill-opacity="0.06" stroke="${b.col}" stroke-opacity="0.3" stroke-width="1"/>
-      <rect x="${b.x0}" y="8" width="${b.x1 - b.x0}" height="20" rx="2" fill="${b.col}" fill-opacity="0.2"/>
-      <rect x="${b.x0}" y="8" width="3" height="20" fill="${b.col}"/>
-      <text x="${b.x0 + 10}" y="22" class="rm-act-label" fill="${b.col}">${b.title}</text>
+      <rect x="${b.x0}" y="8" width="${b.x1 - b.x0}" height="204" fill="${b.col}" fill-opacity="0.07" stroke="${b.col}" stroke-opacity="0.35" stroke-width="1"/>
+      <polygon points="${b.x0},8 ${b.x1},8 ${b.x1 - headCut()},28 ${b.x0 - 0},28" fill="${b.col}" fill-opacity="0.9" class="rm-act-head"/>
+      <text x="${b.x0 + 10}" y="22" class="rm-act-label" fill="#ffffff">${b.title}</text>
     `).join('');
 
     const edgesSvg = model.edges.map((e) => {
@@ -304,19 +324,10 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
           x,
           y,
           r,
-          br.past ? '#061024' : st.current ? '#f7d038' : actCol
+          br.past ? '#232a31' : st.current ? '#ffffff' : actCol
         );
 
-        let shape;
-        if (st.kind === 'miniboss') {
-          const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
-            const a = (k * Math.PI) / 4 + Math.PI / 8;
-            return `${(x + Math.cos(a) * r).toFixed(1)},${(y + Math.sin(a) * r).toFixed(1)}`;
-          }).join(' ');
-          shape = `<polygon points="${pts}" class="rm-shape"/>`;
-        } else {
-          shape = `<circle cx="${x}" cy="${y}" r="${r}" class="rm-shape"/><circle cx="${x}" cy="${y}" r="${r - 3.2}" class="rm-bevel"/>`;
-        }
+        const shape = nodeShape(x, y, r, st.kind);
 
         const innerTxt = br.past
           ? renderCheckGlyph(x, y, '#ffffff')
@@ -329,7 +340,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         return `
           <g class="${hitCls}"${oppAttr}${roleAttrs}>
             ${titleEl}
-            ${br.offered || (st.current && !br.mystery) ? `<circle cx="${x}" cy="${y}" r="${r + 4.5}" class="rm-ring"/>` : ''}
+            ${br.offered || (st.current && !br.mystery) ? `<polygon points="${blockPts(x, y, r, 4.5)}" class="rm-ring"/>` : ''}
             ${shape}
             ${innerTxt}
             ${br.mystery ? '' : `<text x="${x}" y="${labelY}" text-anchor="middle" class="rm-name">${escAttr(br.short)}</text>`}
@@ -361,8 +372,9 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
     { act: 2, title: 'ACT II', sub: 'RUNNING ORDER', y0: 214, y1: 414, col: actAccents[1] },
     { act: 3, title: 'ACT III', sub: 'FINALE', y0: 420, y1: 612, col: actAccents[2] },
   ].map((b) => `
-    <rect x="8" y="${b.y0}" width="304" height="${b.y1 - b.y0}" rx="2" fill="${b.col}" fill-opacity="0.06" stroke="${b.col}" stroke-opacity="0.22" stroke-width="1"/>
-    <text x="16" y="${b.y0 + 17}" class="rm-act-label" fill="${b.col}">${b.title}</text>
+    <rect x="8" y="${b.y0}" width="304" height="${b.y1 - b.y0}" fill="${b.col}" fill-opacity="0.07" stroke="${b.col}" stroke-opacity="0.35" stroke-width="1"/>
+    <polygon points="8,${b.y0} 312,${b.y0} ${312 - headCut()},${b.y0 + 26} 8,${b.y0 + 26}" fill="${b.col}" fill-opacity="0.9" class="rm-act-head"/>
+    <text x="16" y="${b.y0 + 18}" class="rm-act-label" fill="#ffffff">${b.title}</text>
     ${b.sub.split(' ').map((word, i) => `<text x="16" y="${b.y0 + 37 + i * 17}" class="rm-act-sub" fill="${b.col}">${word}</text>`).join('')}
   `).join('');
 
@@ -432,19 +444,10 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         x,
         y,
         r,
-        br.past ? '#061024' : st.current ? '#f7d038' : actCol
+        br.past ? '#232a31' : st.current ? '#ffffff' : actCol
       );
 
-      let shape;
-      if (st.kind === 'miniboss') {
-        const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
-          const a = (k * Math.PI) / 4 + Math.PI / 8;
-          return `${(x + Math.cos(a) * r).toFixed(1)},${(y + Math.sin(a) * r).toFixed(1)}`;
-        }).join(' ');
-        shape = `<polygon points="${pts}" class="rm-shape"/>`;
-      } else {
-        shape = `<circle cx="${x}" cy="${y}" r="${r}" class="rm-shape"/><circle cx="${x}" cy="${y}" r="${r - 3.2}" class="rm-bevel"/>`;
-      }
+      const shape = nodeShape(x, y, r, st.kind);
 
       const innerTxt = br.past
         ? renderCheckGlyph(x, y, '#ffffff')
@@ -466,7 +469,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
       return `
         <g class="${hitCls}"${oppAttr}${roleAttrs}>
           ${titleEl}
-          ${br.offered || (st.current && !br.mystery) ? `<circle cx="${x}" cy="${y}" r="${r + 4.5}" class="rm-ring"/>` : ''}
+          ${br.offered || (st.current && !br.mystery) ? `<polygon points="${blockPts(x, y, r, 4.5)}" class="rm-ring"/>` : ''}
           ${shape}
           ${innerTxt}
           ${br.mystery ? '' : `<text x="${lblX}" y="${lblY}" text-anchor="${anchor}" class="rm-name">${escAttr(br.short)}</text>`}
