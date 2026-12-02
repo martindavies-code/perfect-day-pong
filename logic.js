@@ -404,7 +404,7 @@ export function checkPaddleHit(paddle, hitX, hitY, ballRadius, hitBoxes = null) 
 // (or by a lit fire ending); points ending do not break it. Timing is
 // relative to the ball, not the music.
 // ============================================================================
-export const TIMED_STRIKE_WINDOW = 0.14;
+export const TIMED_STRIKE_WINDOW = 0.22;
 export const TIMED_STRIKE_BOOST = 1.18;
 export const ON_FIRE_STREAK = 3;
 export const ON_FIRE_DURATION = 5.0;
