@@ -190,6 +190,10 @@ export const ROOM = {
   defaultGravityY: -1.6,
 };
 
+// David Bowie flips gravity once per match (after point 3): a true inversion, so the
+// ball rises toward the ceiling and bounces off it instead of sagging to the floor.
+export const BOWIE_GRAVITY_Y = 1.8;
+
 // View fit: fraction of the viewport (per axis) that the room cross-section at
 // the player plane (z=0, the largest projection) may occupy. The remaining
 // outer margin keeps corner shots and the bat fully visible at any aspect
@@ -913,7 +917,7 @@ export const OPPONENTS = {
     style: 'piano', width: 0.42, height: 1.15, reactionDelayMs: 145, maxSpeed: 6.8, predictionError: 0.48, missChance: 0.08,
   },
   david_bowie: {
-    id: 'david_bowie', callName: 'Bowie', act: 3, name: 'David Bowie', vibe: 'Chameleon bat; shifts room gravity once per match.',
+    id: 'david_bowie', callName: 'Bowie', act: 3, name: 'David Bowie', vibe: 'Chameleon bat; flips gravity once per match, after point 3: the ball rises instead of falling.',
     style: 'bowie', width: 1.5, height: 1.1, reactionDelayMs: 138, maxSpeed: 7.0, predictionError: 0.46, missChance: 0.07,
   },
   lou_reed: {
@@ -1521,4 +1525,4 @@ export function pickScaleMidi(rootMidi, rallyHits, stepOffset = 0) {
 
 export function midiToFreq(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
-}
+    }
