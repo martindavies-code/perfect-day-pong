@@ -3530,3 +3530,79 @@ body.in-match.touch-input #btn-reap {
   text-shadow: 2px 2px 0 #5c0f26;
 }
 body.touch-input #seed-hud { display: none; }
+
+/* ==========================================================================
+   ROUND 2 (2 Dec): single score, slim narration strip, artist card on the
+   right rail, rotating acronym lockup
+   ========================================================================== */
+
+/* Score numbers live once, in the left Score panel. The right rail only shows
+   a state flag (deuce, advantage, match point) when there is one. */
+.hud-status-mod[data-tone='normal'] { display: none !important; }
+.hud-status-mod .status-row { justify-content: center; padding: var(--sp-1); }
+.hud-status-mod #status-hud { font-weight: 800; letter-spacing: 0.06em; font-size: var(--fs-md); }
+
+@media (min-width: 601px) {
+/* Narration is one slim line that stays above the court, never over it. */
+#hud-overlay[data-hud-layout] .hud-center {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1-5);
+  padding: 2px var(--sp-2);
+  min-width: 0;
+  max-width: min(640px, 100%);
+  min-height: 0;
+}
+#hud-overlay[data-hud-layout] .hud-center .chyron-top { flex: none; }
+#hud-overlay[data-hud-layout] .hud-center .tempo-badge { font-size: 13px; white-space: nowrap; }
+#hud-overlay[data-hud-layout] .hud-center .announcer-line {
+  margin: 0;
+  min-height: 0;
+  font-size: clamp(13px, 1.5vw, 19px);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+}
+
+/* Artist card (right rail, top): large crisp portrait. */
+#hud-overlay[data-hud-layout='rail'] .hud-dossier .dossier-body { flex-direction: column; align-items: stretch; gap: var(--sp-1); }
+#hud-overlay[data-hud-layout='rail'] .hud-dossier .dossier-portrait-frame { width: 100%; aspect-ratio: 1 / 1; height: auto; }
+#hud-overlay[data-hud-layout='rail'] .hud-dossier .hud-opp-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+/* Acronym lockup: quick flip when the letters change. */
+.bbc-blocks[data-word] i { transition: transform 0.18s steps(3); }
+.bbc-blocks.flip i { transform: scaleY(0.05); }
+@media (prefers-reduced-motion: reduce) {
+  .bbc-blocks[data-word] i { transition: none; }
+}
+
+/* Score digits are italic chrome-gradient text: give the glyph box room on the
+   right so the slanted edge is not clipped. */
+.score-val { padding-right: 0.16em; overflow: visible; }
+.spec-row-ball { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-1); }
+.spec-ball { font-family: var(--font-mono); font-weight: 800; font-size: 13px; color: var(--accent-2); letter-spacing: 0.04em; text-align: right; }
+.ladder-legend { margin: var(--sp-1) 0 0; font-size: 13px; line-height: 1.3; letter-spacing: 0.02em; color: var(--ink-dim, #9fb2d4); }
+.score-row { gap: var(--sp-1-5); }
+.player-name { overflow-wrap: anywhere; min-width: 0; }
+
+/* Pixel icons: crisp, coloured; unlit states are dimmed instead of recoloured. */
+.px-ico { image-rendering: pixelated; shape-rendering: crispEdges; }
+.licence-icon.lost .px-ico { filter: grayscale(1); opacity: 0.3; }
+.spin-arrows i:not(.lit) .px-ico { opacity: 0.28; }
+.streak-pips i:not(.lit) .px-ico { opacity: 0.28; filter: grayscale(1); }
+.ladder-act i.todo .px-ico { opacity: 0.55; }
+
+.glossary-list { margin: var(--sp-1) 0 0; display: grid; grid-template-columns: minmax(120px, 0.38fr) 1fr; gap: var(--sp-0-75) var(--sp-2); font-size: 14px; line-height: 1.4; }
+.glossary-list dt { font-family: var(--font-mono); font-weight: 800; letter-spacing: 0.04em; color: var(--accent-2); }
+.glossary-list dd { margin: 0; color: var(--ink); }
+@media (max-width: 600px) { .glossary-list { grid-template-columns: 1fr; gap: 2px; } .glossary-list dd { margin-bottom: var(--sp-1); } }

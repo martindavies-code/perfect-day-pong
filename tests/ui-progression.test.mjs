@@ -347,7 +347,8 @@ try {
   assert.equal(await evalJs(cdp, 'Boolean(document.getElementById("btn-continue-run"))'), true, 'Continue Run should appear on reload');
   await evalJs(cdp, 'document.getElementById("btn-continue-run").click()');
   await new Promise((r) => setTimeout(r, 250));
-  assert.equal(await evalJs(cdp, 'document.getElementById("status-hud")?.textContent'), '0 - 0');
+  assert.equal(await evalJs(cdp, 'document.getElementById("status-hud")?.textContent'), '', 'Right rail shows no duplicate score at 0-0');
+  assert.ok(await evalJs(cdp, 'getComputedStyle(document.getElementById("hud-status-box")).display === "none"'), 'State flag hidden when nothing notable');
 
   // Stable HUD must not rebuild text/nodes while a point waits to be served.
   const hudMutations = await evalJs(cdp, `new Promise(resolve => {

@@ -3,6 +3,9 @@ import { BIRT_PORTRAIT_SRC } from './birt-portrait.js';
 import { OPPONENT_PORTRAITS } from './portraits.js';
 import { applyMouseSample, getScoreCall, getSpokenScoreCall } from './playtest.js';
 import { createScoreAnnouncer } from './announcer.js';
+import { startAcronymRotation } from './acronyms.js';
+import { pixelIcon, hydratePixelIcons } from './pixel-icons.js';
+hydratePixelIcons();
 import {
   ROOM,
   viewScale,
@@ -123,6 +126,15 @@ const tempoPipsEl = document.getElementById('tempo-pips');
 const announcerHud = document.getElementById('announcer-hud');
 const hudStatusBox = document.getElementById('hud-status-box');
 const statusHud = document.getElementById('status-hud');
+startAcronymRotation(document.getElementById('acronym-blocks'));
+
+// The numbers live in the left Score panel only. The top narration drops the
+// spoken "Fifteen, Birt. Love, Dando." sentences and keeps the words (serve,
+// deuce, advantage, match point, game) so the score is not printed twice.
+function narrationText(text) {
+  const kept = String(text || '').split(/(?<=\.|!|\?)\s+/).filter((p) => p && !/^(Love|Fifteen|Thirty|Forty)\b/i.test(p));
+  return kept.join(' ').trim() || 'Play on.';
+}
 const speedGaugeEl = document.getElementById('speed-gauge');
 const spinHudEl = document.getElementById('spin-hud');
 const spinLabelEl = document.getElementById('spin-label');
@@ -139,50 +151,50 @@ let lastHudLayoutKey = '';
 
 const SVG_ICONS = {
   orbit: '<svg class="bbc-orbit-mini" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#2ea8ff" stroke-width="2" transform="rotate(-26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#f7d038" stroke-width="2" transform="rotate(26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#e11d48" stroke-width="1.8" transform="rotate(90 12 12)"/><circle cx="12" cy="12" r="4.2" fill="#f4f7fc"/></svg>',
-  licence: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="1"/><path d="M8 3l4 4 4-4"/><rect x="6.5" y="10.5" width="11" height="6" fill="currentColor" stroke="none" class="lic-screen"/></svg>',
-  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  shades: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="7.5" cy="12" r="4"/><circle cx="16.5" cy="12" r="4"/><line x1="11.5" y1="12" x2="12.5" y2="12"/></svg>',
-  crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 18V8l4.5 4L12 6l3.5 6L20 8v10H4z"/></svg>',
-  gem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12,3 21,12 12,21 3,12"/></svg>',
-  split: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M9 9c0-2.2 1.5-3.5 3.2-3.5 1.8 0 3.3 1.2 3.3 3 0 1.8-3.5 2.4-3.5 4.8"/><rect x="11" y="16.5" width="2.2" height="2.2" fill="currentColor" stroke="none"/></svg>',
+  licence: pixelIcon('tv'),
+  check: pixelIcon('check'),
+  shades: pixelIcon('shades'),
+  crown: pixelIcon('crown'),
+  gem: pixelIcon('gem'),
+  split: pixelIcon('split'),
 };
 
 const PICKUP_UI = {
   bat_size: {
     stat: '+18% BAT SIZE',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="6" width="18" height="12"/><path d="M7 12h10M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>',
+    svg: pixelIcon('bat_size'),
   },
   bat_speed: {
     stat: '+18% BAT SPEED',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg>',
+    svg: pixelIcon('bat_speed'),
   },
   tempo_control: {
     stat: '+10% BAT SPEED',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><line x1="6" y1="4" x2="6" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/><rect x="4" y="8" width="4" height="3" fill="currentColor" stroke="none"/><rect x="10" y="13" width="4" height="3" fill="currentColor" stroke="none"/><rect x="16" y="6" width="4" height="3" fill="currentColor" stroke="none"/></svg>',
+    svg: pixelIcon('tempo'),
   },
   extra_life: {
     stat: '+1 LICENCE FEE',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="7" width="18" height="13"/><path d="M8 3l4 4 4-4"/><line x1="12" y1="10.5" x2="12" y2="16.5"/><line x1="9" y1="13.5" x2="15" y2="13.5"/></svg>',
+    svg: pixelIcon('extra_life'),
   },
   curve_master: {
     stat: '+35% BALL SPIN',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 18C6 9 12 6 19 6"/><path d="M15 3l4 3-4 3"/><circle cx="6.5" cy="17.5" r="2.2" fill="currentColor" stroke="none"/></svg>',
+    svg: pixelIcon('curve'),
   },
   shadow_sight: {
     stat: 'DEPTH & FLOOR CUES',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+    svg: pixelIcon('sight'),
   },
   second_chance: {
     stat: 'REPLAY 1ST LOSS',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 10a7 7 0 1 1 1.5 7.5"/><path d="M6 5v5h5"/></svg>',
+    svg: pixelIcon('again'),
   },
   sticky_bat: {
     stat: '0.3s CATCH HOLD',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 5v8a6 6 0 0 0 12 0V5"/><line x1="6" y1="9" x2="9" y2="9"/><line x1="15" y1="9" x2="18" y2="9"/></svg>',
+    svg: pixelIcon('sticky'),
   },
   fee_grant: {
     stat: '+15 FEE POINTS',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 10h6M9 14h6"/></svg>',
+    svg: pixelIcon('coin'),
   },
 };
 
@@ -987,7 +999,7 @@ function updateHud() {
               : idx === 8
                 ? SVG_ICONS.crown
                 : '';
-          ladderHtml += `<i class="${cls}${boss}" title="Match ${idx + 1}">${inner}</i>`;
+          ladderHtml += `<i class="${cls}${boss}" title="${idx === 5 ? 'Match 6: Bono, Act II boss' : idx === 8 ? 'Match 9: Lou Reed, final boss' : idx < curMatch ? `Match ${idx + 1}: won` : idx === curMatch ? `Match ${idx + 1}: playing now` : `Match ${idx + 1}: to come`}">${inner}</i>`;
         }
         ladderHtml += '</span>';
       }
@@ -1023,21 +1035,23 @@ function updateHud() {
     const scoreCall = getScoreCall(m.score, callNames);
     const isMatchPt = /Match point/.test(scoreCall);
     const isPlayerMp = isMatchPt && scoreCall.includes(`Match point, ${callNames.player}`);
-    const statusText = isMatchPt
-      ? (isPlayerMp ? `MATCH POINT: ${callNames.player.toUpperCase()}` : `MATCH POINT: ${callNames.opponent.toUpperCase()}`)
-      : fmt.statusText;
-    setHudText(statusHud, statusText);
     const statusTone = isMatchPt
       ? (isPlayerMp ? 'gold' : 'alert')
       : (fmt.isDeuce || fmt.isAdvantage || fmt.isDecidingPoint)
         ? 'gold'
         : 'normal';
+    // Right rail shows a state flag only when something notable is happening;
+    // the score itself is shown once, on the left.
+    const statusText = isMatchPt
+      ? (isPlayerMp ? `MATCH POINT: ${callNames.player.toUpperCase()}` : `MATCH POINT: ${callNames.opponent.toUpperCase()}`)
+      : statusTone === 'normal' ? '' : fmt.statusText;
+    setHudText(statusHud, statusText);
     setHudAttr(hudStatusBox, 'data-tone', statusTone);
 
     const tempo = getTempoByIndex(m.tempoIndex);
     setHudText(tempoHud, `${tempo.label} // ${tempo.bpm} BPM`);
     updateTempoPips(m);
-    setHudText(announcerHud, m.announcer);
+    setHudText(announcerHud, narrationText(m.announcer));
 
     const romanAct = ['I', 'II', 'III'][(m.oppDef.act || 1) - 1] || 'I';
     const roleLabel = m.oppDef.id === 'lou_reed'
@@ -1087,7 +1101,7 @@ function updateHud() {
     fillBar(specBarSpin, specValSpin, spinPct);
     fillBar(specBarSight, specValSight, sightPct);
 
-    setHudText(hudModeTag, m.mode?.plain || 'REGULAR');
+    setHudText(hudModeTag, isCompactRail ? (m.mode?.plain || 'REGULAR') : `${m.mode?.plain || 'REGULAR'} MODE`);
     setHudText(hudRallyVal, String(m.rallyHits | 0).padStart(2, '0'));
     setHudText(hudRallyBest, String(m.bestRally | 0).padStart(2, '0'));
 
@@ -1244,12 +1258,40 @@ function wireCloudButtons() {
   }
 }
 
+// Plain-English meanings for every label and symbol on the match screen.
+const GLOSSARY = [
+  ['SCORE', 'Tennis points: 0 (love), 15, 30, 40, then game. The dot and * mark who is serving.'],
+  ['WIN +2 / WIN BY 2', 'You must lead by two points to win the match.'],
+  ['QUICK DEUCE', 'At deuce (40-40) the next point wins, no advantage play.'],
+  ['DEUCE / ADVANTAGE', 'Deuce is 40-40. Advantage means one side is a point ahead and can win the next.'],
+  ['ACT I / II / III', 'The three stages of a run, three matches each. Bosses close Acts II and III.'],
+  ['PDP 101', 'Catalogue number for the current match: act, then match.'],
+  ['ANDANTE // 124 BPM', 'The music tempo (ADAGIO, ANDANTE, ALLEGRO, VIVACE, slowest to fastest). BPM is beats per minute. Later tempos make the ball faster. The pips show the tempo step.'],
+  ['BAT: WIDTH, SPEED, SPIN, SIGHT', 'Your bat. Width is its size. Speed is how hard it hits. Spin is how much curve you put on the ball. Sight is how strong the depth and floor guides are.'],
+  ['BALL', 'The ball pattern in play (Tango 78 and others, unlocked as you progress).'],
+  ['RALLY: HITS / BEST', 'Hits in this rally, and your best rally so far.'],
+  ['EASY / REGULAR MODE', 'Take a Walk is Easy. Waiting for the Man is Regular.'],
+  ['RUN LADDER M1 / 9', 'Nine matches in a run. Tick is won, lit box is now. Glasses mark Bono, the Act II boss. The crown marks Lou Reed, the final boss.'],
+  ['BALL SPEED', 'The bar shows the ball speed against the fastest the game allows. The top two segments go red.'],
+  ['3D SPIN', 'Which way your last hit curved the ball: left, right, up or down, with a strength meter.'],
+  ['REAP', 'Click or tap as the ball meets your bat to return it faster. Three in a row sets you ON FIRE.'],
+  ['ON FIRE', 'Three timed Reaps in a row. Your returns blaze until you miss one.'],
+  ['RIG', 'Upgrades you have picked up this run. Each chip shows its short code, name and effect (ENG+ bat speed, LIC+ licence fee, CRV+ curve, SHD+ depth cues, 2ND second chance, STK sticky bat).'],
+  ['LICENCE FEES', 'Your lives. Each TV is one. Lose them all and the run ends.'],
+  ['SEED', 'The code that fixes your run order. The same seed gives the same route.'],
+  ['PAD', 'Whether a game controller is connected.'],
+];
+function renderGlossaryHtml() {
+  return `<details class="mechanics-guide hud-glossary"><summary><span>What the screen labels mean</span><span class="mech-sum-tag">GLOSSARY</span></summary>
+    <dl class="glossary-list">${GLOSSARY.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>`;
+}
+
 function renderMechanicsHtml() {
   return `<details class="mechanics-guide"><summary><span>Aiming, spin &amp; controls</span><span class="mech-sum-tag">QUICK GUIDE</span></summary>
     <div class="mech-grid">
       <div class="mech-card">
         <div class="mech-head">
-          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="4" y="6" width="16" height="12"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></span>
+          <span class="mech-ico" aria-hidden="true">${pixelIcon('bat_size')}</span>
           <strong>AIM AT CONTACT</strong>
         </div>
         <ul class="mech-list">
@@ -1261,7 +1303,7 @@ function renderMechanicsHtml() {
 
       <div class="mech-card">
         <div class="mech-head">
-          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 18C6 9 12 6 20 6"/><path d="M16 3l4 3-4 3"/><circle cx="6" cy="18" r="2.2" fill="currentColor" stroke="none"/></svg></span>
+          <span class="mech-ico" aria-hidden="true">${pixelIcon('curve')}</span>
           <strong>SWIPE FOR CURVE</strong>
         </div>
         <ul class="mech-list">
@@ -1273,7 +1315,7 @@ function renderMechanicsHtml() {
 
       <div class="mech-card">
         <div class="mech-head">
-          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg></span>
+          <span class="mech-ico" aria-hidden="true">${pixelIcon('bolt')}</span>
           <strong>REAP &amp; ON FIRE</strong>
         </div>
         <ul class="mech-list">
@@ -1285,7 +1327,7 @@ function renderMechanicsHtml() {
 
       <div class="mech-card">
         <div class="mech-head">
-          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="6" width="18" height="12"/><path d="M8 12h4M10 10v4"/><circle cx="16.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="13.5" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+          <span class="mech-ico" aria-hidden="true">${pixelIcon('sight')}</span>
           <strong>CONTROLS &amp; SCORING</strong>
           <span class="mech-score-pill">TO 4</span>
         </div>
@@ -1460,7 +1502,7 @@ function renderOverlay() {
         ${renderCloudBlockHtml()}
         <p class="note-line">Pair Bluetooth controllers in Windows first, then press any button so the browser detects it.</p>
         <p class="note-line">Headphones recommended for true 3D HRTF spatial ball &amp; impact cues.</p>
-        ${renderMechanicsHtml()}
+        ${renderMechanicsHtml()}${renderGlossaryHtml()}
       </div>
     `;
     wireCloudButtons();
@@ -1583,7 +1625,7 @@ function renderOverlay() {
         <p class="pick-lead">Select the next artist on the running order.</p>
         <div class="choice-grid">${choicesHtml}</div>
         ${renderRouteHtml({ open: true, interactive: true })}
-        ${renderMechanicsHtml()}
+        ${renderMechanicsHtml()}${renderGlossaryHtml()}
       </div>
     `;
     for (const btn of overlay.querySelectorAll('.btn-pick-opp')) {

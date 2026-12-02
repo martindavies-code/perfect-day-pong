@@ -17,31 +17,31 @@
     <header id="topbar">
       <div class="topbar-left">
         <span class="bbc-ident" aria-hidden="true">
-          <span class="bbc-blocks"><i>P</i><i>D</i><i>P</i></span>
+          <span class="bbc-blocks" id="acronym-blocks"><i>P</i><i>D</i><i>P</i></span>
           <span class="bbc-sport-word">SPORT</span>
           <svg class="bbc-orbit-mini" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#2ea8ff" stroke-width="2" transform="rotate(-26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#f7d038" stroke-width="2" transform="rotate(26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#e11d48" stroke-width="1.8" transform="rotate(90 12 12)"/><circle cx="12" cy="12" r="4.2" fill="#f4f7fc"/></svg>
         </span>
-        <span class="fac-cat" id="cat-badge">PDP 001</span>
+        <span class="fac-cat" id="cat-badge" title="Catalogue number: act, then match">PDP 001</span>
         <span id="top-title">BBC / ROOM TEN — GRANDSTAND 97</span>
       </div>
       <div class="topbar-right">
         <span id="lives-hud" class="pill-bar"></span>
         <span id="audio-status" class="pill-bar">Sound: Click / Press Key</span>
         <button id="btn-mute" class="small topbar-btn" type="button" aria-label="Mute audio" data-muted="false">
-          <svg class="topbar-ico ico-vol-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="4,9 8,9 13,5 13,19 8,15 4,15"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/></svg>
-          <svg class="topbar-ico ico-vol-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="4,9 8,9 13,5 13,19 8,15 4,15"/><line x1="17" y1="9" x2="22" y2="14"/><line x1="22" y1="9" x2="17" y2="14"/></svg>
+          <i data-px="vol_on" class="topbar-ico ico-vol-on"></i>
+          <i data-px="vol_off" class="topbar-ico ico-vol-off"></i>
           <span class="topbar-btn-lbl"><span id="lbl-mute">Mute</span> <span class="kbd-hint">(M)</span></span>
         </button>
         <button id="btn-fullscreen" class="small topbar-btn" type="button" aria-label="Toggle fullscreen" hidden>
-          <svg class="topbar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          <i data-px="fullscreen" class="topbar-ico"></i>
           <span class="topbar-btn-lbl" id="lbl-fullscreen">Fullscreen</span>
         </button>
         <button id="btn-settings" class="small topbar-btn" type="button" aria-label="Settings">
-          <svg class="topbar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><rect x="7" y="4" width="4" height="4" fill="currentColor" stroke="none"/><rect x="14" y="10" width="4" height="4" fill="currentColor" stroke="none"/><rect x="9" y="16" width="4" height="4" fill="currentColor" stroke="none"/></svg>
+          <i data-px="settings" class="topbar-ico"></i>
           <span class="topbar-btn-lbl">Settings</span>
         </button>
         <button id="btn-pause" class="small topbar-btn" type="button" aria-label="Pause match">
-          <svg class="topbar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+          <i data-px="pause" class="topbar-ico"></i>
           <span class="topbar-btn-lbl">Pause <span class="kbd-hint">(Esc)</span></span>
         </button>
       </div>
@@ -56,7 +56,7 @@
             <section class="hud-module hud-scoreboard" aria-label="Match score">
               <div class="hud-module-head hud-rail-only">
                 <span>SCORE</span>
-                <span class="hud-tag" id="hud-rules-tag">WIN +2</span>
+                <span class="hud-tag" id="hud-rules-tag" title="Win by 2 points">WIN +2</span>
               </div>
               <div class="score-row score-row-player" id="score-row-player" data-serving="true">
                 <span class="player-label">
@@ -74,26 +74,11 @@
               </div>
             </section>
 
-            <section class="hud-module hud-dossier hud-rail-only" aria-label="Opponent dossier">
-              <div class="hud-module-head">
-                <span>ARTIST</span>
-                <span class="hud-tag" id="hud-opp-role">ACT I</span>
-              </div>
-              <div class="dossier-body">
-                <div class="dossier-portrait-frame">
-                  <img id="hud-opp-portrait" class="hud-opp-portrait" alt="" width="88" height="88" />
-                </div>
-                <div class="dossier-info">
-                  <div id="hud-opp-vibe" class="dossier-vibe"></div>
-                  <div id="hud-opp-special" class="dossier-special" hidden></div>
-                </div>
-              </div>
-            </section>
 
             <section class="hud-module hud-specs-mod hud-rail-only" aria-label="Bat specs">
               <div class="hud-module-head">
                 <span>BAT</span>
-                <span class="hud-tag" id="hud-ball-tag">TANGO</span>
+                <span class="hud-tag" title="The bat specs below are yours">YOURS</span>
               </div>
               <div class="spec-bars">
                 <div class="spec-row">
@@ -116,13 +101,17 @@
                   <span class="spec-track"><i id="spec-bar-sight"></i></span>
                   <span class="spec-val" id="spec-val-sight">100%</span>
                 </div>
+                <div class="spec-row spec-row-ball" title="The ball pattern in play (unlocked in the Licence Fee Review)">
+                  <span class="spec-lbl">BALL</span>
+                  <span class="spec-ball" id="hud-ball-tag">TANGO</span>
+                </div>
               </div>
             </section>
 
             <section class="hud-module hud-rally-mod hud-rail-only" aria-label="Rally and broadcast run progress">
               <div class="hud-module-head">
                 <span>RALLY</span>
-                <span class="hud-tag" id="hud-mode-tag">REGULAR</span>
+                <span class="hud-tag" id="hud-mode-tag" title="Difficulty mode">REGULAR</span>
               </div>
               <div class="rally-counters">
                 <div class="counter-box">
@@ -140,50 +129,56 @@
                   <span id="hud-match-num">M1 / 9</span>
                 </div>
                 <div id="hud-ladder" class="hud-ladder" role="img" aria-label="Nine-match run progress"></div>
+                <p class="ladder-legend hud-rail-only">TICK = WON. LIT BOX = NOW. GLASSES = BONO, ACT II BOSS. CROWN = LOU REED, FINAL BOSS.</p>
               </div>
             </section>
           </div>
 
           <div class="hud-center" id="hud-center">
             <div class="chyron-top">
-              <div class="tempo-badge" id="tempo-hud">ANDANTE // 124 BPM</div>
+              <div class="tempo-badge" id="tempo-hud" title="Music tempo and beats per minute. Later tempos make the ball faster.">ANDANTE // 124 BPM</div>
               <div class="tempo-pips hud-rail-only" id="tempo-pips" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
             </div>
             <div class="announcer-line" id="announcer-hud">BBC continuity awaits serve.</div>
           </div>
 
           <div class="score-block hud-rail hud-rail-right" id="hud-right">
-            <section class="hud-module hud-status-mod" id="hud-status-box" data-tone="normal">
-              <div class="hud-module-head hud-rail-only">
-                <span>POINTS</span>
-                <span class="hud-tag">TENNIS</span>
+            <section class="hud-module hud-dossier hud-rail-only" aria-label="Opponent dossier">
+              <div class="hud-module-head">
+                <span>ON COURT</span>
+                <span class="hud-tag" id="hud-opp-role">ACT I</span>
               </div>
-              <div class="score-row status-row">
-                <span class="hud-kicker">STATUS</span>
-                <span id="status-hud">0 - 0</span>
+              <div class="dossier-body">
+                <div class="dossier-portrait-frame">
+                  <img id="hud-opp-portrait" class="hud-opp-portrait" alt="" width="88" height="88" />
+                </div>
+                <div class="dossier-info">
+                  <div id="hud-opp-vibe" class="dossier-vibe"></div>
+                  <div id="hud-opp-special" class="dossier-special" hidden></div>
+                </div>
               </div>
             </section>
 
             <section class="hud-module hud-telemetry-mod">
               <div class="hud-module-head hud-rail-only">
                 <span>PACE</span>
-                <span class="hud-tag">PPM</span>
+                <span class="hud-tag" title="Live ball speed, as a share of the fastest speed in the game">BALL SPEED</span>
               </div>
               <div class="score-row speed-row">
                 <span class="hud-kicker">SPEED</span>
-                <span class="speed-gauge" id="speed-gauge" role="img" aria-label="Ball speed meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="speed-gauge" id="speed-gauge" title="Ball speed against the fastest the game allows" role="img" aria-label="Ball speed meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
               </div>
-              <div class="spin-bay hud-rail-only" id="spin-hud" data-spin="flat" data-lvl="0">
+              <div class="spin-bay hud-rail-only" id="spin-hud" title="Which way your last hit curved the ball" data-spin="flat" data-lvl="0">
                 <div class="spin-head">
                   <span class="hud-kicker">3D SPIN</span>
                   <span class="spin-label" id="spin-label">FLAT</span>
                 </div>
                 <div class="spin-viz">
                   <span class="spin-arrows" id="spin-arrows" aria-hidden="true">
-                    <i data-dir="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M19 15c-3-3.5-8-4.5-14-3"/><path d="M9 8l-4 4 4 4"/></svg></i>
-                    <i data-dir="u"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 19c3.5-3 4.5-8 3-14"/><path d="M8 9l4-4 4 4"/></svg></i>
-                    <i data-dir="d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 5c3.5 3 4.5 8 3 14"/><path d="M8 15l4 4 4-4"/></svg></i>
-                    <i data-dir="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 15c3-3.5 8-4.5 14-3"/><path d="M15 8l4 4-4 4"/></svg></i>
+                    <i data-dir="l"><i data-px="arrow_l"></i></i>
+                    <i data-dir="u"><i data-px="arrow_u"></i></i>
+                    <i data-dir="d"><i data-px="arrow_d"></i></i>
+                    <i data-dir="r"><i data-px="arrow_r"></i></i>
                   </span>
                   <span class="spin-meter" id="spin-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 </div>
@@ -196,30 +191,36 @@
                 <span class="hud-tag">FASTER</span>
               </div>
               <div class="score-row streak-row">
-                <span class="hud-kicker">REAP</span>
+                <span class="hud-kicker" title="Click as the ball meets your bat for a faster return">REAP</span>
                 <span id="streak-hud" class="streak-pips" role="img" aria-label="Reap streak">
-                  <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg></i>
-                  <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg></i>
-                  <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg></i>
+                  <i><i data-px="bolt"></i></i>
+                  <i><i data-px="bolt"></i></i>
+                  <i><i data-px="bolt"></i></i>
                 </span>
-                <span id="onfire-hud" class="onfire-badge" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3c2.5 3.5 5 6.2 5 10a5 5 0 0 1-10 0c0-2.4 1.2-4.4 2.5-6 0 2 1.2 3 2.5 3 0-2.5 0-4.8 0-7z"/></svg><span>ON FIRE</span></span>
+                <span id="onfire-hud" class="onfire-badge" hidden><i data-px="flame"></i><span>ON FIRE</span></span>
               </div>
             </section>
 
             <section class="hud-module hud-rig-mod">
               <div class="hud-module-head hud-rail-only">
                 <span>RIG</span>
-                <span class="hud-tag" id="hud-rig-count">STD</span>
+                <span class="hud-tag" id="hud-rig-count" title="Upgrades picked up this run">STD</span>
               </div>
               <div id="pickups-hud" class="pickup-chips"></div>
+            </section>
+
+            <section class="hud-module hud-status-mod" id="hud-status-box" data-tone="normal">
+              <div class="score-row status-row">
+                <span id="status-hud"></span>
+              </div>
             </section>
           </div>
         </div>
 
         <div id="hud-bottom">
-          <div class="pill-bar" id="controls-hint">MOUSE: MOVE BAT · CLICK: SERVE / LOCK · CLICK AT CONTACT: REAP · ESC: PAUSE</div>
-          <div class="pill-bar" id="seed-hud">SEED: —</div>
-          <div class="pill-bar" id="pad-hint">PAD: NOT DETECTED</div>
+          <div class="pill-bar" id="controls-hint" title="Controls">MOUSE: MOVE BAT · CLICK: SERVE / LOCK · CLICK AT CONTACT: REAP · ESC: PAUSE</div>
+          <div class="pill-bar" id="seed-hud" title="Run seed: the same seed gives the same route">SEED: —</div>
+          <div class="pill-bar" id="pad-hint" title="Game controller status">PAD: NOT DETECTED</div>
         </div>
       </div>
 
