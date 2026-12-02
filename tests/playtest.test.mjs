@@ -47,32 +47,32 @@ assert.ok(swipeBall.vx > 0 && swipeBall.spinX > 0);
 let score = createMatchScore();
 assert.equal(getScoreCall(score), 'Love all.');
 assert.equal(getSpokenScoreCall(score), 'Love all.');
-for (const [n, word] of [[1, '15'], [2, '30']]) {
+for (const [n, word] of [[1, 'Fifteen'], [2, 'Thirty']]) {
   const level = { ...createMatchScore(), playerPoints: n, opponentPoints: n };
   assert.equal(getScoreCall(level), `${word} all.`);
   assert.equal(getSpokenScoreCall(level), `${word} all.`);
-  assert.doesNotMatch(getSpokenScoreCall(level), /\b15\. 15|30\. 30|Love\. Love/);
+  assert.doesNotMatch(getSpokenScoreCall(level), /\b15\. 15|30\. 30|Love\. Love|Fifteen\. Fifteen/);
 }
-assert.equal(getSpokenScoreCall({ ...createMatchScore(), playerPoints: 1, opponentPoints: 0 }), '15. Love.');
+assert.equal(getScoreCall({ ...createMatchScore(), playerPoints: 0, opponentPoints: 1 }, { player: 'Birt', opponent: 'Dando' }), 'Love, Birt. Fifteen, Dando.');
+assert.equal(getSpokenScoreCall({ ...createMatchScore(), playerPoints: 1, opponentPoints: 0 }), 'Fifteen, Birt. Love, Opponent.');
 score = scorePoint(score, 'opponent'); score = scorePoint(score, 'opponent'); score = scorePoint(score, 'opponent');
-assert.match(getScoreCall(score), /Match point, opponent/);
-assert.match(getSpokenScoreCall(score), /^Match point, opponent. Love. 40./, 'Urgent spoken match point comes first');
+assert.match(getScoreCall(score), /Match point, Opponent/);
+assert.match(getSpokenScoreCall(score), /^Match point, Opponent\. Love, Birt\. Forty, Opponent\./, 'Urgent spoken match point comes first');
 score = scorePoint(score, 'opponent');
-assert.equal(getScoreCall(score), 'Match to opponent.');
+assert.equal(getScoreCall(score), 'Game, Opponent.');
 assert.match(getScoreCall({ ...createMatchScore({ quickDeuce: true }), playerPoints: 5, opponentPoints: 5, deuceCount: 3 }), /Deciding point/);
 
-// Advantage calls name the players (Birt and the opponent's call name), on
-// screen and in speech, while every other call keeps its generic wording.
+// Calls name both players (Birt and the opponent's call name) on screen and in speech.
 const names = { player: 'Birt', opponent: 'Dando' };
 const advP = { ...createMatchScore(), playerPoints: 4, opponentPoints: 3 };
 const advO = { ...createMatchScore(), playerPoints: 3, opponentPoints: 4 };
-assert.equal(getScoreCall(advP, names), 'Advantage, Birt. Match point, you.');
+assert.equal(getScoreCall(advP, names), 'Advantage, Birt. Match point, Birt.');
 assert.equal(getScoreCall(advO, names), 'Advantage, Dando. Match point, Dando.');
-assert.equal(getSpokenScoreCall(advP, names), 'Advantage, Birt. Match point, you.');
+assert.equal(getSpokenScoreCall(advP, names), 'Advantage, Birt. Match point, Birt.');
 assert.equal(getSpokenScoreCall(advO, names), 'Advantage, Dando. Match point, Dando.');
-assert.equal(getScoreCall(advP), 'Advantage, you. Match point, you.', 'No names falls back to generic wording');
+assert.equal(getScoreCall(advP), 'Advantage, Birt. Match point, Birt.', 'Default player name falls back to Birt');
 assert.equal(getScoreCall({ ...createMatchScore(), playerPoints: 3, opponentPoints: 3 }, names), 'Deuce.', 'Deuce stays unnamed');
-assert.equal(getSpokenScoreCall({ ...createMatchScore(), playerPoints: 1, opponentPoints: 0 }, names), '15. Love.', 'Point calls stay unnamed');
+assert.equal(getSpokenScoreCall({ ...createMatchScore(), playerPoints: 1, opponentPoints: 0 }, names), 'Fifteen, Birt. Love, Dando.');
 assert.match(getScoreCall(advP, { player: 'Birt', opponent: 'Brodsky Quartet' }), /^Advantage, Birt\./);
 assert.match(getScoreCall(advO, { player: 'Birt', opponent: 'Brodsky Quartet' }), /^Advantage, Brodsky Quartet\./, 'Group call names work');
 // Every opponent has a call name for the announcer.
@@ -165,7 +165,8 @@ console.log('Playtest controls, spin guide, scoring, route, local-only voice and
   assert.match(getSpokenScoreCall(mpO, dando), /^Match point, Dando\. /, 'Spoken match point leads with the opponent surname');
   assert.doesNotMatch(getSpokenScoreCall(mpO, dando), /opponent/i, 'No generic "opponent" in the spoken match point call');
   assert.match(getSpokenScoreCall(mpO, { player: 'Birt', opponent: 'Brodsky Quartet' }), /^Match point, Brodsky Quartet\. /);
-  assert.equal(getScoreCall({ ...mpO, winner: 'opponent' }, dando), 'Match to Dando.');
+  assert.equal(getScoreCall({ ...mpO, winner: 'opponent' }, dando), 'Game, Dando.');
+  assert.equal(getScoreCall({ ...mpO, winner: 'player' }, dando), 'Game, Birt.');
 }
 
 // Escape/KeyP separation, native form control pass-through, and unexpected pointerUnlock.

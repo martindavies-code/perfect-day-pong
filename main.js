@@ -712,7 +712,7 @@ function beginCurrentMatch() {
 
   screen = 'playing';
   document.body.classList.add('in-match');
-  matchState.announcer = `${getScoreCall(matchState.score, scoreCallNames(matchState))} Your serve.`;
+  matchState.announcer = `${getScoreCall(matchState.score, scoreCallNames(matchState))} Birt to serve.`;
   scoreAnnouncer.say(getSpokenScoreCall(matchState.score, scoreCallNames(matchState)));
   overlay.classList.add('hidden');
   audio.resetRally();
@@ -984,11 +984,12 @@ function updateHud() {
     setHudText(document.getElementById('srv-player'), playerServing ? '*' : '');
     setHudText(hudRulesTag, m.score.quickDeuce ? 'QUICK DEUCE' : 'WIN BY 2');
 
-    const scoreCall = getScoreCall(m.score, scoreCallNames(m));
+    const callNames = scoreCallNames(m);
+    const scoreCall = getScoreCall(m.score, callNames);
     const isMatchPt = /Match point/.test(scoreCall);
-    const isPlayerMp = isMatchPt && scoreCall.includes('Match point, you');
+    const isPlayerMp = isMatchPt && scoreCall.includes(`Match point, ${callNames.player}`);
     const statusText = isMatchPt
-      ? (isPlayerMp ? 'MATCH POINT: YOU' : `MATCH POINT: ${scoreCallNames(m).opponent.toUpperCase()}`)
+      ? (isPlayerMp ? `MATCH POINT: ${callNames.player.toUpperCase()}` : `MATCH POINT: ${callNames.opponent.toUpperCase()}`)
       : fmt.statusText;
     setHudText(statusHud, statusText);
     const statusTone = isMatchPt
@@ -2119,7 +2120,7 @@ input.on('confirm', () => {
             tel.timed.deltasMs.push(Math.round((matchState.elapsed - prevContactAt) * 1000));
           }
         }
-        matchState.announcer = res.firedUp ? 'ON FIRE! The ball is actually on fire.' : 'Timed strike!';
+        matchState.announcer = res.firedUp ? 'ON FIRE — blazing returns!' : 'Timed strike!';
         if (res.firedUp) diagLog('match', 'on fire activated', `streak ${matchState.timed.streak}`);
         if (res.late) {
           // Accepted late click: the contact already happened, so boost the
@@ -2226,7 +2227,7 @@ function stepFixed(dt, inp) {
     m.bowieGravityShifted = true;
     if (tel) tel.bowieShifted = true;
     m.gravityY = -2.35;
-    m.announcer = 'Bowie shifts room gravity slightly.';
+    m.announcer = 'Bowie inverts studio gravity.';
   }
   if (m.oppDef.id === 'lou_reed') {
     const lp = getLouReedPhase(m.score);
@@ -2286,7 +2287,8 @@ function stepFixed(dt, inp) {
         m.phase = 'awaiting_serve';
         m.serveAutoTimer = 0.85;
         m.ball = createBall({ x: 0, y: 0.2, z: m.score.server === 'player' ? 0.8 : ROOM.opponentZ - 0.8, vz: 0 });
-        m.announcer = `${getScoreCall(m.score, scoreCallNames(m))} ${m.score.server === 'player' ? 'Your serve.' : 'Opponent serving.'}`;
+        const callNames = scoreCallNames(m);
+        m.announcer = `${getScoreCall(m.score, callNames)} ${m.score.server === 'player' ? `${callNames.player} to serve.` : `${callNames.opponent} to serve.`}`;
       }
     }
   } else if (m.phase === 'rally') {
@@ -2338,7 +2340,7 @@ function stepFixed(dt, inp) {
                 tel.timed.deltasMs.push(Math.round((prevClickAt - m.elapsed) * 1000));
               }
             }
-            m.announcer = res.firedUp ? 'ON FIRE! The ball is actually on fire.' : 'Timed strike!';
+            m.announcer = res.firedUp ? 'ON FIRE — blazing returns!' : 'Timed strike!';
             if (res.firedUp) diagLog('match', 'on fire activated', `streak ${m.timed.streak}`);
             // Clear impact feedback: a hot yellow flash and extra sparks mark
             // a timed strike; ignition adds a bigger burst and a heavier shake.
@@ -2355,7 +2357,7 @@ function stepFixed(dt, inp) {
               }
               if (wasOnFireBefore) tel.timed.fireMistimed += 1;
             }
-            m.announcer = 'Mistimed click. Streak lost; the return still counts.';
+            m.announcer = 'Early swing — streak reset; return stands.';
           }
         }
         if (ev.side === 'player' && m.stickyEnabled && m.rallyHits > 1) {
@@ -2399,7 +2401,7 @@ function stepFixed(dt, inp) {
     const wasFireBeforeSweep = m.onFire;
     const sweep = timedStrikeFrame(m.timed, m.elapsed);
     if (sweep.mistimed) {
-      m.announcer = 'Mistimed click. Streak lost; the return still counts.';
+      m.announcer = 'Early swing — streak reset; return stands.';
       if (tel) {
         tel.timed.mistimedExpired += 1;
         if (wasFireBeforeSweep) tel.timed.fireMistimed += 1;
