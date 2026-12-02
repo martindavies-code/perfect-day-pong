@@ -351,8 +351,8 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
     { act: 3, title: 'ACT III', sub: 'FINALE', y0: 420, y1: 612, col: actAccents[2] },
   ].map((b) => `
     <rect x="8" y="${b.y0}" width="304" height="${b.y1 - b.y0}" rx="2" fill="${b.col}" fill-opacity="0.06" stroke="${b.col}" stroke-opacity="0.22" stroke-width="1"/>
-    <text x="16" y="${b.y0 + 16}" class="rm-act-label" fill="${b.col}">${b.title}</text>
-    <text x="16" y="${b.y0 + 28}" class="rm-act-sub" fill="${b.col}">${b.sub}</text>
+    <text x="16" y="${b.y0 + 17}" class="rm-act-label" fill="${b.col}">${b.title}</text>
+    ${b.sub.split(' ').map((word, i) => `<text x="16" y="${b.y0 + 31 + i * 15}" class="rm-act-sub" fill="${b.col}">${word}</text>`).join('')}
   `).join('');
 
   const edgesSvg = model.edges.map((e) => {
