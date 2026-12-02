@@ -16,9 +16,10 @@
  *   - settings (sliders, checkboxes, ball patterns)
  *
  * Exclusions (explicitly documented):
- *   - Only SVG <text> nodes inside `.route-svg` are excluded from the 12px CSS
+ *   - SVG <text> nodes inside `.route-svg` are excluded from the 12px CSS
  *     font-size check because their font-size is authored in route-map SVG
- *     viewBox coordinate units (780x222 / 320x590), not CSS viewport pixels.
+ *     viewBox coordinate units (780x222 / 320x620). They have their own check:
+ *     RENDERED size (font-size x svg width / viewBox width) must be >= 11px.
  *
  * Optional env:
  *   - PDP_AUDIT_SHOTS=/path/to/dir writes all 25 viewport x screen PNGs.
@@ -276,6 +277,7 @@ try {
   ];
 
   const report = [];
+  const routeMinPx = {};
 
   for (const vp of viewports) {
     await cdp.send('Emulation.setDeviceMetricsOverride', {
@@ -324,7 +326,29 @@ try {
     assert.deepEqual(oppAudit.iconViolations, [], `${vp.tag} opponent-select icon violations: ${JSON.stringify(oppAudit.iconViolations)}`);
     assert.deepEqual(oppAudit.textViolations, [], `${vp.tag} opponent-select text <12px violations: ${JSON.stringify(oppAudit.textViolations)}`);
     assert.ok(oppAudit.overflowX <= 1, `${vp.tag} opponent-select horizontal overflow: ${oppAudit.overflowX}`);
+    // Route-map SVG text: rendered size = CSS font-size x (svg rendered width / viewBox width). Must be >= 11px.
+    const routeText = await evalJs(`(() => {
+      const out = [];
+      for (const svg of document.querySelectorAll('svg.route-svg')) {
+        const r = svg.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        const scale = r.width / svg.viewBox.baseVal.width;
+        for (const t of svg.querySelectorAll('text')) {
+          if (!t.textContent.trim()) continue;
+          const px = Math.round(parseFloat(getComputedStyle(t).fontSize) * scale * 100) / 100;
+          out.push({ cls: svg.getAttribute('class').split(' ').pop() + ' ' + (t.getAttribute('class') || ''), text: t.textContent.trim().slice(0, 16), px });
+        }
+      }
+      return out;
+    })()`);
+    assert.ok(routeText.length > 0, `${vp.tag} route map text measured`);
+    const tinyRoute = routeText.filter((t) => t.px < 11 - 0.05);
+    assert.deepEqual(tinyRoute, [], `${vp.tag} route-map text rendered <11px: ${JSON.stringify(tinyRoute.slice(0, 6))}`);
+    routeMinPx[vp.tag] = Math.min(...routeText.map((t) => t.px));
     await snap(`${vp.tag}-02-opponent-select`);
+    await evalJs(`(() => { const w = document.querySelector('.route-map-wrap'); if (w) w.scrollIntoView({ block: 'center' }); })()`);
+    await sleep(80);
+    await snap(`${vp.tag}-02b-route-map`);
 
     // --- C. IN-MATCH HUD & COURT ---
     await evalJs(`document.querySelector('.btn-pick-opp').click()`);
@@ -362,7 +386,12 @@ try {
         const visibleText = Array.from(tb.querySelectorAll('.topbar-btn-lbl, .kbd-hint'))
           .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })
           .map((el) => el.textContent.trim());
+        const chip = document.getElementById('cat-badge');
+        const chipR = chip.getBoundingClientRect();
         return {
+          catChipVisible: chipR.width > 20 && chipR.height > 10 && /^PDP/.test(chip.textContent.trim()),
+          catChipRight: chipR.right,
+          livesLeft: livesRect.left,
           topbarH: Math.round(tbRect.height * 10) / 10,
           topbarRight: Math.round(tbRect.right * 10) / 10,
           vw: window.innerWidth,
@@ -392,6 +421,8 @@ try {
       if (vp.portrait) {
         assert.ok(touchTopbar.topbarH <= 58, `${vp.tag} portrait topbar is single-row <=58px (got ${touchTopbar.topbarH})`);
       } else if (vp.landscape) {
+        assert.ok(touchTopbar.catChipVisible, `${vp.tag} landscape topbar keeps the PDP episode chip`);
+        assert.ok(touchTopbar.catChipRight < touchTopbar.livesLeft - 4, `${vp.tag} PDP chip does not collide with licence-fee TVs`);
         assert.ok(touchTopbar.topbarH <= 40.5, `${vp.tag} landscape topbar <=40px (got ${touchTopbar.topbarH})`);
       }
     }
@@ -425,6 +456,8 @@ try {
         const lblRect = document.querySelector('#score-row-opp .player-label').getBoundingClientRect();
         const valRect = document.getElementById('score-opp').getBoundingClientRect();
         const nameGap = Math.round((valRect.left - lblRect.right) * 10) / 10;
+        const nameH = document.getElementById('opp-name-hud').getBoundingClientRect().height;
+        const youRow = document.querySelector('#score-row-player .player-label').getBoundingClientRect().height;
         oppEl.innerHTML = prevHtml;
 
         const checkClip = (id) => {
@@ -441,10 +474,14 @@ try {
           return { overY: Math.round(overY * 10) / 10, overX: Math.round(overX * 10) / 10 };
         };
 
-        return { headWraps, spinSameRow, nameGap, leftClip: checkClip('hud-left'), rightClip: checkClip('hud-right') };
+        const oppNow = document.querySelector('#score-row-opp .player-name');
+        const lineH = parseFloat(getComputedStyle(oppNow).lineHeight) || 16;
+        return { headWraps, spinSameRow, nameGap, nameLines: Math.round(nameH / lineH), youRowH: Math.round(youRow), leftClip: checkClip('hud-left'), rightClip: checkClip('hud-right') };
       })()`);
       assert.deepEqual(railAudit.headWraps, [], `${vp.tag} rail headers must stay on 1 line: ${JSON.stringify(railAudit.headWraps)}`);
       assert.equal(railAudit.spinSameRow, true, `${vp.tag} 3D SPIN intensity bars must sit beside arrows on same row`);
+      if (vp.width <= 1440) assert.ok(railAudit.nameLines <= 2, `${vp.tag} worst-case 3-word opponent name must fit in 2 lines (got ${railAudit.nameLines})`);
+      assert.ok(railAudit.youRowH <= 100, `${vp.tag} BIRT (YOU) stays on one line (row height ${railAudit.youRowH}px)`);
       assert.ok(railAudit.nameGap >= 6, `${vp.tag} opponent name must not crowd score (gap=${railAudit.nameGap}px)`);
       assert.ok(railAudit.leftClip.overY <= 1.5 && railAudit.leftClip.overX <= 1.5, `${vp.tag} left rail clip: ${JSON.stringify(railAudit.leftClip)}`);
       assert.ok(railAudit.rightClip.overY <= 1.5 && railAudit.rightClip.overX <= 1.5, `${vp.tag} right rail clip: ${JSON.stringify(railAudit.rightClip)}`);
@@ -477,6 +514,9 @@ try {
       assert.ok(serveBallDiamPx >= (vp.width >= 390 ? 24 : 22), `${vp.tag} portrait serve ball diameter enlarged (got ${serveBallDiamPx}px)`);
     }
 
+    if (vp.landscape) {
+      assert.ok(courtW >= 540 && courtH >= 335, `${vp.tag} landscape court enlarged (got ${courtW}x${courtH})`);
+    }
     await snap(`${vp.tag}-03-in-match`);
 
     // --- D. PAUSE OVERLAY ---
@@ -518,6 +558,7 @@ try {
       iconsCheckedInMatch: hudAudit.iconsChecked,
       minIconMeasuredInMatch: hudAudit.minMeasuredIcon,
       minFontMeasuredInMatch: hudAudit.minMeasuredFontPx,
+      routeMapMinTextPx: routeMinPx[vp.tag],
       courtWxH: `${courtW}x${courtH}`,
       serveBallDiamPx,
       nearBallDiamPx,
