@@ -18,8 +18,9 @@ export function createScoreAnnouncer(getSettings, isMuted, env = globalThis) {
   function onVisibility() { if (env.document?.hidden) cancel(); }
   env.document?.addEventListener?.('visibilitychange', onVisibility);
   function unlock() { enabledByGesture = true; refreshVoices(); }
-  function say(text) {
-    cancel();
+  // queue: true adds the line after whatever is speaking (used for commentary after a score call).
+  function say(text, { queue = false } = {}) {
+    if (!queue) cancel();
     refreshVoices();
     const st = getSettings();
     if (!enabledByGesture || failed || !voice || !env.SpeechSynthesisUtterance || st.announcerEnabled === false || isMuted() || st.masterVolume <= 0 || st.sfxVolume <= 0) return false;
