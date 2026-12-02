@@ -6,6 +6,72 @@ import { DEFAULT_BALL_PATTERN, drawPatternedBall, quatToMat3 } from './ball-patt
  * 3D Perspective Projection + Room Ten / Factory-inspired Canvas 2D Renderer.
  * Projects true 3D (x, y, z) coordinates onto the viewport with crisp depth cues.
  */
+// ---- Back wall themes (data-driven) ------------------------------------------------------
+// One calm, single-subject wall behind the opponent: a vertical gradient, one low-contrast emblem and a
+// dark skirting band. Act I cobalt rings, Act II gold sunburst, Act III red chevrons, Lou Reed a
+// stylised original black-and-white city skyline under a big moon. No photos or third-party artwork.
+const WALL_THEMES = {
+  act1: { top: '#16336f', bottom: '#091a3e', glow: '#2ea8ff', ink: '#9fd4ff', motif: 'rings' },
+  act2: { top: '#3a2f0f', bottom: '#150f05', glow: '#f7d038', ink: '#ffe58a', motif: 'sunburst' },
+  act3: { top: '#4a0f26', bottom: '#14040c', glow: '#e11d48', ink: '#ff8ea4', motif: 'chevrons' },
+  lou: { top: '#1b1b1f', bottom: '#050506', glow: '#f4f7fc', ink: '#f4f7fc', motif: 'skyline' },
+};
+function wallThemeFor(id) { return WALL_THEMES[id] || WALL_THEMES.act1; }
+
+function paintWallTheme(c, t, w, h) {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, t.top); g.addColorStop(1, t.bottom);
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const cx = w / 2, cy = h * 0.46, R = Math.min(w, h) * 0.34;
+  const glow = c.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.6);
+  glow.addColorStop(0, hexAlpha(t.glow, 0.16)); glow.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = glow; c.fillRect(0, 0, w, h);
+  c.lineWidth = Math.max(2, Math.round(h / 90));
+  c.strokeStyle = hexAlpha(t.ink, 0.34); c.fillStyle = hexAlpha(t.ink, 0.16);
+  if (t.motif === 'rings') {
+    for (const k of [1, 0.72, 0.44]) { c.beginPath(); c.arc(cx, cy, R * k, 0, Math.PI * 2); c.stroke(); }
+    c.beginPath(); c.arc(cx, cy, R * 0.16, 0, Math.PI * 2); c.fill();
+  } else if (t.motif === 'sunburst') {
+    const n = 16;
+    for (let k = 0; k < n; k++) {
+      const a0 = (k / n) * Math.PI * 2, a1 = a0 + Math.PI / n;
+      c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, Math.hypot(w, h), a0, a1); c.closePath(); c.fill();
+    }
+    c.beginPath(); c.arc(cx, cy, R * 0.45, 0, Math.PI * 2); c.stroke();
+  } else if (t.motif === 'chevrons') {
+    for (let k = 0; k < 4; k++) {
+      const y = cy - R * 0.5 + k * R * 0.36, half = R * (1.1 - k * 0.12), d = R * 0.34;
+      c.beginPath(); c.moveTo(cx - half, y); c.lineTo(cx, y + d); c.lineTo(cx + half, y); c.stroke();
+    }
+  } else if (t.motif === 'skyline') {
+    c.fillStyle = hexAlpha('#f4f7fc', 0.55);
+    c.beginPath(); c.arc(cx, h * 0.4, R * 0.85, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#050506';
+    let x = 0, seed = 11;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const base = h * 0.88;
+    while (x < w) {
+      const bw = w * (0.04 + rnd() * 0.05), bh = h * (0.18 + rnd() * 0.3);
+      c.fillRect(x, base - bh, bw + 1, bh + 2);
+      if (rnd() > 0.7) c.fillRect(x + bw * 0.45, base - bh - h * 0.08, Math.max(2, bw * 0.08), h * 0.08);
+      c.fillStyle = hexAlpha('#f4f7fc', 0.35);
+      for (let wy = base - bh + h * 0.03; wy < base - h * 0.03; wy += h * 0.045) {
+        if (rnd() > 0.55) c.fillRect(x + bw * 0.25, wy, bw * 0.18, h * 0.014);
+      }
+      c.fillStyle = '#050506';
+      x += bw;
+    }
+  }
+  // skirting band + single crisp accent line
+  const dado = Math.round(h * 0.88);
+  c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, dado, w, h - dado);
+  c.fillStyle = hexAlpha(t.glow, 0.7); c.fillRect(0, dado, w, Math.max(2, Math.round(h / 120)));
+}
+function hexAlpha(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   let width = 1280;
@@ -193,6 +259,7 @@ export function createRenderer(canvas) {
       pointFlashTimer = 0,
       pointFlashKind = 'none',
       reducedMotion = false,
+      oppDef = null,
     } = state;
 
     const sx = shake.x || 0;
@@ -242,7 +309,7 @@ export function createRenderer(canvas) {
     }
 
     // Back wall plane: cached 6x4 acoustic studio wall aligned with room ribs
-    drawBackWall(tl1, tr1, fl1, fr1, theme.accent, isWarmPhase);
+    drawBackWall(tl1, tr1, fl1, fr1, theme.accent, isWarmPhase, oppDef?.id === 'lou_reed' ? 'lou' : `act${oppDef?.act || 1}`);
 
     // Side walls and ceiling: cool BBC Sport cobalt tonal planes
     const wallFill = (p, q, r, s, color) => {
@@ -689,13 +756,13 @@ export function createRenderer(canvas) {
   // Architectural 6x4 acoustic-baffle studio wall cached per resize + act theme.
   // Aligns cleanly with the tunnel's 6 longitudinal ribs and 4 horizontal ribs,
   // etched with a faint 1997 BBC Sport orbital-globe calibration emblem.
-  function drawBackWall(tl, tr, fl, fr, accent, isWarmPhase) {
+  function drawBackWall(tl, tr, fl, fr, accent, isWarmPhase, wallTheme = 'act1') {
     const bw = tr.x - tl.x;
     const bh = fl.y - tl.y;
     if (bw <= 2 || bh <= 2) return;
     const pxW = Math.max(64, Math.round(bw * dpr));
     const pxH = Math.max(48, Math.round(bh * dpr));
-    const key = `${pxW}x${pxH}:${accent}:${isWarmPhase ? 'w' : 'c'}`;
+    const key = `${pxW}x${pxH}:${accent}:${isWarmPhase ? 'w' : 'c'}:${wallTheme}`;
 
     if (!backWallCanvas || backWallKey !== key) {
       const wc = document.createElement('canvas');
@@ -703,167 +770,7 @@ export function createRenderer(canvas) {
       wc.height = pxH;
       const wctx = wc.getContext('2d');
 
-      // 1. Studio key-light royal navy / spotlight slate-teal base
-      const wallGrad = wctx.createLinearGradient(0, 0, 0, pxH);
-      if (isWarmPhase) {
-        wallGrad.addColorStop(0, '#142b47');
-        wallGrad.addColorStop(0.45, '#0e2036');
-        wallGrad.addColorStop(1, '#081424');
-      } else {
-        wallGrad.addColorStop(0, '#0f224a');
-        wallGrad.addColorStop(0.42, '#0a1836');
-        wallGrad.addColorStop(1, '#060e21');
-      }
-      wctx.fillStyle = wallGrad;
-      wctx.fillRect(0, 0, pxW, pxH);
-
-      // Soft central studio flood spill from overhead cornice
-      const overheadGlow = wctx.createRadialGradient(
-        pxW * 0.5, pxH * 0.08, 0,
-        pxW * 0.5, pxH * 0.16, pxW * 0.55
-      );
-      overheadGlow.addColorStop(0, hexA(isWarmPhase ? '#f7d038' : (accent || '#2ea8ff'), 0.16));
-      overheadGlow.addColorStop(1, 'rgba(0,0,0,0)');
-      wctx.fillStyle = overheadGlow;
-      wctx.fillRect(0, 0, pxW, pxH * 0.5);
-
-      // 2. 6x4 Coffered Acoustic-Baffle Panelling aligned with room grid ribs
-      const cols = 6;
-      const rows = 4;
-      const panelW = pxW / cols;
-      const panelH = pxH / rows;
-      const pad = Math.max(2, Math.round(Math.min(panelW, panelH) * 0.07));
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const x = Math.round(c * panelW) + pad;
-          const y = Math.round(r * panelH) + pad;
-          const w = Math.max(6, Math.round((c + 1) * panelW) - pad - x);
-          const h = Math.max(6, Math.round((r + 1) * panelH) - pad - y);
-
-          // Recessed acoustic pad interior
-          wctx.fillStyle = r === rows - 1
-            ? (isWarmPhase ? 'rgba(6,16,28,0.48)' : 'rgba(5,10,24,0.48)')
-            : (isWarmPhase ? 'rgba(10,24,42,0.34)' : 'rgba(8,16,36,0.36)');
-          wctx.fillRect(x, y, w, h);
-
-          // Subtle vertical acoustic diffuser flutes inside main bays
-          if (r < rows - 1 && w >= 12 && h >= 12) {
-            const slats = 4;
-            const innerX = x + 2;
-            const innerW = w - 4;
-            for (let s = 0; s < slats; s++) {
-              const sx2 = Math.round(innerX + ((s + 0.5) / slats) * innerW);
-              wctx.fillStyle = 'rgba(0,0,0,0.22)';
-              wctx.fillRect(sx2, y + 3, 1, h - 6);
-              wctx.fillStyle = 'rgba(244,247,252,0.045)';
-              wctx.fillRect(sx2 + 1, y + 3, 1, h - 6);
-            }
-          }
-
-          // Crisp panel bevel: top/left highlight, bottom/right recess shadow
-          wctx.strokeStyle = 'rgba(244,247,252,0.08)';
-          wctx.lineWidth = Math.max(1, dpr * 0.75);
-          wctx.beginPath();
-          wctx.moveTo(x, y + h);
-          wctx.lineTo(x, y);
-          wctx.lineTo(x + w, y);
-          wctx.stroke();
-
-          wctx.strokeStyle = 'rgba(0,0,0,0.38)';
-          wctx.beginPath();
-          wctx.moveTo(x + w, y);
-          wctx.lineTo(x + w, y + h);
-          wctx.lineTo(x, y + h);
-          wctx.stroke();
-        }
-      }
-
-      // 3. Lower architectural dado / skirting rail along bottom 11%
-      const dadoY = Math.round(pxH * 0.89);
-      wctx.fillStyle = 'rgba(4,9,20,0.52)';
-      wctx.fillRect(0, dadoY, pxW, pxH - dadoY);
-      wctx.fillStyle = 'rgba(244,247,252,0.12)';
-      wctx.fillRect(0, dadoY, pxW, Math.max(1, Math.round(dpr)));
-
-      // 3b. Grandstand: tiered pixel crowd along the top, hoardings with chevrons below
-      {
-        const crowdCols = ['#e11d48', '#f7d038', '#f4f7fc', '#2ea8ff', '#12a150', '#ff8a2a', '#8c4bd6'];
-        const cell = Math.max(3, Math.round(pxH / 70));
-        let seed = 7;
-        const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-        const tierH = Math.round(pxH * 0.30);
-        wctx.fillStyle = '#05060f';
-        wctx.fillRect(0, 0, pxW, tierH);
-        for (let y = 0; y < tierH; y += cell) {
-          const tier = Math.floor(y / (tierH / 4));
-          for (let x = 0; x < pxW; x += cell) {
-            const c = crowdCols[Math.floor(rnd() * crowdCols.length)];
-            wctx.fillStyle = c;
-            wctx.globalAlpha = 0.5 + tier * 0.1;
-            wctx.fillRect(x + 1, y + 1, cell - 1, cell - 1);
-          }
-        }
-        wctx.globalAlpha = 1;
-        // hoarding band
-        const hy = tierH, hh2 = Math.round(pxH * 0.07);
-        wctx.fillStyle = '#f7d038';
-        wctx.fillRect(0, hy, pxW, hh2);
-        wctx.fillStyle = '#05060f';
-        for (let x = -hh2; x < pxW; x += hh2 * 2) {
-          wctx.beginPath();
-          wctx.moveTo(x, hy + hh2); wctx.lineTo(x + hh2, hy); wctx.lineTo(x + hh2 * 1.5, hy); wctx.lineTo(x + hh2 * 0.5, hy + hh2);
-          wctx.closePath(); wctx.fill();
-        }
-      }
-
-      // 4. Subtle etched 1997 BBC Sport Orbital Atom Globe emblem at centre
-      const cx2 = pxW * 0.5;
-      const cy2 = pxH * 0.48;
-      const ringR = Math.min(pxW, pxH) * 0.22;
-      wctx.strokeStyle = 'rgba(244,247,252,0.095)';
-      wctx.lineWidth = Math.max(1, dpr);
-      wctx.beginPath();
-      wctx.arc(cx2, cy2, ringR, 0, Math.PI * 2);
-      wctx.stroke();
-      // Orbital atom rings around the globe
-      for (const ang of [-0.46, 0.46, Math.PI * 0.5]) {
-        wctx.beginPath();
-        wctx.ellipse(cx2, cy2, ringR * 1.48, ringR * 0.46, ang, 0, Math.PI * 2);
-        wctx.stroke();
-      }
-      const tick = ringR * 0.22;
-      wctx.beginPath();
-      wctx.moveTo(cx2 - ringR * 1.48 - tick, cy2);
-      wctx.lineTo(cx2 - ringR * 1.48 + tick, cy2);
-      wctx.moveTo(cx2 + ringR * 1.48 - tick, cy2);
-      wctx.lineTo(cx2 + ringR * 1.48 + tick, cy2);
-      wctx.stroke();
-
-      // 5. Recessed inner studio cornice frame + act-accent top/bottom backlit trim
-      const inset = Math.max(3, Math.round(pxW * 0.009));
-      wctx.strokeStyle = 'rgba(244,247,252,0.12)';
-      wctx.lineWidth = Math.max(1, dpr);
-      wctx.strokeRect(inset, inset, pxW - inset * 2, pxH - inset * 2);
-
-      const trimH = Math.max(2, Math.round(dpr * 2));
-      wctx.fillStyle = hexA(isWarmPhase ? '#f7d038' : (accent || '#2ea8ff'), 0.34);
-      wctx.fillRect(inset, inset, pxW - inset * 2, trimH);
-      wctx.fillRect(inset, pxH - inset - trimH, pxW - inset * 2, trimH);
-
-      // Subtle corner bracket rivets
-      const rPad = inset + Math.max(3, Math.round(dpr * 4));
-      const rRad = Math.max(1.2, dpr * 1.4);
-      wctx.fillStyle = 'rgba(244,247,252,0.22)';
-      for (const [rx, ry] of [
-        [rPad, rPad],
-        [pxW - rPad, rPad],
-        [rPad, pxH - rPad],
-        [pxW - rPad, pxH - rPad],
-      ]) {
-        wctx.beginPath();
-        wctx.arc(rx, ry, rRad, 0, Math.PI * 2);
-        wctx.fill();
-      }
+      paintWallTheme(wctx, wallThemeFor(wallTheme), pxW, pxH);
 
       backWallCanvas = wc;
       backWallKey = key;
@@ -981,4 +888,4 @@ export function createRenderer(canvas) {
     renderMatch,
     getSize: () => ({ width, height }),
   };
-  }
+}
