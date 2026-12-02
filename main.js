@@ -66,6 +66,7 @@ import { createInputManager } from './input.js';
 import {
   initDiagnostics,
   diagLog,
+  diagError,
   diagMatchSummary,
   setDiagEnv,
   diagCounts,
@@ -428,8 +429,12 @@ overlay.addEventListener('focusin', (e) => {
   }
 });
 
+let saveFailureLogged = false;
 function persistSave() {
-  saveLocalSave(saveDoc);
+  if (!saveLocalSave(saveDoc) && !saveFailureLogged) {
+    saveFailureLogged = true;
+    diagLog('storage', 'save-failed', { note: 'localStorage full or blocked; progress may not persist' });
+  }
 }
 
 function persistSettingsChange() {
@@ -565,6 +570,20 @@ function flushMatchTelemetry(outcome) {
 function resumeSavedRun() {
   const snap = loadRunSnapshot();
   if (!snap) return;
+  try {
+    resumeSavedRunUnsafe(snap);
+  } catch (err) {
+    // Corrupt snapshot: drop it and fall back to the title screen instead of getting stuck.
+    diagError('resume', (err && err.message) || String(err), err && err.stack);
+    clearRunSnapshot();
+    runState = null;
+    matchState = null;
+    screen = 'title';
+    renderOverlay();
+  }
+}
+
+function resumeSavedRunUnsafe(snap) {
   flushMatchTelemetry('abandoned');
   scoreAnnouncer.unlock();
   runState = snap;
@@ -2242,6 +2261,8 @@ window.addEventListener('resize', () => {
   });
 });
 window.addEventListener('pagehide', () => flushMatchTelemetry('abandoned'));
+// Tab hidden mid-match: pause so the ball isn't live when the player comes back.
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseMatch('hidden'); });
 
 function stepFixed(dt, inp) {
   const m = matchState;
@@ -2561,7 +2582,21 @@ function renderSettingsBallPreview(dt) {
   });
 }
 
+let frameErrorCount = 0;
 function frame(now) {
+  try {
+    frameBody(now);
+    frameErrorCount = 0;
+  } catch (err) {
+    // One bad frame must never freeze the loop for good: log it, pause a live match, keep ticking.
+    frameErrorCount += 1;
+    if (frameErrorCount <= 5) diagError('frame', (err && err.message) || String(err), err && err.stack);
+    if (screen === 'playing') pauseMatch('frame-error');
+  }
+  requestAnimationFrame(frame);
+}
+
+function frameBody(now) {
   const rawFrameMs = Math.max(0, now - lastTime);
   const rawDt = rawFrameMs / 1000;
   lastTime = now;
@@ -2623,7 +2658,6 @@ function frame(now) {
   }
 
   updateHud();
-  requestAnimationFrame(frame);
 }
 
 initDiagnostics();
