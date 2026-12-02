@@ -1132,37 +1132,31 @@ function finishMatch(won) {
 function renderCloudBlockHtml() {
   if (!cloud.isConfigured()) {
     return `
-      <div class="interstitial-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <span>Google Cloud Save: <strong>Cloud save not set up yet</strong> (local save active)</span>
-          <button id="btn-cloud-disabled" type="button" disabled>Cloud save not set up yet</button>
-        </div>
+      <div class="cloud-row">
+        <span class="cloud-status">Google Cloud Save: <strong>Cloud save not set up yet</strong> (local save active)</span>
+        <button id="btn-cloud-disabled" type="button" disabled>Cloud save not set up yet</button>
       </div>
     `;
   }
   if (!cloud.isSignedIn()) {
     return `
-      <div class="interstitial-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <span>${cloudNotice ? esc(cloudNotice) : 'Optional Google Drive appDataFolder sync (guest mode is fully playable).'}</span>
-          <button id="btn-google-signin" class="primary" type="button">Sign in with Google to save progress</button>
-        </div>
+      <div class="cloud-row">
+        <span class="cloud-status">${cloudNotice ? esc(cloudNotice) : 'Optional Google Drive appDataFolder sync (guest mode is fully playable).'}</span>
+        <button id="btn-google-signin" type="button">Sign in with Google to save progress</button>
       </div>
     `;
   }
   return `
-    <div class="interstitial-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <div>
-          <strong>Google connected, cloud save on</strong>
-          <div class="choice-sub">Saved in a private, hidden folder in your Google Drive. This game cannot see your other files.</div>
-        </div>
-        <div style="display:flex;gap:8px">
-          <button id="btn-google-sync" type="button">Sync Now</button>
-          <button id="btn-google-signout" type="button">Sign out</button>
-        </div>
+    <div class="cloud-row">
+      <div>
+        <strong>Google connected, cloud save on</strong>
+        <div class="choice-sub">Saved in a private, hidden folder in your Google Drive. This game cannot see your other files.</div>
+        ${cloudNotice ? `<div class="choice-sub">${esc(cloudNotice)}</div>` : ''}
       </div>
-      ${cloudNotice ? `<div class="choice-sub" style="margin-top:6px">${esc(cloudNotice)}</div>` : ''}
+      <div class="cloud-actions">
+        <button id="btn-google-sync" type="button">Sync Now</button>
+        <button id="btn-google-signout" type="button">Sign out</button>
+      </div>
     </div>
   `;
 }
@@ -1455,7 +1449,7 @@ function renderOverlay() {
       return `
         <div class="upgrade-row">
           <div>
-            <div style="font-weight:700">${u.name} <span style="font-family:var(--mono);color:var(--accent)">LV ${lvl}/${u.maxLevel}</span></div>
+            <strong>${u.name}<span class="lvl">LV ${lvl}/${u.maxLevel}</span></strong>
             <div class="choice-sub">${u.desc}</div>
           </div>
           <button class="btn-buy-upgrade ${canBuy ? 'primary' : ''}" data-up="${u.id}" ${maxed ? 'disabled' : ''}>
@@ -1472,13 +1466,13 @@ function renderOverlay() {
             <span class="fac-cat">CHARTER</span>
             <h2>Your Licence Fee at Work</h2>
           </div>
-          <span style="font-family:var(--mono);color:var(--accent-2)">UNSPENT: ${unspent} PTS</span>
+          <span class="card-meta gold">UNSPENT: ${unspent} PTS</span>
         </div>
         ${rowsHtml}
         <div class="btn-row">
           <button class="primary" id="btn-up-back" type="button">Back to Title</button>
         </div>
-        ${shopNotice ? `<p class="note-line" style="margin-top:10px">${esc(shopNotice)}</p>` : ''}
+        ${shopNotice ? `<p class="note-line">${esc(shopNotice)}</p>` : ''}
       </div>
     `;
     for (const btn of overlay.querySelectorAll('.btn-buy-upgrade')) {
@@ -1513,7 +1507,7 @@ function renderOverlay() {
           <img class="opp-portrait" src="${OPPONENT_PORTRAITS[id] || ''}" width="96" height="96" alt="Pixel-art portrait of ${opp.name}" loading="lazy" />
           <div class="choice-title">${opp.name}</div>
           <div class="choice-sub">${opp.vibe}</div>
-          <div class="choice-cta" style="color:${actDef.accent}">SELECT OPPONENT →</div>
+          <div class="choice-cta">SELECT OPPONENT →</div>
         </button>
       `;
     }).join('');
@@ -1526,7 +1520,7 @@ function renderOverlay() {
             <span class="fac-cat">${actDef.prefix}0${runState.matchIndex + 1}</span>
             <h2>${actDef.title}</h2>
           </div>
-          <span style="font-family:var(--mono);font-size:12px">MATCH ${runState.matchIndex + 1} / 9</span>
+          <span class="card-meta">MATCH ${runState.matchIndex + 1} / 9</span>
         </div>
         <div class="interstitial-box">${renderCardHtml(lastInterstitial)}</div>
         <p class="pick-lead">Select the next artist on the running order.</p>
@@ -1573,7 +1567,7 @@ function renderOverlay() {
             <span class="fac-cat">PICKUP</span>
             <h2>Charter Review — Commission</h2>
           </div>
-          <span style="font-family:var(--mono);font-size:12px">MATCH ${runState.matchIndex + 1} WON</span>
+          <span class="card-meta">MATCH ${runState.matchIndex + 1} WON</span>
         </div>
         <div class="interstitial-box">${renderCardHtml(lastInterstitial)}</div>
         <div class="choice-grid">${choicesHtml}</div>
@@ -1601,8 +1595,11 @@ function renderOverlay() {
     overlay.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <h2>Licence Lapsed</h2>
-          <span class="fac-cat">-1 LICENCE FEE</span>
+          <div>
+            <span class="fac-cat alert">-1 LICENCE FEE</span>
+            <h2>Licence Lapsed</h2>
+          </div>
+          <span class="card-meta">${runState.lives} LEFT</span>
         </div>
         <p>Match lost to ${opp.name}. ${runState.lives} licence fee${runState.lives === 1 ? '' : 's'} remaining. Replaying same fixture.</p>
         <div class="interstitial-box">${renderCardHtml(lastInterstitial)}</div>
@@ -1623,10 +1620,10 @@ function renderOverlay() {
         ${unlockBanner}
         <div class="card-header">
           <div>
-            <span class="fac-cat">${s.won ? 'TRANSMISSION COMPLETE' : 'OFF AIR'}</span>
+            <span class="fac-cat ${s.won ? '' : 'alert'}">${s.won ? 'TRANSMISSION COMPLETE' : 'OFF AIR'}</span>
             <h1>${s.won ? 'You Make It What It Is, Mr Birt' : 'Licence Revoked'}</h1>
           </div>
-          <span style="font-family:var(--mono);color:var(--accent-2)">+${s.earned} FEE PTS</span>
+          <span class="card-meta gold">+${s.earned} FEE PTS</span>
         </div>
         <p>${s.won
           ? 'Every musical taste was catered for — only possible thanks to the unique way the BBC is paid for by you.'
@@ -1662,14 +1659,17 @@ function renderOverlay() {
     overlay.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <h2>Transmission Paused</h2>
-          <span class="fac-cat">STAND BY</span>
+          <div>
+            <span class="fac-cat">STAND BY</span>
+            <h2>Transmission Paused</h2>
+          </div>
+          ${runState ? `<span class="card-meta">MATCH ${runState.matchIndex + 1} / 9</span>` : ''}
         </div>
         <p>The BBC apologises for the temporary interruption to this rally.</p>
         <div class="btn-row">
           <button class="primary" id="btn-resume" type="button">Resume</button>
           <button id="btn-pause-settings" type="button">Settings &amp; Save</button>
-          <button id="btn-quit-title" type="button">Abandon Run</button>
+          <button class="danger" id="btn-quit-title" type="button">Abandon Run</button>
         </div>
       </div>
     `;
@@ -1699,8 +1699,11 @@ function renderOverlay() {
     overlay.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <h2>${isInitial ? 'Choose Your Active Save' : 'Cloud Save Conflict'}</h2>
-          <span class="fac-cat">${isInitial ? 'FIRST SYNC' : 'CONFLICT'}</span>
+          <div>
+            <span class="fac-cat ${isInitial ? '' : 'alert'}">${isInitial ? 'FIRST SYNC' : 'CONFLICT'}</span>
+            <h2>${isInitial ? 'Choose Your Active Save' : 'Cloud Save Conflict'}</h2>
+          </div>
+          <span class="card-meta">GOOGLE DRIVE</span>
         </div>
         <p>${isInitial
           ? 'A save already exists in Google Drive, and this device has no previous sync history with it. Choose which version becomes active (neither is merged; the other is kept as a backup).'
@@ -1776,8 +1779,11 @@ function renderOverlay() {
     overlay.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <h2>Engineering, Audio &amp; Save Data</h2>
-          <span class="fac-cat">PDP CFG</span>
+          <div>
+            <span class="fac-cat">PDP CFG</span>
+            <h2>Engineering, Audio &amp; Save Data</h2>
+          </div>
+          <span class="card-meta">ROOM TEN</span>
         </div>
         <div class="setting-row">
           <label for="set-sens">Mouse Sensitivity (<span id="val-sens">${st.mouseSensitivity.toFixed(2)}</span>)</label>
@@ -1828,10 +1834,10 @@ function renderOverlay() {
           <button id="btn-export-diag" type="button">Export Diagnostics (.json)</button>
           <button id="btn-import-save" type="button">Import Save (.json)</button>
           <input id="file-import-save" type="file" accept=".json,application/json" class="hidden" />
-          <button id="btn-reset-save" type="button">${resetConfirmPending ? 'Click Again to Confirm Reset' : 'Reset Progress'}</button>
+          <button class="${resetConfirmPending ? 'danger danger-confirm' : 'danger'}" id="btn-reset-save" type="button">${resetConfirmPending ? 'Click Again to Confirm Reset' : 'Reset Progress'}</button>
           <button class="primary" id="btn-settings-back" type="button">Done</button>
         </div>
-        ${saveNotice ? `<p class="note-line" style="margin-top:10px">${esc(saveNotice)}</p>` : ''}
+        ${saveNotice ? `<p class="note-line">${esc(saveNotice)}</p>` : ''}
       </div>
     `;
     wireCloudButtons();
