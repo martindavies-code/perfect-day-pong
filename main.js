@@ -1373,18 +1373,24 @@ function renderOverlay() {
             <p class="title-standfirst">Defeat the performing artists from the 1997 BBC <em>Perfect Day</em> broadcast across nine 3D, tennis-scored Pong matches — from Sheona White and Tom Jones to Bono, Elton John, David Bowie, and Lou Reed.</p>
           </div>
           <div class="sleeve-side">
-            <img class="birt-portrait" src="${BIRT_PORTRAIT_SRC}" width="112" height="112" alt="Pixel-art portrait of John Birt, BBC Director-General, 1997" />
-            <svg class="tx-clock" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-            <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <circle cx="50" cy="50" r="33" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="0.9"/>
-            <g stroke="currentColor" stroke-width="2" stroke-linecap="square">
-              <line x1="50" y1="11" x2="50" y2="4"/><line x1="70" y1="15.36" x2="73" y2="10.16"/><line x1="84.64" y1="30" x2="89.84" y2="27"/><line x1="89" y1="50" x2="96" y2="50"/><line x1="84.64" y1="70" x2="89.84" y2="73"/><line x1="70" y1="84.64" x2="73" y2="89.84"/><line x1="50" y1="89" x2="50" y2="96"/><line x1="30" y1="84.64" x2="27" y2="89.84"/><line x1="15.36" y1="70" x2="10.16" y2="73"/><line x1="11" y1="50" x2="4" y2="50"/><line x1="15.36" y1="30" x2="10.16" y2="27"/><line x1="30" y1="15.36" x2="27" y2="10.16"/>
-            </g>
-            <line class="tx-hour-hand" x1="50" y1="50" x2="50" y2="29" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/>
-            <line class="tx-minute-hand" x1="50" y1="50" x2="50" y2="16" stroke="currentColor" stroke-width="2.1" stroke-linecap="square"/>
-            <line class="tx-accent-stroke tx-second-hand" x1="50" y1="56" x2="50" y2="8" stroke-width="1.2" stroke-linecap="square"/>
-            <circle class="tx-accent-fill" cx="50" cy="50" r="2.8"/>
-            </svg>
+            <div class="ident-frame">
+              <img class="birt-portrait" src="${BIRT_PORTRAIT_SRC}" width="112" height="112" alt="Pixel-art portrait of John Birt, BBC Director-General, 1997" />
+              <span class="ident-cap">DG · J. BIRT</span>
+            </div>
+            <div class="ident-frame">
+              <svg class="tx-clock" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2"/>
+                <circle cx="50" cy="50" r="33" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
+                <g stroke="currentColor" stroke-width="2" stroke-linecap="square">
+                  <line x1="50" y1="11" x2="50" y2="4"/><line x1="70" y1="15.36" x2="73" y2="10.16"/><line x1="84.64" y1="30" x2="89.84" y2="27"/><line x1="89" y1="50" x2="96" y2="50"/><line x1="84.64" y1="70" x2="89.84" y2="73"/><line x1="70" y1="84.64" x2="73" y2="89.84"/><line x1="50" y1="89" x2="50" y2="96"/><line x1="30" y1="84.64" x2="27" y2="89.84"/><line x1="15.36" y1="70" x2="10.16" y2="73"/><line x1="11" y1="50" x2="4" y2="50"/><line x1="15.36" y1="30" x2="10.16" y2="27"/><line x1="30" y1="15.36" x2="27" y2="10.16"/>
+                </g>
+                <line class="tx-hour-hand" x1="50" y1="50" x2="50" y2="29" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/>
+                <line class="tx-minute-hand" x1="50" y1="50" x2="50" y2="16" stroke="currentColor" stroke-width="2.1" stroke-linecap="square"/>
+                <line class="tx-accent-stroke tx-second-hand" x1="50" y1="56" x2="50" y2="8" stroke-width="1.4" stroke-linecap="square"/>
+                <circle class="tx-accent-fill" cx="50" cy="50" r="3"/>
+              </svg>
+              <span class="ident-cap">LIVE · 1997</span>
+            </div>
           </div>
         </div>
         <div class="stat-strip">
@@ -1394,11 +1400,13 @@ function renderOverlay() {
           <span>LOU REED BEATEN: ${saveDoc.stats.louReedWins}</span>
         </div>
         <div class="mode-row" role="group" aria-label="Difficulty">
-          ${Object.values(DIFFICULTY_MODES).map(d => `<button type="button" class="mode-card ${saveDoc.settings.difficulty === d.id ? 'sel' : ''}" data-mode="${d.id}" aria-pressed="${saveDoc.settings.difficulty === d.id}"><strong>${d.label}</strong><span>${d.plain} · ${d.blurb}</span></button>`).join('')}
+          ${Object.values(DIFFICULTY_MODES).map(d => `<button type="button" class="mode-card ${saveDoc.settings.difficulty === d.id ? 'sel' : ''}" data-mode="${d.id}" aria-pressed="${saveDoc.settings.difficulty === d.id}"><strong><span>${d.label}</span><i class="mode-check" aria-hidden="true">${SVG_ICONS.check}</i></strong><span>${d.plain} · ${d.blurb}</span></button>`).join('')}
         </div>
         <div class="btn-row">
-          <button class="primary" id="btn-new-run" type="button">Start New Run (Enter / A)</button>
-          ${resumableRun ? `<button class="primary" id="btn-continue-run" type="button">Continue Run (Match ${resumableRun.matchIndex + 1} / 9, ${resumableRun.lives} licence fee${resumableRun.lives === 1 ? '' : 's'} left)</button>` : ''}
+          ${resumableRun
+            ? `<button class="primary" id="btn-continue-run" type="button">Continue Run (Match ${resumableRun.matchIndex + 1} / 9 · ${resumableRun.lives} licence fee${resumableRun.lives === 1 ? '' : 's'} left)</button>
+               <button id="btn-new-run" type="button">Start New Run</button>`
+            : `<button class="primary" id="btn-new-run" type="button">Start New Run (Enter / A)</button>`}
           <button id="btn-upgrades" type="button">Licence Fee Review (${unspent} pts)</button>
           <button id="btn-open-settings" type="button">Settings &amp; Save</button>
         </div>
@@ -1955,6 +1963,10 @@ function renderOverlay() {
       }
     };
     document.getElementById('btn-settings-back').onclick = () => closeSettings();
+  }
+  if (resetOverlayScroll && !isPickScreen()) {
+    const primaryIdx = getOverlayButtons().findIndex((b) => b.classList.contains('primary'));
+    if (primaryIdx !== -1) overlayFocusIdx = primaryIdx;
   }
   syncOverlayFocus();
   // Reset only on a screen transition, not on same-screen feedback refreshes.
