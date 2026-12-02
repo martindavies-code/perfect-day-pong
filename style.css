@@ -1598,17 +1598,34 @@ body.in-match #game-canvas {
   gap: var(--sp-1);
 }
 #hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .score-val {
-  font-size: var(--fs-display);
+  font-size: 30px;
   line-height: 0.9;
 }
 #hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .player-name {
   font-size: var(--fs-sm);
   line-height: 1.15;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
+}
+/* Compact rail: "(YOU)" sits beside the name instead of forcing a second row. */
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .player-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--sp-0-5);
+  row-gap: 0;
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .player-label .serve-lamp {
+  flex: 0 0 8px;
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .you-tag {
+  display: inline-block;
+  padding: 0;
+  background: none;
 }
 #hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .you-tag {
   display: block;
   font-size: var(--fs-sm);
+  white-space: nowrap;
 }
 #hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .dossier-vibe {
   font-size: var(--fs-xs);
@@ -2669,7 +2686,7 @@ details[open] > summary::before {
 
 .rm-act-label {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
   fill: var(--accent);
@@ -2682,9 +2699,25 @@ details[open] > summary::before {
 }
 .rm-act-sub {
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11.5px;
   fill: var(--muted);
   letter-spacing: 0.08em;
+}
+
+/* Vertical (phone) map is drawn in 320-unit space and shown at ~0.8-0.95x, so its text is
+   authored larger to render at >= 11px on a 360px-wide phone. */
+.route-svg-v .rm-act-label,
+.route-svg-v .rm-node-item .rm-num,
+.route-svg-v .rm-node-item .rm-name {
+  font-size: 14px;
+}
+.route-svg-v .rm-act-sub,
+.route-svg-v .rm-pickup-lbl {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+.route-svg-v .rm-act-label {
+  letter-spacing: 0.04em;
 }
 
 .rm-edge {
@@ -2736,7 +2769,7 @@ details[open] > summary::before {
 }
 .rm-pickup-lbl {
   font-family: var(--font-mono);
-  font-size: 7.5px;
+  font-size: 11.5px;
   font-weight: 800;
   fill: var(--accent-2);
   letter-spacing: 0.06em;
@@ -2763,13 +2796,13 @@ details[open] > summary::before {
 }
 .rm-node-item .rm-num {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   fill: var(--ink);
 }
 .rm-node-item .rm-name {
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 700;
   fill: var(--muted);
 }
@@ -3294,9 +3327,15 @@ details[open] > summary::before {
   }
   #top-title,
   #audio-status,
-  #topbar .bbc-sport-word,
-  #topbar .fac-cat {
+  #topbar .bbc-sport-word {
     display: none;
+  }
+  /* Keep the PDP episode chip in phone landscape (compact so it cannot crowd the buttons). */
+  #topbar .fac-cat {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--sp-0-75);
+    white-space: nowrap;
   }
 
   #hud-overlay {
