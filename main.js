@@ -1082,13 +1082,13 @@ function updateHud() {
   if (method === 'gamepad') {
     setHudText(controlsHint, 'PAD: STICK/D-PAD MOVE · A: SERVE · START: PAUSE');
   } else if (method === 'touch' || (method === 'mouse' && isCoarsePointer)) {
-    setHudText(controlsHint, 'TOUCH: DRAG TO MOVE BAT · TAP: SERVE / STRIKE · 2ND FINGER: STRIKE');
+    setHudText(controlsHint, 'TOUCH: DRAG TO MOVE BAT · TAP: SERVE / REAP · 2ND FINGER: REAP');
   } else if (method === 'keyboard') {
     setHudText(controlsHint, 'KEYS: WASD/ARROWS MOVE · SPACE: SERVE · ESC: PAUSE · M: MUTE');
   } else {
     setHudText(controlsHint, input.isPointerLocked()
-      ? 'MOUSE (LOCKED): MOVE BAT · CLICK: SERVE · CLICK AT CONTACT: TIMED STRIKE · ESC: PAUSE'
-      : 'MOUSE: MOVE BAT · CLICK: SERVE & LOCK · CLICK AT CONTACT: TIMED STRIKE · ESC: PAUSE');
+      ? 'MOUSE (LOCKED): MOVE BAT · CLICK: SERVE · CLICK AT CONTACT: REAP · ESC: PAUSE'
+      : 'MOUSE: MOVE BAT · CLICK: SERVE & LOCK · CLICK AT CONTACT: REAP · ESC: PAUSE');
   }
 }
 
@@ -1253,7 +1253,7 @@ function renderMechanicsHtml() {
       <div class="mech-card">
         <div class="mech-head">
           <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg></span>
-          <strong>TIMED STRIKE &amp; ON FIRE</strong>
+          <strong>REAP &amp; ON FIRE</strong>
         </div>
         <ul class="mech-list">
           <li><kbd class="k-hot">±0.1s</kbd><span><b>Optional:</b> click/tap right at bat hit for pace</span></li>
@@ -1270,7 +1270,7 @@ function renderMechanicsHtml() {
         </div>
         <ul class="mech-list">
           <li><kbd class="k-ctrl">MOUSE</kbd><span>Direct track · Click serve/lock · <b>Esc</b> pause</span></li>
-          <li><kbd class="k-ctrl">TOUCH</kbd><span>Drag bat · Tap (or 2nd finger) serve/strike</span></li>
+          <li><kbd class="k-ctrl">TOUCH</kbd><span>Drag bat · Tap (or 2nd finger) serve/reap</span></li>
           <li><kbd class="k-ctrl">KEYS</kbd><span><b>WASD</b> / Arrows + <b>Space</b> · or <b>Gamepad</b></span></li>
           <li><kbd class="k-dir">WIN 2</kbd><span>First to 4 by 2 pts · <b>SPEED</b> ramps each rally</span></li>
         </ul>
@@ -2144,7 +2144,7 @@ input.on('confirm', () => {
             tel.timed.deltasMs.push(Math.round((matchState.elapsed - prevContactAt) * 1000));
           }
         }
-        matchState.announcer = res.firedUp ? 'ON FIRE — blazing returns!' : 'Timed strike!';
+        matchState.announcer = res.firedUp ? 'ON FIRE — blazing returns!' : 'Reap!';
         if (res.firedUp) diagLog('match', 'on fire activated', `streak ${matchState.timed.streak}`);
         if (res.late) {
           // Accepted late click: the contact already happened, so boost the
@@ -2368,7 +2368,7 @@ function stepFixed(dt, inp) {
                 tel.timed.deltasMs.push(Math.round((prevClickAt - m.elapsed) * 1000));
               }
             }
-            m.announcer = res.firedUp ? 'ON FIRE — blazing returns!' : 'Timed strike!';
+            m.announcer = res.firedUp ? 'ON FIRE — blazing returns!' : 'Reap!';
             if (res.firedUp) diagLog('match', 'on fire activated', `streak ${m.timed.streak}`);
             // Clear impact feedback: a hot yellow flash and extra sparks mark
             // a timed strike; ignition adds a bigger burst and a heavier shake.

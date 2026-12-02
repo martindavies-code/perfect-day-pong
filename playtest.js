@@ -85,6 +85,12 @@ export function getRunRoute(run) {
 // vertical projection into the available tall stage so the court fills the
 // screen and the ball stays circular and readable (physics/AI untouched).
 export function courtFrame(width, height, room = ROOM) {
+  // Phone landscape (short and wide): the court is height-limited, so use more of the
+  // canvas height than the desktop fit does. HUD panels float over the side wings anyway.
+  if (width > height && height <= 520) {
+    const s = Math.min((width * 0.92 * 0.5) / room.halfW, (height * 0.98 * 0.5) / room.halfH);
+    return { scaleX: s, scaleY: s, scaleBall: s };
+  }
   if (!(height > width && width <= 600)) {
     const s = viewScale(width, height);
     return { scaleX: s, scaleY: s, scaleBall: s };
