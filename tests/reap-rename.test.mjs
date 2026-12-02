@@ -7,7 +7,7 @@ assert.doesNotMatch(html, /strike/i, 'index.html has no player-visible "strike" 
 for (const bad of ["'Timed strike!'", 'TIMED STRIKE', 'SERVE / STRIKE', 'STRIKE</strong>', 'serve/strike']) {
   assert.ok(!main.includes(bad), `main.js still contains ${bad}`);
 }
-for (const good of ["'Reap!'", 'REAP &amp; ON FIRE', 'CLICK AT CONTACT: REAP', 'SERVE / REAP', 'serve/reap']) {
+for (const good of ["'Reap! Faster return!'", 'REAP &amp; ON FIRE', 'CLICK AT CONTACT: REAP', 'SERVE / REAP', 'serve/reap']) {
   assert.ok(main.includes(good), `main.js missing ${good}`);
 }
 assert.match(html, /<span>REAP<\/span>/);
