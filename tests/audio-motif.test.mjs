@@ -4,7 +4,7 @@ const started = []; // { type, freq, t }
 function param(rec) { return new Proxy({ value: 0 }, { get(t, k) { if (k === 'value') return t.value; return (...a) => { if (k === 'setValueAtTime' && rec) rec.freq = a[0]; return param(null); }; }, set(t, k, v) { t[k] = v; return true; } }); }
 function node(kind) {
   const rec = kind === 'osc' ? { freq: 0, type: '' } : null;
-  const target = { connect() { return this; }, disconnect() {}, start(t) { if (rec) started.push({ type: rec.type, freq: rec.freq, t }); }, stop() {}, setPosition() {}, setOrientation() {} };
+  const target = { connect() { return this; }, disconnect() {}, start(t) { if (rec) started.push({ type: rec.type, freq: rec.freq, t }); }, stop() {}, setPosition() {}, setOrientation() {}, setPeriodicWave() { if (rec) rec.type = 'pulse'; } };
   return new Proxy(target, {
     get(t, k) {
       if (k in t) return t[k];
@@ -23,6 +23,7 @@ class FakeCtx {
   resume() { return Promise.resolve(); } suspend() { return Promise.resolve(); } close() { return Promise.resolve(); }
 }
 for (const k of ['createGain', 'createBiquadFilter', 'createPanner', 'createStereoPanner', 'createDelay', 'createDynamicsCompressor', 'createBufferSource', 'createWaveShaper', 'createConvolver']) FakeCtx.prototype[k] = () => node('other');
+FakeCtx.prototype.createPeriodicWave = () => ({ periodic: true });
 globalThis.window = { AudioContext: FakeCtx };
 globalThis.document = { hidden: false, addEventListener() {}, removeEventListener() {} };
 const { createAudioEngine } = await import('../audio.js');
@@ -37,7 +38,7 @@ eng.setMotif(motif);
 assert.equal(eng.hasMotif(), true);
 await new Promise(r => setTimeout(r, 120)); // sequencer loop runs on a real 25 ms timer
 const motifFreqs = new Set(motif.notes.map(n => Math.round(midiToFreq(n.midi))));
-const leadHits = started.filter(s => s.type === 'square' && motifFreqs.has(Math.round(s.freq)));
+const leadHits = started.filter(s => (s.type === 'square' || s.type === 'pulse') && motifFreqs.has(Math.round(s.freq)));
 assert.ok(leadHits.length >= 1, 'Lead tune notes are scheduled on the beat grid');
 // Racket hits play the next tune note instead of a scale note.
 started.length = 0;
