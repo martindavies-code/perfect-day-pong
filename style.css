@@ -4739,6 +4739,9 @@ body[data-skin='bbc97'] {
 body[data-skin='bbc97'] * {
   --sl: 0px !important;
   font-style: normal !important;
+  /* Gill Sans MT on Windows loses the space after commas and full stops when kerned. */
+  font-kerning: none;
+  font-feature-settings: 'kern' 0;
 }
 body[data-skin='bbc97'] #topbar {
   background: #111111;
@@ -4820,4 +4823,143 @@ body[data-skin='bbc97'] .bbc-kicker-mark .bbc-blocks b {
 }
 body[data-skin='bbc97'] .title-card h1 > span {
   -webkit-text-fill-color: #f7f7f7;
+}
+
+/* ==========================================================================
+   ROUND 6c - title alignment. The BBC letter blocks carry their own bar, flush inside each block,
+   so bar and block always match. The title sits on one line wherever it fits, and the portrait and
+   clock fill the space to its right.
+   ========================================================================== */
+.bbc-blocks {
+  padding-bottom: 0 !important;
+  align-items: stretch;
+}
+.bbc-blocks::after {
+  display: none !important;
+}
+.bbc-blocks i,
+.bbc-blocks b {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding-bottom: 4px;
+}
+.bbc-blocks i::after,
+.bbc-blocks b::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--bbc-blue);
+}
+.bbc-blocks i:nth-child(2)::after,
+.bbc-blocks b:nth-child(2)::after {
+  background: var(--bbc-red);
+}
+.bbc-blocks i:nth-child(3)::after,
+.bbc-blocks b:nth-child(3)::after {
+  background: var(--bbc-green);
+}
+.bbc-kicker-mark .bbc-blocks i,
+.bbc-kicker-mark .bbc-blocks b {
+  padding-bottom: 5px;
+}
+.bbc-kicker-mark .bbc-blocks i::after,
+.bbc-kicker-mark .bbc-blocks b::after {
+  height: 5px;
+}
+body[data-skin='bbc97'] .bbc-blocks i::after,
+body[data-skin='bbc97'] .bbc-blocks b::after {
+  display: none;
+}
+.title-card .sleeve-main {
+  container-type: inline-size;
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .title-card h1 {
+    flex-wrap: nowrap;
+    font-size: min(44px, 7.4cqw);
+    gap: 0 0.1em;
+  }
+  .title-card h1 > span {
+    margin: 0;
+    white-space: nowrap;
+  }
+  .title-card .title-sleeve {
+    align-items: stretch;
+  }
+  .title-card .sleeve-side {
+    align-self: stretch;
+    align-items: center;
+    padding: var(--sp-1);
+  }
+  .title-card .birt-portrait,
+  .title-card .tx-clock {
+    width: 120px;
+    height: 120px;
+  }
+}
+@media (min-width: 900px) {
+  .title-card .birt-portrait,
+  .title-card .tx-clock {
+    width: 150px;
+    height: 150px;
+  }
+}
+@media (max-width: 639px) {
+  .title-card .title-sleeve {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .title-card h1 {
+    flex-wrap: nowrap;
+    font-size: min(30px, 7.2cqw);
+    gap: 0 0.1em;
+  }
+  .title-card h1 > span {
+    margin: 0;
+    white-space: nowrap;
+  }
+  .title-card .sleeve-side {
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--sp-2);
+    padding: var(--sp-1);
+  }
+  .title-card .ident-cap {
+    display: none;
+  }
+  .title-card .birt-portrait,
+  .title-card .tx-clock {
+    width: 76px;
+    height: 76px;
+  }
+}
+@media (max-width: 639px) and (min-height: 820px) {
+  .title-card .ident-cap {
+    display: block;
+  }
+  .title-card .birt-portrait,
+  .title-card .tx-clock {
+    width: 104px;
+    height: 104px;
+  }
+}
+@media (min-width: 640px) and (max-height: 520px) {
+  .title-card h1 {
+    font-size: min(26px, 7.4cqw);
+  }
+  .title-card .sleeve-side {
+    padding: var(--sp-0-5);
+  }
+  .title-card .birt-portrait,
+  .title-card .tx-clock {
+    width: 52px;
+    height: 52px;
+  }
+  .title-card .ident-cap {
+    display: none;
+  }
 }
