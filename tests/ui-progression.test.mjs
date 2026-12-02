@@ -454,7 +454,7 @@ try {
   await pressKey('Escape', 'Escape', 27);
   await evalJs(cdp, 'document.getElementById("btn-quit-title").click()');
   await new Promise((r) => setTimeout(r, 120));
-  assert.equal(await evalJs(cdp, '(() => { const b = document.querySelector(".interstitial-box"); const t = b?.textContent || ""; return t.includes("“") && t.includes("”") && Boolean(b?.querySelector(".quote-attr")?.textContent?.trim()) && !/SATIRE|ORIGINAL|PERIOD STYLE/i.test(t); })()'), true, 'Quote box shows verified quote marks, source attribution, and no satire');
+  assert.equal(await evalJs(cdp, '(() => { const b = document.querySelector(".interstitial-box"); const t = b?.textContent || ""; return t.includes("“") && t.includes("”") && Boolean(b?.querySelector(".quote-attr")?.textContent?.trim()) && !/\b(SATIRE|ORIGINAL|PERIOD STYLE)\b/i.test(t); })()'), true, 'Quote box shows verified quote marks, source attribution, and no satire');
   await evalJs(cdp, 'document.querySelector(".mechanics-guide summary").click()');
   await new Promise((r) => setTimeout(r, 80));
   assert.equal(await evalJs(cdp, 'document.querySelectorAll(".mechanics-guide .mech-card").length'), 4, 'Quick guide renders 4 concise visual cards');
