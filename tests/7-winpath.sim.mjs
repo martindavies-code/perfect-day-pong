@@ -109,7 +109,7 @@ function simulateMatch(oppDef, rng, { onScore } = {}) {
       movePlayerPaddle(playerPaddle, ball);
       stepAI(ai, opponentPaddle, ball, DT, rng);
       const res = stepBallPhysics(ball, playerPaddle, opponentPaddle, DT, {
-        gravityY: -2.35,
+        gravityY: 1.8,
         spinMultiplier: 1,
         maxZSpeed: 28 * tempo.speedScale,
         minZSpeed: 9.5 * tempo.speedScale,
