@@ -23,15 +23,15 @@ import {
 import { resetProgress } from '../storage.js';
 
 // 1. Pattern catalog & default unlock state
-assert.equal(BALL_PATTERN_LIST.length, 6, 'Six ball patterns defined');
-assert.equal(DEFAULT_BALL_PATTERN, 'tango78');
+assert.equal(BALL_PATTERN_LIST.length, 7, 'Seven ball patterns defined');
+assert.equal(DEFAULT_BALL_PATTERN, 'boing');
 for (const p of BALL_PATTERN_LIST) {
   assert.ok(BALL_PATTERNS[p.id] === p);
 }
 
 const fresh = createDefaultSave('test-ball-1');
-assert.deepEqual(getUnlockedBallPatternIds(fresh), ['tango78', 'telstar70']);
-assert.equal(resolveActiveBallPattern(fresh), 'tango78');
+assert.deepEqual(getUnlockedBallPatternIds(fresh), ['boing', 'tango78', 'telstar70']);
+assert.equal(resolveActiveBallPattern(fresh), 'boing');
 
 // 2. Stat-based unlock thresholds
 const afterRun = structuredClone(fresh);
@@ -60,8 +60,8 @@ afterRunWon.stats.runsWon = 1;
 assert.equal(isBallPatternUnlocked('charter_gold', afterRunWon), true, 'charter_gold unlocks on run win');
 
 // 3. Fallback & save validation behavior
-assert.equal(resolveActiveBallPattern({ ...fresh, settings: { ...fresh.settings, ballPattern: 'charter_gold' } }), 'tango78', 'Locked preference safely falls back to default');
-assert.equal(resolveActiveBallPattern({ ...fresh, settings: { ...fresh.settings, ballPattern: 'bogus_pattern' } }), 'tango78', 'Unknown pattern falls back to default');
+assert.equal(resolveActiveBallPattern({ ...fresh, settings: { ...fresh.settings, ballPattern: 'charter_gold' } }), 'boing', 'Locked preference safely falls back to default');
+assert.equal(resolveActiveBallPattern({ ...fresh, settings: { ...fresh.settings, ballPattern: 'bogus_pattern' } }), 'boing', 'Unknown pattern falls back to default');
 assert.equal(resolveActiveBallPattern({ ...fresh, settings: { ...fresh.settings, ballPattern: 'telstar70' } }), 'telstar70', 'Unlocked choice resolves directly');
 
 // Resetting progress falls back cleanly if current preference becomes locked
@@ -72,7 +72,7 @@ const oldWin = globalThis.window;
 globalThis.window = { localStorage: { getItem: () => null, setItem: () => true } };
 try {
   const wiped = resetProgress(richSave);
-  assert.equal(resolveActiveBallPattern(wiped), 'tango78');
+  assert.equal(resolveActiveBallPattern(wiped), 'boing');
 } finally {
   globalThis.window = oldWin;
 }
@@ -82,13 +82,13 @@ const legacy = createDefaultSave('legacy-dev');
 delete legacy.settings.ballPattern;
 const sanitizedLegacy = validateAndSanitizeSave(legacy, { strict: true });
 assert.equal(sanitizedLegacy.ok, true);
-assert.equal(sanitizedLegacy.save.settings.ballPattern, 'tango78');
+assert.equal(sanitizedLegacy.save.settings.ballPattern, 'boing');
 
 const bogusSave = createDefaultSave('bogus-dev');
 bogusSave.settings.ballPattern = 'invalid_id';
 const sanitizedBogus = validateAndSanitizeSave(bogusSave, { strict: true });
 assert.equal(sanitizedBogus.ok, true);
-assert.equal(sanitizedBogus.save.settings.ballPattern, 'tango78');
+assert.equal(sanitizedBogus.save.settings.ballPattern, 'boing');
 
 // 4. Spherical mesh integrity (Tango 20 triads, Telstar 12 pentagons, unit vertices)
 const tangoStats = getPatternMeshStats('tango78');
@@ -240,3 +240,11 @@ assert.equal(telstarStats.polygonCount, 12, 'Telstar 70 builds 12 pentagons');
 }
 
 console.log('Ball pattern unlocks, save validation, spherical mesh & rigid-sphere spin physics tests passed.');
+
+// Boing Ball (default): 32 red checks of an 8x8 checkerboard, alternating with white.
+{
+  const b = getPatternMeshStats('boing');
+  assert.equal(b.polygonCount, 32, 'Boing Ball has 32 red checks (8x8 board, half red)');
+  assert.ok(b.sampleVerts.length > 0, 'Boing Ball mesh has vertices');
+  console.log('Boing Ball default ok');
+}

@@ -202,8 +202,8 @@ try {
   await evalJs(cdp, 'document.getElementById("btn-open-settings").click()');
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(await evalJs(cdp, 'Boolean(document.getElementById("ball-pattern-preview"))'), true, 'Settings renders live ball pattern preview canvas');
-  assert.equal(await evalJs(cdp, 'document.querySelectorAll(".pattern-btn").length'), 6, 'Settings renders all 6 ball patterns');
-  assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn.active")?.dataset.pattern'), 'tango78', 'Tango 78 is active by default');
+  assert.equal(await evalJs(cdp, 'document.querySelectorAll(".pattern-btn").length'), 7, 'Settings renders all 7 ball patterns');
+  assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn.active")?.dataset.pattern'), 'boing', 'Boing Ball is active by default');
   assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn[data-pattern=\\"charter_gold\\"]")?.disabled'), true, 'Locked pattern disabled on fresh save');
   assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn[data-pattern=\\"starman\\"]")?.disabled'), true, '5-win pattern disabled on fresh save');
   await evalJs(cdp, 'document.getElementById("btn-settings-back").click()');
@@ -324,8 +324,8 @@ try {
   assert.equal(await evalJs(cdp, 'document.getElementById("screen-overlay").scrollTop'), 0, 'Settings starts at top after leaving a scrolled route');
   assert.ok(await evalJs(cdp, 'document.querySelector(".card-header").getBoundingClientRect().top >= document.getElementById("screen-overlay").getBoundingClientRect().top'), 'Settings heading remains reachable');
   assert.equal(await evalJs(cdp, 'Boolean(document.getElementById("ball-pattern-preview"))'), true, 'Settings renders live ball pattern preview canvas');
-  assert.equal(await evalJs(cdp, 'document.querySelectorAll(".pattern-btn").length'), 6, 'Settings renders all 6 ball patterns');
-  assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn.active")?.dataset.pattern'), 'tango78', 'Tango 78 is active by default');
+  assert.equal(await evalJs(cdp, 'document.querySelectorAll(".pattern-btn").length'), 7, 'Settings renders all 7 ball patterns');
+  assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn.active")?.dataset.pattern'), 'boing', 'Boing Ball is active by default');
   assert.equal(await evalJs(cdp, 'document.querySelector(".pattern-btn[data-pattern=\\"charter_gold\\"]")?.disabled'), false, 'Cloud Lou Reed win unlocks Royal Charter Gold retroactively');
   await evalJs(cdp, 'document.querySelector(".pattern-btn[data-pattern=\\"telstar70\\"]")?.click()');
   await new Promise((r) => setTimeout(r, 100));

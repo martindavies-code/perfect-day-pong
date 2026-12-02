@@ -13,7 +13,7 @@ import {
  * Procedural 3D Spatial Web Audio + Layered Detroit House Sequencer.
  * Zero external samples. Starts strictly after user gesture.
  */
-export function createAudioEngine(getSettings) {
+export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
   let ctx = null;
   let masterGain = null;
   let limiter = null;
@@ -58,11 +58,11 @@ export function createAudioEngine(getSettings) {
 
   function ensureContext() {
     if (ctx) return ctx;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
+    const AudioCtx = contextFactory ? null : (window.AudioContext || window.webkitAudioContext);
+    if (!AudioCtx && !contextFactory) return null;
 
     try {
-      ctx = new AudioCtx();
+      ctx = contextFactory ? contextFactory() : new AudioCtx();
       masterGain = ctx.createGain();
       limiter = ctx.createDynamicsCompressor();
       limiter.threshold.value = -3;
@@ -473,13 +473,13 @@ export function createAudioEngine(getSettings) {
   }
 
   // --- Sequencer (Layered Bleepy Detroit House) ---
-  function triggerKick(t) {
+  function triggerKick(t, gain = 0.45) {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(132, t);
     osc.frequency.exponentialRampToValueAtTime(46, t + 0.09);
-    g.gain.setValueAtTime(0.45, t);
+    g.gain.setValueAtTime(gain, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
     osc.connect(g);
     g.connect(musicBus);
@@ -638,6 +638,167 @@ export function createAudioEngine(getSettings) {
     osc.stop(t + dur + 0.02);
   }
 
+  // --- Chiptune arrangement (used whenever a lead line is loaded) ---
+  // Voices: pulse-wave lead with delayed vibrato, triangle bass, 12.5% pulse arpeggios, noise drums.
+  // 16-bar loop in four 4-bar sections: SPARSE (lead, bass, kick) -> GROOVE (+arps, backbeat)
+  // -> BUILD (+octave lead, rising snare roll) -> LIFT (octave-doubled lead, 16th arps, crash).
+  const pulseWaves = new Map();
+  function pulseWave(duty) {
+    if (pulseWaves.has(duty)) return pulseWaves.get(duty);
+    const N = 32;
+    const real = new Float32Array(N);
+    const imag = new Float32Array(N);
+    for (let n = 1; n < N; n++) {
+      real[n] = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * duty);
+      imag[n] = (2 / (n * Math.PI)) * (1 - Math.cos(n * Math.PI * duty));
+    }
+    const w = ctx.createPeriodicWave(real, imag);
+    pulseWaves.set(duty, w);
+    return w;
+  }
+
+  function chipSection(step) {
+    const bar = Math.floor((step % (motif ? motif.length : 256)) / 16);
+    return Math.min(3, Math.floor(bar / 4));
+  }
+
+  function chordAt(step) {
+    const bar = Math.floor((step % motif.length) / 16);
+    const c = motif.chords && motif.chords[bar % motif.chords.length];
+    if (c) return { root: c[0], third: c[1] === 'min' ? 3 : 4 };
+    return { root: motif.tonicPitchClass, third: 4 };
+  }
+
+  function chipLead(t, midi, lenSteps, { duty = 0.5, gain = 0.07, vib = true } = {}) {
+    const stepSec = 60 / bpm / 4;
+    const dur = Math.max(0.09, lenSteps * stepSec * 0.92);
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.setPeriodicWave(pulseWave(duty));
+    osc.frequency.setValueAtTime(midiToFreq(midi), t);
+    if (vib && dur > 0.22) {
+      const lfo = ctx.createOscillator();
+      const depth = ctx.createGain();
+      lfo.frequency.value = 5.6;
+      depth.gain.setValueAtTime(0, t);
+      depth.gain.setValueAtTime(0, t + 0.14);
+      depth.gain.linearRampToValueAtTime(osc.frequency.value * 0.0105, t + 0.3); // about 18 cents
+      lfo.connect(depth);
+      depth.connect(osc.frequency);
+      lfo.start(t);
+      lfo.stop(t + dur + 0.03);
+    }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(gain * 0.62, t + 0.07);
+    g.gain.setValueAtTime(gain * 0.62, t + Math.max(0.08, dur - 0.04));
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(musicBus);
+    if (delayNode) g.connect(delayNode);
+    osc.start(t);
+    osc.stop(t + dur + 0.03);
+  }
+
+  function chipBass(t, midi, dur = 0.16, gain = 0.13) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(midiToFreq(midi), t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.004);
+    g.gain.setValueAtTime(gain, t + dur * 0.6);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(musicBus);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function chipArp(t, midi, gain = 0.035) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.setPeriodicWave(pulseWave(0.125));
+    osc.frequency.setValueAtTime(midiToFreq(midi), t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+    osc.connect(g);
+    g.connect(musicBus);
+    if (delayNode) g.connect(delayNode);
+    osc.start(t);
+    osc.stop(t + 0.11);
+  }
+
+  function chipNoise(t, { dur = 0.12, freq = 3200, q = 0.8, gain = 0.1, type = 'bandpass' } = {}) {
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    // Short LFSR-style steps: hold each random value a few samples for the crunchy 8-bit noise channel.
+    let v = 0;
+    for (let i = 0; i < len; i++) { if (i % 3 === 0) v = Math.random() * 2 - 1; ch[i] = v; }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(musicBus);
+    src.start(t);
+  }
+
+  function scheduleChipStep(step, time) {
+    const s16 = step % 16;
+    const bar = Math.floor((step % motif.length) / 16);
+    const section = chipSection(step);
+    const hot = rallyHits >= 4 ? 1 : 0; // a long rally lifts the arrangement one section early
+    const layer = Math.min(3, Math.max(section, matchIntensity >= 2 ? 1 : 0) + (hot && section < 3 ? 1 : 0));
+    const chord = chordAt(step);
+    const rootBase = 36 + chord.root; // C2..B2 region for triangle bass
+    const tones = [0, chord.third, 7, 12];
+
+    // Drums: noise channel plus a short sine kick.
+    if (!isDeuceBreakdown && (layer >= 1 ? s16 % 4 === 0 : s16 % 8 === 0)) triggerKick(time, 0.3);
+    if (s16 % 2 === 0) chipNoise(time, { dur: 0.035, freq: 8200, type: 'highpass', gain: s16 % 4 === 2 ? 0.07 : 0.04 });
+    if (layer >= 1 && (s16 === 4 || s16 === 12)) chipNoise(time, { dur: 0.11, freq: 1900, q: 0.7, gain: 0.12 });
+    if (layer >= 3 && s16 % 2 === 1) chipNoise(time, { dur: 0.03, freq: 9000, type: 'highpass', gain: 0.03 });
+    // Build: rising snare roll in the last two bars of the BUILD section, then a crash on the LIFT downbeat.
+    if (section === 2 && (bar % 4 === 3)) {
+      const dens = s16 >= 8 ? 1 : 2;
+      if (s16 % dens === 0 && s16 >= 4) chipNoise(time, { dur: 0.07, freq: 2400 + s16 * 120, q: 0.6, gain: 0.05 + s16 * 0.006 });
+    }
+    if (section === 3 && bar % 4 === 0 && s16 === 0) chipNoise(time, { dur: 0.7, freq: 5200, type: 'highpass', gain: 0.1 });
+
+    // Driving triangle bass: 8ths, octave jump on the off 8ths from the groove on.
+    if (!isDeuceBreakdown && s16 % 2 === 0) {
+      const up = layer >= 1 && s16 % 4 === 2;
+      chipBass(time, rootBase + (up ? 12 : 0), 0.15);
+      if (layer >= 2 && s16 === 14) chipBass(time + 60 / bpm / 8, rootBase + 7, 0.1, 0.11);
+    }
+
+    // Fast arpeggio: 8ths in GROOVE, 16ths in LIFT, chord tones up and down two octaves above the bass.
+    if (!isDeuceBreakdown && layer >= 1 && (layer >= 3 || s16 % 2 === 0)) {
+      const pat = [0, 1, 2, 3, 2, 1, 2, 3];
+      const idx = pat[(layer >= 3 ? s16 : s16 / 2) % 8];
+      chipArp(time, 60 + chord.root + tones[idx], layer >= 3 ? 0.1 : 0.075);
+    }
+
+    // Lead: the Perfect Day melody as a punchy pulse voice. Octave-doubled with a thinner pulse from BUILD on.
+    const note = motifByStep && motifByStep.get(step % motif.length);
+    if (note && !isDeuceBreakdown) {
+      const push = [0.85, 1.0, 1.1, 1.25][layer]; // the lead gets louder each section
+      chipLead(time, note.midi, note.len, { duty: layer >= 3 ? 0.25 : 0.5, gain: 0.2 * push });
+      if (layer >= 2) chipLead(time, note.midi + 12, note.len, { duty: 0.125, gain: 0.075 * push, vib: false });
+    }
+    if (s16 === 0 && (currentAct === 3 || isDeuceBreakdown)) triggerWarmPad(time, rootBase);
+    if (s16 === 15 && fillBarsRemaining > 0) fillBarsRemaining -= 1;
+  }
+
   function scheduleStep(step, t) {
     const s16 = step % 16;
     if (s16 === 0 && pendingStinger) {
@@ -652,6 +813,7 @@ export function createAudioEngine(getSettings) {
     const stepSec = 60 / bpm / 4;
     const swing = s16 % 2 === 1 ? stepSec * 0.08 : 0;
     const time = t + swing;
+    if (motif) { scheduleChipStep(step, time); return; }
 
     const isLouDark = opponentId === 'lou_reed' && louPhase < 3;
     const isLouWarm = opponentId === 'lou_reed' && louPhase === 3;
@@ -816,6 +978,13 @@ export function createAudioEngine(getSettings) {
       opponentId = oppId;
       louPhase = lou;
     },
+    // Test hook: schedule n sequencer steps from the current grid position (no timer), for offline rendering.
+    debugScheduleSteps: (n) => {
+      ensureContext();
+      const stepSec = 60 / bpm / 4;
+      for (let i = 0; i < n; i++) { scheduleStep(currentStep, nextStepTime); nextStepTime += stepSec; currentStep += 1; }
+    },
+    debugContext: () => ctx,
     setMotif,
     hasMotif: () => Boolean(motif),
     triggerStinger: (kind) => {

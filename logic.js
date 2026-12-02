@@ -401,14 +401,18 @@ export function checkPaddleHit(paddle, hitX, hitY, ballRadius, hitBoxes = null) 
 // light ON FIRE: a bounded burst (ON_FIRE_DURATION seconds, ended early by a
 // mistimed click or the point ending) with a stronger but still clamped
 // boost and a flaming ball. The streak is only broken by a mistimed click
-// (or by a lit fire ending); points ending do not break it. Timing is
+// (or by a lit fire ending) or by the point ending (it never carries over to
+// the next point). Timing is
 // relative to the ball, not the music.
 // ============================================================================
 export const TIMED_STRIKE_WINDOW = 0.22;
 export const TIMED_STRIKE_BOOST = 1.18;
 export const ON_FIRE_STREAK = 3;
 export const ON_FIRE_DURATION = 5.0;
-export const ON_FIRE_BOOST = 1.25;
+// 1.6 (was 1.25): chosen by seeded AI simulation, see tests/on-fire-ai.test.mjs.
+// The AI is unchanged; the ball is just fast enough to beat its reaction time
+// and bat speed on wide shots. Still clamped by the mode max speed.
+export const ON_FIRE_BOOST = 1.6;
 
 export function createTimedStrikeState() {
   return {
@@ -492,17 +496,15 @@ export function timedStrikeFrame(ts, elapsed) {
   return { mistimed: false, fireEnded: false };
 }
 
-// Point end: the fire burst ends, and a lit fire takes the streak with it
-// (same as its time-out - the burst must be re-earned). A building streak
-// SURVIVES the point ending: only mistimed clicks cost it (NBA Jam style -
-// three consecutive timed strikes across the match, not inside one rally).
+// Point end (Martin, 2 Dec): the streak never rolls over between points.
+// ON FIRE needs three timed Reap returns in a row inside ONE point; when the
+// point ends the streak and any lit fire are cleared.
 export function timedStrikePointEnd(ts) {
-  const wasOnFire = ts.onFireUntil > 0;
   ts.onFireUntil = 0;
   ts.lastClickAt = null;
   ts.lastContactAt = null;
   ts.lastContactResolved = true;
-  if (wasOnFire) ts.streak = 0;
+  ts.streak = 0;
 }
 
 export function timedStrikeReset(ts) {
@@ -1315,6 +1317,7 @@ export function createDefaultSave(deviceId = 'local-device') {
       musicVolume: 0.42,
       sfxVolume: 0.88,
       ballPattern: DEFAULT_BALL_PATTERN,
+      ballPatternChosen: false,
     },
   };
 }
@@ -1401,7 +1404,11 @@ export function validateAndSanitizeSave(rawInput, { strict = false, fallbackDevi
       masterVolume: clampNum(rawSet.masterVolume, 0, 1, def.settings.masterVolume),
       musicVolume: clampNum(rawSet.musicVolume, 0, 1, def.settings.musicVolume),
       sfxVolume: clampNum(rawSet.sfxVolume, 0, 1, def.settings.sfxVolume),
-      ballPattern: typeof rawSet.ballPattern === 'string' && BALL_PATTERNS[rawSet.ballPattern] ? rawSet.ballPattern : DEFAULT_BALL_PATTERN,
+      // Saves from before the Boing Ball default stored 'tango78' as an implicit
+      // default. Unless the player picked a ball (ballPatternChosen), upgrade it.
+      ballPattern: typeof rawSet.ballPattern === 'string' && BALL_PATTERNS[rawSet.ballPattern]
+        && !(rawSet.ballPattern === 'tango78' && rawSet.ballPatternChosen !== true) ? rawSet.ballPattern : DEFAULT_BALL_PATTERN,
+      ballPatternChosen: rawSet.ballPatternChosen === true,
     },
   };
 

@@ -3,6 +3,7 @@ import { BIRT_PORTRAIT_SRC } from './birt-portrait.js';
 import { OPPONENT_PORTRAITS } from './portraits.js';
 import { applyMouseSample, getScoreCall, getSpokenScoreCall } from './playtest.js';
 import { createScoreAnnouncer } from './announcer.js';
+import { createCommentary } from './commentary.js';
 import { startAcronymRotation } from './acronyms.js';
 import { pixelIcon, hydratePixelIcons } from './pixel-icons.js';
 hydratePixelIcons();
@@ -343,6 +344,14 @@ audio.setMotif(PERFECT_DAY_MOTIF);
 
 const cloud = createCloudManager();
 const scoreAnnouncer = createScoreAnnouncer(() => saveDoc.settings, () => audio.isMuted());
+const commentary = createCommentary({ now: () => performance.now() / 1000 });
+function commentNames(m) { const n = scoreCallNames(m); return { p: n.player, o: n.opponent }; }
+// Say a commentary line (on screen and, if the voice is on and not muted, aloud). queue keeps it after the score call.
+function sayComment(m, res, { queue = true, append = false } = {}) {
+  if (!res) return;
+  m.announcer = append ? `${m.announcer} ${res.text}` : res.text;
+  scoreAnnouncer.say(res.text, { queue });
+}
 
 // Screens: 'title' | 'upgrades' | 'choose_opponent' | 'playing' | 'paused' | 'choose_pickup' | 'match_lost_life' | 'run_end' | 'settings' | 'conflict'
 let screen = 'title';
@@ -745,9 +754,13 @@ function beginCurrentMatch() {
   };
 
   screen = 'playing';
+  commentary.reset();
   document.body.classList.add('in-match');
   matchState.announcer = `${getScoreCall(matchState.score, scoreCallNames(matchState))} Birt to serve.`;
   scoreAnnouncer.say(getSpokenScoreCall(matchState.score, scoreCallNames(matchState)));
+  if (oppDef.id === 'bono' || oppDef.id === 'lou_reed') {
+    sayComment(matchState, commentary.onBossEntrance(commentNames(matchState), { final: oppDef.id === 'lou_reed' }), { queue: true, append: false });
+  }
   overlay.classList.add('hidden');
   audio.resetRally();
   syncAudioTrack();
@@ -1078,6 +1091,7 @@ function updateHud() {
 
     const patId = resolveActiveBallPattern(saveDoc);
     const shortPatMap = {
+      boing: 'BOING',
       tango78: 'TANGO',
       telstar70: 'CLASSIC',
       testcard: 'TEST',
@@ -1085,7 +1099,7 @@ function updateHud() {
       starman: 'BOLT',
       charter_gold: 'GOLD',
     };
-    setHudText(hudBallTag, isCompactRail ? (shortPatMap[patId] || 'TANGO') : (BALL_PATTERNS[patId]?.name || 'TANGO 78').toUpperCase());
+    setHudText(hudBallTag, isCompactRail ? (shortPatMap[patId] || 'BOING') : (BALL_PATTERNS[patId]?.name || 'BOING BALL').toUpperCase());
     const widthPct = Math.round(((m.playerPaddle?.width || 1.55) / 1.55) * 100);
     const speedPct = Math.round((m.playerSpeedMult || 1) * 100);
     const spinPct = Math.round((m.spinMultiplier || 1) * 100);
@@ -1268,14 +1282,14 @@ const GLOSSARY = [
   ['PDP 101', 'Catalogue number for the current match: act, then match.'],
   ['ANDANTE // 124 BPM', 'The music tempo (ADAGIO, ANDANTE, ALLEGRO, VIVACE, slowest to fastest). BPM is beats per minute. Later tempos make the ball faster. The pips show the tempo step.'],
   ['BAT: WIDTH, SPEED, SPIN, SIGHT', 'Your bat. Width is its size. Speed is how hard it hits. Spin is how much curve you put on the ball. Sight is how strong the depth and floor guides are.'],
-  ['BALL', 'The ball pattern in play (Tango 78 and others, unlocked as you progress).'],
+  ['BALL', 'The ball skin in play: the red and white Boing Ball by default. Tango 78 and others are skins you can pick in Settings.'],
   ['RALLY: HITS / BEST', 'Hits in this rally, and your best rally so far.'],
   ['EASY / REGULAR MODE', 'Take a Walk is Easy. Waiting for the Man is Regular.'],
   ['RUN LADDER M1 / 9', 'Nine matches in a run. Tick is won, lit box is now. Glasses mark Bono, the Act II boss. The crown marks Lou Reed, the final boss.'],
   ['BALL SPEED', 'The bar shows the ball speed against the fastest the game allows. The top two segments go red.'],
   ['3D SPIN', 'Which way your last hit curved the ball: left, right, up or down, with a strength meter.'],
-  ['REAP', 'Click or tap as the ball meets your bat to return it faster. Three in a row sets you ON FIRE.'],
-  ['ON FIRE', 'Three timed Reaps in a row. Your returns blaze until you miss one.'],
+  ['REAP', 'Click or tap as the ball meets your bat to return it faster. Three in a row within one point sets you ON FIRE.'],
+  ['ON FIRE', 'Three timed Reaps in a row inside one point (the count resets every point). Your returns blaze much faster, so the opponent has less time to reach them, until the 5 seconds run out or you mistime a click.'],
   ['RIG', 'Upgrades you have picked up this run. Each chip shows its short code, name and effect (ENG+ bat speed, LIC+ licence fee, CRV+ curve, SHD+ depth cues, 2ND second chance, STK sticky bat).'],
   ['LICENCE FEES', 'Your lives. Each TV is one. Lose them all and the run ends.'],
   ['SEED', 'The code that fixes your run order. The same seed gives the same route.'],
@@ -1320,7 +1334,7 @@ function renderMechanicsHtml() {
         </div>
         <ul class="mech-list">
           <li><kbd class="k-hot">±0.2s</kbd><span><b>Optional:</b> click, or tap the REAP button, as the ball meets your bat when the ring turns gold. <b>Faster return, about +20%</b> (spin and score unchanged)</span></li>
-          <li><kbd class="k-hot">3× HIT</kbd><span>Three Reaps in a row light <b>ON FIRE</b>: 5s of flaming, even faster returns (about +25%)</span></li>
+          <li><kbd class="k-hot">3× HIT</kbd><span>Three Reaps in a row <b>in one point</b> light <b>ON FIRE</b>: 5s of flaming, even faster returns (about +60%). The streak resets every point. The opponent plays as normal, but the ball is so fast it struggles to reach it.</span></li>
           <li><kbd class="k-dir">SAFE</kbd><span>A mistimed click only resets your streak. Your return still counts.</span></li>
         </ul>
       </div>
@@ -1944,6 +1958,7 @@ function renderOverlay() {
       pBtn.onclick = () => {
         const pid = pBtn.dataset.pattern;
         st.ballPattern = pid;
+        st.ballPatternChosen = true;
         persistSettingsChange();
         audio.playUiBeep(760, 0.05);
         for (const b of overlay.querySelectorAll('.pattern-btn')) {
@@ -2433,6 +2448,7 @@ function stepFixed(dt, inp) {
       if (ev.type === 'paddle') {
         m.rallyHits += 1;
         if (m.rallyHits > m.bestRally) m.bestRally = m.rallyHits;
+        { const rc = commentary.onRally(m.rallyHits, commentNames(m)); if (rc) sayComment(m, rc, { queue: false }); }
         m.hueyShiftedThisFlight = false;
         if (tel) tel.hits[ev.side] += 1;
         if (ev.side === 'player') {
@@ -2447,7 +2463,11 @@ function stepFixed(dt, inp) {
               }
             }
             m.announcer = res.firedUp ? 'ON FIRE! HE\'S ON FIRE! Blazing returns!' : 'Reap! Faster return!';
-            if (res.firedUp) diagLog('match', 'on fire activated', `streak ${m.timed.streak}`);
+            if (res.firedUp) {
+              diagLog('match', 'on fire activated', `streak ${m.timed.streak}`);
+              const fireLine = commentary.onFire(commentNames(m));
+              if (fireLine) { scoreAnnouncer.say(fireLine.text, { queue: false }); m.announcer = `ON FIRE! ${fireLine.text}`; }
+            }
             // Clear impact feedback: a hot yellow flash and extra sparks mark
             // a timed strike; ignition adds a bigger burst and a heavier shake.
             m.flashes.push({ x: ev.x, y: ev.y, z: ev.z, radius: (res.firedUp ? 1.6 : 1.2) * (REDUCED_MOTION ? 0.7 : 1), alpha: REDUCED_MOTION ? 0.55 : 1.0, color: '#f7d038' });
@@ -2562,6 +2582,7 @@ function stepFixed(dt, inp) {
         }
         m.announcer = getScoreCall(m.score, scoreCallNames(m));
         scoreAnnouncer.say(getSpokenScoreCall(m.score, scoreCallNames(m)));
+        sayComment(m, m.score.winner ? commentary.onMatchEnd(m.score, commentNames(m)) : commentary.onPoint(m.score, scoredBy, commentNames(m)), { queue: true, append: true });
         m.phase = 'point_pause';
         m.phaseTimer = 1.0;
         m.tempoIndex = Math.min(m.mode.maxTempoIndex, m.mode.startTempoIndex(m.oppDef.act) + Math.floor(m.score.deuceCount / 2));
