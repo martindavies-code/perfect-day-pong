@@ -4,14 +4,22 @@
  * except `drawPatternedBall(ctx, ...)` when called by a Canvas 2D renderer.
  */
 
-export const DEFAULT_BALL_PATTERN = 'tango78';
+export const DEFAULT_BALL_PATTERN = 'boing';
 
 export const BALL_PATTERN_LIST = [
   {
+    id: 'boing',
+    name: 'Boing Ball',
+    blurb: 'Red and white checkered sphere, the 1984 Amiga demo ball. The default.',
+    requirementText: 'Default ball',
+    isUnlocked: () => true,
+    progressText: () => 'Unlocked',
+  },
+  {
     id: 'tango78',
     name: "Tango '78",
-    blurb: '1978 curved-triad football panels — built to read every curve.',
-    requirementText: 'Default pattern',
+    blurb: '1978 curved-triad football panels, a ball skin built to read every curve.',
+    requirementText: 'Unlocked from start',
     isUnlocked: () => true,
     progressText: () => 'Unlocked',
   },
@@ -385,6 +393,24 @@ function buildTestCardMeshes() {
   return { barPolys, trimPolys, polarRings, polarCross };
 }
 
+// Boing Ball: 8 longitude bands x 8 latitude bands, alternating red/white.
+// Only the red checks are drawn; the white shows through from the base fill.
+function buildBoingMeshes() {
+  const deg = Math.PI / 180;
+  const checks = [];
+  for (let i = 0; i < 8; i++) {
+    for (let j = 0; j < 8; j++) {
+      if ((i + j) % 2 !== 0) continue;
+      const lon0 = -Math.PI + (i * Math.PI * 2) / 8;
+      const lon1 = -Math.PI + ((i + 1) * Math.PI * 2) / 8;
+      const lat0 = (-90 + j * 22.5) * deg;
+      const lat1 = (-90 + (j + 1) * 22.5) * deg;
+      checks.push(buildSphericalQuad(lon0, lon1, lat0, lat1, 4, 3));
+    }
+  }
+  return { checks };
+}
+
 function buildGlobeMeshes() {
   const deg = Math.PI / 180;
   const eqBand = [];
@@ -447,9 +473,13 @@ const TANGO_MESH = buildTangoMeshes(ICO);
 const TELSTAR_MESH = buildTelstarMeshes(ICO);
 const TESTCARD_MESH = buildTestCardMeshes();
 const GLOBE_MESH = buildGlobeMeshes();
+const BOING_MESH = buildBoingMeshes();
 const STARMAN_MESH = buildStarmanMeshes();
 
 export function getPatternMeshStats(id) {
+  if (id === 'boing') {
+    return { polygonCount: BOING_MESH.checks.length, innerCount: 0, sampleVerts: BOING_MESH.checks[0].verts };
+  }
   if (id === 'tango78' || id === 'charter_gold') {
     return { polygonCount: TANGO_MESH.outer.length, innerCount: TANGO_MESH.inner.length, sampleVerts: TANGO_MESH.outer[0].verts };
   }
@@ -650,6 +680,8 @@ export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patter
   // 1. Base bright sphere fill (highest contrast core)
   if (onFire) {
     ctx.fillStyle = '#fff5d6';
+  } else if (id === 'boing') {
+    ctx.fillStyle = '#ffffff';
   } else if (id === 'charter_gold') {
     ctx.fillStyle = '#fffdf7';
   } else {
@@ -658,7 +690,14 @@ export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patter
   ctx.fillRect(cx - bRad - 1, cy - bRad - 1, bRad * 2 + 2, bRad * 2 + 2);
 
   // 2. Pattern layer
-  if (id === 'tango78' || id === 'charter_gold') {
+  if (id === 'boing') {
+    ctx.fillStyle = onFire ? '#ff6a1a' : '#e01b2f';
+    for (let i = 0; i < BOING_MESH.checks.length; i++) {
+      if (projectClippedPolygon(ctx, cx, cy, bRad, BOING_MESH.checks[i], m)) {
+        ctx.fill();
+      }
+    }
+  } else if (id === 'tango78' || id === 'charter_gold') {
     const outerCol = onFire ? '#5c0f26' : id === 'charter_gold' ? '#0b1838' : '#0f1f40';
     const innerCol = onFire ? '#f7d038' : id === 'charter_gold' ? '#f7d038' : '#294880';
     ctx.fillStyle = outerCol;
