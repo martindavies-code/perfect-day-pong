@@ -24,6 +24,14 @@ const SHORT_NAMES = {
   lou_reed: 'LOU REED',
 };
 
+const RM_DEFS = `<defs>
+  <radialGradient id="rm-g-node" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#3a4f7e"/><stop offset="1" stop-color="#0f1a35"/></radialGradient>
+  <radialGradient id="rm-g-past" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#1668d6"/></radialGradient>
+  <radialGradient id="rm-g-now" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#6b5a1c"/><stop offset="1" stop-color="#241d08"/></radialGradient>
+  <radialGradient id="rm-g-boss" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#8c1f3c"/><stop offset="1" stop-color="#2a0814"/></radialGradient>
+  <filter id="rm-glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>`;
+
 function escAttr(s) {
   return String(s ?? '')
     .replaceAll('&', '&amp;')
@@ -165,9 +173,9 @@ function laneCoordH(lane) {
 }
 
 function laneCoordV(lane) {
-  if (lane === 'top') return 92;
-  if (lane === 'bot') return 228;
-  return 160;
+  if (lane === 'top') return 130;
+  if (lane === 'bot') return 250;
+  return 190;
 }
 
 function renderCheckGlyph(x, y, color = '#ffffff') {
@@ -223,8 +231,10 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
       { act: 2, title: 'ACT II · RUNNING ORDER', x0: 272, x1: 530, col: actAccents[1] },
       { act: 3, title: 'ACT III · FINALE', x0: 536, x1: 766, col: actAccents[2] },
     ].map((b) => `
-      <rect x="${b.x0}" y="8" width="${b.x1 - b.x0}" height="204" rx="2" fill="${b.col}" fill-opacity="0.06" stroke="${b.col}" stroke-opacity="0.22" stroke-width="1"/>
-      <text x="${b.x0 + 8}" y="22" class="rm-act-label" fill="${b.col}">${b.title}</text>
+      <rect x="${b.x0}" y="8" width="${b.x1 - b.x0}" height="204" rx="2" fill="${b.col}" fill-opacity="0.06" stroke="${b.col}" stroke-opacity="0.3" stroke-width="1"/>
+      <rect x="${b.x0}" y="8" width="${b.x1 - b.x0}" height="20" rx="2" fill="${b.col}" fill-opacity="0.2"/>
+      <rect x="${b.x0}" y="8" width="3" height="20" fill="${b.col}"/>
+      <text x="${b.x0 + 10}" y="22" class="rm-act-label" fill="${b.col}">${b.title}</text>
     `).join('');
 
     const edgesSvg = model.edges.map((e) => {
@@ -255,7 +265,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         <g class="${cls}" transform="translate(${mx},${my})">
           ${cp.active ? `<circle r="11" class="rm-pickup-halo"/>` : ''}
           <polygon points="0,-5.5 5.5,0 0,5.5 -5.5,0" class="rm-pickup-gem"/>
-          ${cp.active ? `<text y="19" text-anchor="middle" class="rm-pickup-lbl">PICKUP</text>` : ''}
+          ${cp.active ? `<rect x="-24" y="-34" width="48" height="15" rx="2" class="rm-pickup-pill"/><text y="-23" text-anchor="middle" class="rm-pickup-lbl">PICKUP</text>` : ''}
         </g>
       `;
     }).join('');
@@ -305,7 +315,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
           }).join(' ');
           shape = `<polygon points="${pts}" class="rm-shape"/>`;
         } else {
-          shape = `<circle cx="${x}" cy="${y}" r="${r}" class="rm-shape"/>`;
+          shape = `<circle cx="${x}" cy="${y}" r="${r}" class="rm-shape"/><circle cx="${x}" cy="${y}" r="${r - 3.2}" class="rm-bevel"/>`;
         }
 
         const innerTxt = br.past
@@ -332,6 +342,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
 
     return `
       <svg class="route-svg route-svg-h" viewBox="0 0 ${vbW} ${vbH}" role="img" aria-label="Nine-match roguelike route map">
+        ${RM_DEFS}
         ${actBands}
         <g class="rm-edges">${edgesSvg}</g>
         <g class="rm-pickups">${checkpointsSvg}</g>
@@ -352,7 +363,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
   ].map((b) => `
     <rect x="8" y="${b.y0}" width="304" height="${b.y1 - b.y0}" rx="2" fill="${b.col}" fill-opacity="0.06" stroke="${b.col}" stroke-opacity="0.22" stroke-width="1"/>
     <text x="16" y="${b.y0 + 17}" class="rm-act-label" fill="${b.col}">${b.title}</text>
-    ${b.sub.split(' ').map((word, i) => `<text x="16" y="${b.y0 + 31 + i * 15}" class="rm-act-sub" fill="${b.col}">${word}</text>`).join('')}
+    ${b.sub.split(' ').map((word, i) => `<text x="16" y="${b.y0 + 37 + i * 17}" class="rm-act-sub" fill="${b.col}">${word}</text>`).join('')}
   `).join('');
 
   const edgesSvg = model.edges.map((e) => {
@@ -376,14 +387,14 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
   }).join('');
 
   const checkpointsSvg = model.checkpoints.map((cp) => {
-    const mx = 160;
+    const mx = 190;
     const my = (stageY[cp.afterStage] + stageY[cp.afterStage + 1]) * 0.5;
     const cls = ['rm-pickup', cp.past ? 'past' : '', cp.active ? 'active' : ''].filter(Boolean).join(' ');
     return `
       <g class="${cls}" transform="translate(${mx},${my})">
         ${cp.active ? `<circle r="11" class="rm-pickup-halo"/>` : ''}
         <polygon points="0,-5.5 5.5,0 0,5.5 -5.5,0" class="rm-pickup-gem"/>
-        ${cp.active ? `<text x="14" y="3.5" class="rm-pickup-lbl">PICKUP</text>` : ''}
+        ${cp.active ? `<rect x="13" y="-9" width="56" height="18" rx="2" class="rm-pickup-pill"/><text x="41" y="4.5" text-anchor="middle" class="rm-pickup-lbl">PICKUP</text>` : ''}
       </g>
     `;
   }).join('');
@@ -432,7 +443,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         }).join(' ');
         shape = `<polygon points="${pts}" class="rm-shape"/>`;
       } else {
-        shape = `<circle cx="${x}" cy="${y}" r="${r}" class="rm-shape"/>`;
+        shape = `<circle cx="${x}" cy="${y}" r="${r}" class="rm-shape"/><circle cx="${x}" cy="${y}" r="${r - 3.2}" class="rm-bevel"/>`;
       }
 
       const innerTxt = br.past
@@ -468,6 +479,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
 
   return `
     <svg class="route-svg route-svg-v" viewBox="0 0 ${vbW} ${vbH}" role="img" aria-label="Nine-match roguelike route map">
+      ${RM_DEFS}
       ${actBands}
       <g class="rm-edges">${edgesSvg}</g>
       <g class="rm-pickups">${checkpointsSvg}</g>

@@ -3656,3 +3656,69 @@ body.in-match.touch-input #btn-reap.reap-hot {
     min-height: 0;
   }
 }
+
+/* ==========================================================================
+   ROUND 5: route map, run ladder, keys, title panel, Flawless Victory banner
+   ========================================================================== */
+/* Route map: opaque, bevelled nodes; labels get a dark halo so they stay legible over path lines. */
+.route-map-wrap { background: linear-gradient(180deg, #0c1530 0%, #070d20 100%); box-shadow: inset 0 0 0 1px rgba(46, 168, 255, 0.16), inset 0 -24px 40px rgba(0, 0, 0, 0.35); }
+.rm-node-item .rm-shape { fill: url(#rm-g-node); stroke-width: 2.2; }
+.rm-node-item .rm-bevel { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; pointer-events: none; }
+.rm-node-item.past .rm-shape { fill: url(#rm-g-past); stroke: #bfe6ff; }
+.rm-node-item.past .rm-bevel { stroke: rgba(255, 255, 255, 0.35); }
+.route-node.current .rm-node-item .rm-shape,
+.rm-node-item.offered .rm-shape,
+.rm-node-item.current .rm-shape { fill: url(#rm-g-now); filter: url(#rm-glow); }
+.route-node.boss .rm-shape,
+.rm-node-item.finale .rm-shape { fill: url(#rm-g-boss); filter: url(#rm-glow); }
+.rm-node-item .rm-name,
+.rm-pickup-lbl,
+.rm-act-label,
+.rm-act-sub { paint-order: stroke fill; stroke: #070d20; stroke-width: 3.5px; stroke-linejoin: round; }
+.rm-pickup-lbl { stroke: none; fill: #1a1400; }
+.rm-pickup-pill { fill: var(--accent-2); stroke: #fff2a8; stroke-width: 1; filter: url(#rm-glow); }
+.rm-edge.lit { filter: drop-shadow(0 0 3px rgba(46, 168, 255, 0.7)); }
+.rm-edge.active { filter: drop-shadow(0 0 3px rgba(247, 208, 56, 0.6)); }
+.rm-pickup-gem { fill: #1a2a55; stroke: var(--accent-2); }
+.rl-dot.boss { background: #241d08; border: var(--hairline) solid rgba(247, 208, 56, 0.8); }
+.rl-dot.final { background: #2a0814; border: var(--hairline) solid var(--bbc-red); }
+.route-legend { gap: var(--sp-1) var(--sp-2); }
+.route-legend span { color: var(--ink); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.route-key { opacity: 0.8; }
+
+/* Run ladder: numbered, act-coloured boxes with a clear "now" marker, and an icon key. */
+.hud-ladder { gap: var(--sp-1); }
+.ladder-act { padding: 3px; background: rgba(255, 255, 255, 0.04); border-radius: 3px; }
+.ladder-act[data-act='1'] { box-shadow: inset 0 -2px 0 var(--accent); }
+.ladder-act[data-act='2'] { box-shadow: inset 0 -2px 0 var(--accent-2); }
+.ladder-act[data-act='3'] { box-shadow: inset 0 -2px 0 var(--bbc-red); }
+.ladder-act i.now { background: linear-gradient(180deg, #fff6c2, #f7d038); animation: ladder-pulse 1.3s ease-in-out infinite; }
+.ladder-act i .lad-now { display: block; width: 0; height: 0; border-left: 9px solid var(--bg); border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-left: 3px; }
+@keyframes ladder-pulse { 0%, 100% { box-shadow: 0 0 5px rgba(247, 208, 56, 0.55); } 50% { box-shadow: 0 0 12px rgba(247, 208, 56, 1); } }
+@media (prefers-reduced-motion: reduce) { .ladder-act i.now { animation: none; } }
+.ladder-key { list-style: none; margin: var(--sp-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-0-75) var(--sp-1-5); font-family: var(--font-mono); font-size: 13px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); }
+.ladder-key li { display: inline-flex; align-items: center; gap: var(--sp-0-75); }
+.lk-box { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius); outline: var(--hairline) solid var(--rule); outline-offset: -1px; background: var(--surface); }
+.lk-box .px-ico { width: 24px; height: 24px; display: block; }
+.lk-done { background: var(--accent); outline-color: #82ceff; }
+.lk-now { background: linear-gradient(180deg, #fff6c2, #f7d038); outline-color: var(--accent-2); box-shadow: 0 0 8px rgba(247, 208, 56, 0.75); }
+.lk-bono { outline-color: var(--accent-2); }
+.lk-lou { outline-color: var(--bbc-red); }
+
+/* Title panel: only the chosen difficulty shows a tick; the other gets an empty box. */
+.mode-card:not(.sel):not(.selected) .mode-check svg { visibility: hidden; }
+.mode-card { border-radius: 3px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
+.mode-card:hover { transform: translateY(-1px); border-color: var(--accent); }
+.mode-card.sel, .mode-card.selected { background: linear-gradient(180deg, #213a6e 0%, #172b55 100%); }
+.stat-strip { background: linear-gradient(180deg, #1c2b52, #142040); }
+.btn-row button { border-radius: 3px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.btn-row button.primary { background: linear-gradient(180deg, #4db8ff 0%, #1f86f0 100%); box-shadow: 0 3px 0 #0b3f86, 0 0 14px rgba(46, 168, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+#btn-test-voice { font-family: var(--font-mono); }
+
+/* Flawless Victory callout */
+#flawless-banner { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(0.6); z-index: 60; pointer-events: none; opacity: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 34px 16px; background: linear-gradient(180deg, rgba(10, 18, 42, 0.92), rgba(30, 8, 18, 0.92)); border: 3px solid var(--accent-2); box-shadow: 0 0 0 3px #061024, 0 0 40px rgba(247, 208, 56, 0.55); text-align: center; max-width: 92vw; }
+#flawless-banner strong { font-family: var(--font-sans); font-weight: 900; font-size: clamp(22px, 5.2vw, 52px); white-space: nowrap; letter-spacing: 0.06em; color: var(--accent-2); text-shadow: 3px 3px 0 #8c0f2c, 0 0 18px rgba(247, 208, 56, 0.7); line-height: 1; }
+#flawless-banner .fb-star { color: #fff2a8; font-size: clamp(18px, 4vw, 30px); letter-spacing: 0.5em; line-height: 1; }
+#flawless-banner .fb-sub { font-family: var(--font-mono); font-weight: 800; font-size: clamp(12px, 2.6vw, 16px); letter-spacing: 0.2em; color: #ffffff; }
+#flawless-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); transition: transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.2s; }
+@media (prefers-reduced-motion: reduce) { #flawless-banner, #flawless-banner.show { transition: none; transform: translate(-50%, -50%) scale(1); } }

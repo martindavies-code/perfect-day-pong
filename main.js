@@ -769,10 +769,25 @@ function beginCurrentMatch() {
   updateHud();
 }
 
+let flawlessTimer = 0;
+function showFlawlessBanner() {
+  let el = document.getElementById('flawless-banner');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'flawless-banner';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="fb-star" aria-hidden="true">★</span><strong>FLAWLESS VICTORY</strong><span class="fb-sub">NOT A POINT CONCEDED</span>';
+    document.body.appendChild(el);
+  }
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(flawlessTimer);
+  flawlessTimer = setTimeout(() => el.classList.remove('show'), 2700);
+}
+
 function launchServe() {
   if (!matchState || matchState.phase !== 'awaiting_serve') return;
   const m = matchState;
-  scoreAnnouncer.cancel();
+  // Speech is not cancelled on serve any more: commentary used to be cut off the moment the ball was served.
   const isPlayerServe = m.score.server === 'player';
   if (m.telemetry) m.telemetry.serves[isPlayerServe ? 'player' : 'opponent'] += 1;
   const deuceBoost = 1 + m.score.deuceCount * 0.06;
@@ -1008,6 +1023,8 @@ function updateHud() {
           const boss = idx === 5 || idx === 8 ? ' boss' : '';
           const inner = idx < curMatch
             ? SVG_ICONS.check
+            : idx === curMatch && idx !== 5 && idx !== 8
+              ? '<b class="lad-now" aria-hidden="true"></b>'
             : idx === 5
               ? SVG_ICONS.shades
               : idx === 8
@@ -1369,15 +1386,15 @@ function renderRouteHtml({ open = true, interactive = false } = {}) {
   return `<details class="run-route"${open ? ' open' : ''}>
     <summary>Your run route · ${esc(runState.seed)}</summary>
     <div class="route-map-wrap">${renderRouteMapSvg(runState, { vertical, interactive })}</div>
-    <div class="route-legend" aria-hidden="true">
-      <span><i class="rl-dot past">${SVG_ICONS.check}</i> Defeated</span>
-      <span><i class="rl-dot current"></i> Next Choice</span>
-      <span><i class="rl-dot pool">${SVG_ICONS.split}</i> Future Split</span>
+    <div class="route-legend" aria-label="Route map key">
+      <span><i class="rl-dot past">${SVG_ICONS.check}</i> Beaten</span>
+      <span><i class="rl-dot current"></i> Pick next</span>
+      <span><i class="rl-dot pool">${SVG_ICONS.split}</i> Unknown</span>
       <span><i class="rl-gem">${SVG_ICONS.gem}</i> Pickup</span>
-      <span>${SVG_ICONS.shades} Bono</span>
-      <span>${SVG_ICONS.crown} Lou Reed</span>
+      <span><i class="rl-dot boss">${SVG_ICONS.shades}</i> Bono</span>
+      <span><i class="rl-dot final">${SVG_ICONS.crown}</i> Lou Reed</span>
     </div>
-    <p class="route-key">Seed ${esc(runState.seed)} · Future splits draw 2 remaining Act artists at each step.</p>
+    <p class="route-key">Seed ${esc(runState.seed)}</p>
   </details>`;
 }
 
@@ -1490,15 +1507,25 @@ function renderOverlay() {
             </div>
             <div class="ident-frame">
               <svg class="tx-clock" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-                <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2"/>
-                <circle cx="50" cy="50" r="33" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
-                <g stroke="currentColor" stroke-width="2" stroke-linecap="square">
-                  <line x1="50" y1="11" x2="50" y2="4"/><line x1="70" y1="15.36" x2="73" y2="10.16"/><line x1="84.64" y1="30" x2="89.84" y2="27"/><line x1="89" y1="50" x2="96" y2="50"/><line x1="84.64" y1="70" x2="89.84" y2="73"/><line x1="70" y1="84.64" x2="73" y2="89.84"/><line x1="50" y1="89" x2="50" y2="96"/><line x1="30" y1="84.64" x2="27" y2="89.84"/><line x1="15.36" y1="70" x2="10.16" y2="73"/><line x1="11" y1="50" x2="4" y2="50"/><line x1="15.36" y1="30" x2="10.16" y2="27"/><line x1="30" y1="15.36" x2="27" y2="10.16"/>
+                <circle cx="50" cy="50" r="48" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-opacity="0.35" stroke-width="0.8"/>
+                <g stroke="currentColor" stroke-width="1.7" stroke-linecap="butt" fill="currentColor">
+                  <line x1="50.00" y1="12.50" x2="50.00" y2="5.50"/>
+                  <circle cx="71.20" cy="13.28" r="1.5" stroke="none"/>
+                  <line x1="82.48" y1="31.25" x2="88.54" y2="27.75"/>
+                  <circle cx="92.40" cy="50.00" r="1.5" stroke="none"/>
+                  <line x1="82.48" y1="68.75" x2="88.54" y2="72.25"/>
+                  <circle cx="71.20" cy="86.72" r="1.5" stroke="none"/>
+                  <line x1="50.00" y1="87.50" x2="50.00" y2="94.50"/>
+                  <circle cx="28.80" cy="86.72" r="1.5" stroke="none"/>
+                  <line x1="17.52" y1="68.75" x2="11.46" y2="72.25"/>
+                  <circle cx="7.60" cy="50.00" r="1.5" stroke="none"/>
+                  <line x1="17.52" y1="31.25" x2="11.46" y2="27.75"/>
+                  <circle cx="28.80" cy="13.28" r="1.5" stroke="none"/>
                 </g>
-                <line class="tx-hour-hand" x1="50" y1="50" x2="50" y2="29" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/>
-                <line class="tx-minute-hand" x1="50" y1="50" x2="50" y2="16" stroke="currentColor" stroke-width="2.1" stroke-linecap="square"/>
-                <line class="tx-accent-stroke tx-second-hand" x1="50" y1="56" x2="50" y2="8" stroke-width="1.4" stroke-linecap="square"/>
-                <circle class="tx-accent-fill" cx="50" cy="50" r="3"/>
+                <line class="tx-hour-hand" x1="50" y1="53" x2="50" y2="22" stroke="currentColor" stroke-width="1.7" stroke-linecap="butt"/>
+                <line class="tx-minute-hand" x1="50" y1="53" x2="50" y2="6" stroke="currentColor" stroke-width="1.4" stroke-linecap="butt"/>
+                <line class="tx-accent-stroke tx-second-hand" x1="50" y1="57" x2="50" y2="12" stroke-width="0.9" stroke-linecap="butt"/>
+                <circle cx="50" cy="50" r="3.6" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/>
               </svg>
               <span class="ident-cap">LIVE · 1997</span>
             </div>
@@ -1919,10 +1946,13 @@ function renderOverlay() {
           </select>
         </div>
         <div class="setting-row">
-          <label for="set-announcer">Robotic score voice (installed voice only)</label>
+          <label for="set-announcer">Robotic score voice and commentary</label>
           <input id="set-announcer" type="checkbox" ${st.announcerEnabled !== false ? 'checked' : ''} />
         </div>
-        <p class="note-line">${scoreAnnouncer.status()}</p>
+        <p class="note-line" id="voice-status">${scoreAnnouncer.status()}</p>
+        <div class="setting-row">
+          <button type="button" id="btn-test-voice">Hear the announcer</button>
+        </div>
         <div class="setting-row">
           <label for="set-qd">Quick Deuce (3rd deuce decides)</label>
           <input id="set-qd" type="checkbox" ${st.quickDeuce ? 'checked' : ''} />
@@ -2000,6 +2030,19 @@ function renderOverlay() {
       st.announcerEnabled = e.target.checked;
       scoreAnnouncer.cancel();
       persistSettingsChange();
+    };
+    document.getElementById('btn-test-voice').onclick = () => {
+      audio.unlockFromGesture();
+      scoreAnnouncer.unlock();
+      const said = scoreAnnouncer.say('Fifteen love. Birt to serve.');
+      const info = scoreAnnouncer.voiceInfo();
+      diagLog('voice', said ? 'test-spoken' : 'test-silent', { voice: info ? `${info.name} ${info.lang} ${info.local ? 'local' : 'online'}` : 'none' });
+      const el = document.getElementById('voice-status');
+      if (el) {
+        el.textContent = said
+          ? `Playing now${info ? ` (${info.name || info.lang}, ${info.local ? 'on-device' : 'online'} voice)` : ''}. If you hear nothing, check the device volume and silent switch.`
+          : (st.announcerEnabled === false ? 'The voice is switched off above.' : audio.isMuted() ? 'Sound is muted. Unmute it first.' : scoreAnnouncer.status());
+      }
     };
     document.getElementById('set-qd').onchange = (e) => {
       st.quickDeuce = e.target.checked;
@@ -2591,9 +2634,17 @@ function stepFixed(dt, inp) {
         }
         m.announcer = getScoreCall(m.score, scoreCallNames(m));
         scoreAnnouncer.say(getSpokenScoreCall(m.score, scoreCallNames(m)));
-        sayComment(m, m.score.winner ? commentary.onMatchEnd(m.score, commentNames(m)) : commentary.onPoint(m.score, scoredBy, commentNames(m)), { queue: true, append: true });
+        const flawless = m.score.winner === 'player' && m.score.opponentPoints === 0;
+        if (flawless) {
+          m.flawless = true;
+          m.announcer = `${m.announcer} Flawless victory!`;
+          scoreAnnouncer.say('Flawless victory!', { queue: true });
+          showFlawlessBanner();
+        } else {
+          sayComment(m, m.score.winner ? commentary.onMatchEnd(m.score, commentNames(m)) : commentary.onPoint(m.score, scoredBy, commentNames(m)), { queue: true, append: true });
+        }
         m.phase = 'point_pause';
-        m.phaseTimer = 1.0;
+        m.phaseTimer = flawless && !REDUCED_MOTION ? 2.8 : flawless ? 2.0 : 1.0;
         m.tempoIndex = Math.min(m.mode.maxTempoIndex, m.mode.startTempoIndex(m.oppDef.act) + Math.floor(m.score.deuceCount / 2));
         if (tel && m.tempoIndex > tel.peakTempoIdx) tel.peakTempoIdx = m.tempoIndex;
         syncAudioTrack();
