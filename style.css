@@ -3606,3 +3606,53 @@ body.touch-input #seed-hud { display: none; }
 .glossary-list dt { font-family: var(--font-mono); font-weight: 800; letter-spacing: 0.04em; color: var(--accent-2); }
 .glossary-list dd { margin: 0; color: var(--ink); }
 @media (max-width: 600px) { .glossary-list { grid-template-columns: 1fr; gap: 2px; } .glossary-list dd { margin-bottom: var(--sp-1); } }
+
+
+/* Round 4: REAP pad on touch. Portrait: a full-width pad below the court (docked in
+   the bottom margin, never over the court). Landscape keeps the round button, which
+   already sits outside the court rectangle. Gold + pulse while a Reap would count. */
+body.in-match.touch-input #btn-reap.reap-hot {
+  background: radial-gradient(circle at 35% 30%, #fff8c8 0%, #ffe680 45%, #f7d038 100%);
+  border-color: #ffffff;
+  box-shadow: 0 5px 0 #8a6a00, 0 0 0 4px rgba(247, 208, 56, 0.55), 0 8px 18px rgba(0, 0, 0, 0.55);
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  body.in-match.touch-input #btn-reap {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    height: 58px;
+    border-radius: 10px;
+    border-width: 3px;
+    font-size: 24px;
+    letter-spacing: 0.22em;
+    background: linear-gradient(180deg, #ffe680 0%, #f7d038 48%, #e11d48 52%, #b3123a 100%);
+    box-shadow: 0 4px 0 #5c0f26, 0 6px 14px rgba(0, 0, 0, 0.5);
+  }
+  body.in-match.touch-input #btn-reap.reap-hot {
+    background: linear-gradient(180deg, #ffffff 0%, #fff3a8 50%, #f7d038 52%, #e0a800 100%);
+  }
+  body.in-match.touch-input #btn-reap {
+    flex-direction: column;
+    gap: 0;
+    line-height: 1;
+  }
+  body.in-match.touch-input #btn-reap::after {
+    content: 'OR TAP WITH A 2ND FINGER';
+    font-family: var(--font-grand);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    margin-top: 3px;
+    color: #3a0a18;
+  }
+  /* The pad carries the touch hint, so the old (clipping) hint line is hidden here,
+     and the pad's height is reserved so the court shrinks instead of being covered. */
+  body.in-match.touch-input #controls-hint {
+    display: none;
+  }
+  body.in-match.touch-input #hud-bottom {
+    padding-bottom: 66px;
+    min-height: 0;
+  }
+}
