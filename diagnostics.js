@@ -122,7 +122,7 @@ export function buildDiagnosticsSummary(matches) {
   const byMode = {};
   const deltas = [];
   const inputTotals = { mouse: 0, touch: 0, keyboard: 0, gamepad: 0 };
-  const timedTotals = { earlyHits: 0, lateHits: 0, mistimedEarly: 0, mistimedExpired: 0, onFireCount: 0, firePointsWon: 0 };
+  const timedTotals = { rallyClicks: 0, earlyHits: 0, lateHits: 0, mistimedEarly: 0, mistimedExpired: 0, onFireCount: 0, firePointsWon: 0 };
   const swipeTotals = { maxSpeed: 0, clampedCount: 0 };
   const lockTotals = { attempts: 0, acquired: 0, unlockedMidPlay: 0 };
   let totalFrames = 0;
@@ -170,6 +170,7 @@ export function buildDiagnosticsSummary(matches) {
     else if (m.outcome === 'lost') byMode[modeId].lost += 1;
 
     if (m.timed && typeof m.timed === 'object') {
+      timedTotals.rallyClicks += Number(m.timed.rallyClicks) || 0;
       timedTotals.earlyHits += Number(m.timed.earlyHits) || 0;
       timedTotals.lateHits += Number(m.timed.lateHits) || 0;
       timedTotals.mistimedEarly += Number(m.timed.mistimedEarly) || 0;
