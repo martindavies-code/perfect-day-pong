@@ -1055,10 +1055,11 @@ function updateHud() {
   }
 
   const method = input.getLastInputMethod();
+  const isCoarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   if (method === 'gamepad') {
     setHudText(controlsHint, 'PAD: STICK/D-PAD MOVE · A: SERVE · START: PAUSE');
-  } else if (method === 'touch') {
-    setHudText(controlsHint, 'TOUCH: DRAG TO MOVE BAT · TAP: SERVE / TIMED STRIKE · 2ND FINGER TAP: STRIKE');
+  } else if (method === 'touch' || (method === 'mouse' && isCoarsePointer)) {
+    setHudText(controlsHint, 'TOUCH: DRAG TO MOVE BAT · TAP: SERVE / STRIKE · 2ND FINGER: STRIKE');
   } else if (method === 'keyboard') {
     setHudText(controlsHint, 'KEYS: WASD/ARROWS MOVE · SPACE: SERVE · ESC: PAUSE · M: MUTE');
   } else {

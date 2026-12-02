@@ -126,6 +126,7 @@ body {
 
 #app {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   width: 100vw;
   max-width: 100%;
@@ -137,6 +138,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-width: 0;
   gap: var(--sp-1-5);
   padding: var(--sp-1) var(--sp-2);
   border-bottom: var(--stroke-md) solid var(--rule);
@@ -1186,6 +1188,13 @@ body.in-match #game-canvas {
   flex-wrap: wrap;
 }
 
+#controls-hint {
+  white-space: normal;
+  max-width: 100%;
+  line-height: 1.35;
+  text-align: center;
+}
+
 /* ==========================================================================
    WIDE DESKTOP BROADCAST SIDE-RAIL LAYOUT (data-hud-layout="rail")
    ========================================================================== */
@@ -1489,10 +1498,36 @@ body.in-match #game-canvas {
 
 /* Compact rail tier (146px..209px desktop margins, e.g. 1280x720) */
 #hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .score-block.hud-rail {
-  gap: var(--sp-1);
+  gap: var(--sp-0-5);
 }
 #hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .hud-module {
-  padding: var(--sp-1);
+  padding: var(--sp-0-5) var(--sp-0-75);
+  gap: var(--sp-0-25);
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .score-row-player,
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .score-row-opp {
+  padding: var(--sp-0-25) var(--sp-0-75);
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .score-val {
+  font-size: var(--fs-display);
+  line-height: 0.9;
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .dossier-vibe {
+  line-height: 1.2;
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .spec-bars {
+  gap: var(--sp-0-5);
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .counter-box {
+  padding: var(--sp-0-5);
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .ladder-wrap {
+  padding-top: var(--sp-0-5);
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .ladder-head {
+  margin-bottom: var(--sp-0-5);
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .hud-ladder {
   gap: var(--sp-0-5);
 }
 #hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .player-name {
@@ -1521,6 +1556,37 @@ body.in-match #game-canvas {
 }
 #hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .pickup-chip {
   grid-template-columns: 1fr auto;
+}
+
+@media (max-width: 1440px) and (min-width: 960px) {
+  #topbar {
+    flex-wrap: nowrap;
+    gap: var(--sp-1);
+  }
+  #topbar .topbar-left {
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  #topbar .topbar-right {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: var(--sp-0-75);
+  }
+  #top-title {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #topbar button.small {
+    padding-inline: var(--sp-1);
+  }
+  #hud-overlay[data-hud-layout='rail'] #pad-hint {
+    display: none;
+  }
 }
 
 /* Mid rail tier (184px..270px desktop margins) */
@@ -1669,6 +1735,13 @@ body.in-match #game-canvas {
   text-transform: uppercase;
   line-height: 1.15;
   color: var(--ink);
+}
+
+.card .card-header h1,
+.card .card-header h2 {
+  margin: 0;
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .card h3 {
@@ -2276,7 +2349,7 @@ summary {
   color: var(--ink);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--sp-1);
   list-style: none;
 }
@@ -2931,7 +3004,9 @@ details[open] > summary::before {
     inset: -6px -2px;
   }
   #top-title,
-  #audio-status {
+  #audio-status,
+  #topbar .bbc-sport-word,
+  #topbar .fac-cat {
     display: none;
   }
 
