@@ -11,12 +11,13 @@ const ICONS = {
   check: [
     '............', '..........GG', '.........GLL', '........GLL.', 'GG.....GLL..', 'LLG...GLL...',
     '.LLG.GLL....', '..LLGLL.....', '...LLL......', '....LL......', '............', '............'],
+  // Bono's blue wraparounds: blue frame, navy lenses, cyan glints.
   shades: [
-    '............', '............', 'WWWWWWWWWWWW', '.NNNNNWNNNN.', '.NCCNNWNCCN.', '.NNNNNWNNNN.',
-    '..NNNN.WNNN.', '...NN...NN..', '............', '............', '............', '............'],
+    '............', '............', '.BBBBBBBBBB.', 'BNNNNBBNNNNB', 'BNCNNBBNNCNB', '.BNNNBBNNNB.',
+    '..BBB..BBB..', '............', '............', '............', '............', '............'],
   crown: [
-    '............', '..Y...Y...Y.', '..YY.YYY.YY.', '..YYYYYYYYY.', '..YOYYYYYOY.', '..YYYYYYYYY.',
-    '..YYRYYYRYY.', '..OOOOOOOOO.', '............', '............', '............', '............'],
+    '............', '..Y..YY..Y..', '..YY.YY.YY..', '..YYYYYYYY..', '..YYYYYYYY..', '..YRYYYYRY..',
+    '..OOOOOOOO..', '............', '............', '............', '............', '............'],
   gem: [
     '............', '...CCCCCC...', '..CWCCCCBC..', '.CCCCCCCBBC.', '.BBBBBBBBBB.', '..NBBBBBBN..',
     '...NBBBBN...', '....NBBN....', '.....NN.....', '............', '............', '............'],
@@ -80,9 +81,10 @@ const ICONS = {
   fullscreen: [
     '............', '.WWWW..WWWW.', '.W........W.', '.W........W.', '.W........W.', '............',
     '............', '.W........W.', '.W........W.', '.W........W.', '.WWWW..WWWW.', '............'],
+  // A proper cog, not a list: eight teeth, a ring and a hollow hub.
   settings: [
-    '............', '.WWWWWWWWWW.', '............', '.WWW.CC.WWW.', '..........  '.slice(0, 12), '.WWWWWWWWWW.',
-    '............', '.WW.YY.WWWW.', '............', '.WWWWWWWWWW.', '............', '............'],
+    '.....WW.....', '.....WW.....', '..W..WW..W..', '..WWWWWWWW..', '.WWWWWWWWWW.', 'WWWWWKKWWWWW',
+    'WWWWWKKWWWWW', '.WWWWWWWWWW.', '..WWWWWWWW..', '..W..WW..W..', '.....WW.....', '.....WW.....'],
   pause: [
     '............', '..WWW..WWW..', '..WWW..WWW..', '..WWW..WWW..', '..WWW..WWW..', '..WWW..WWW..',
     '..WWW..WWW..', '..WWW..WWW..', '..WWW..WWW..', '............', '............', '............'],
