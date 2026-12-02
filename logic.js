@@ -849,9 +849,9 @@ export function stepAI(ai, paddle, ball, dt, rng = Math.random, room = ROOM, opt
 // ============================================================================
 
 export const ACTS = [
-  { id: 1, title: 'ACT I — THE WARM-UP SLOT', prefix: 'PDP 1', bg: '#061024', accent: '#2ea8ff', opponentColor: '#2ea8ff' },
-  { id: 2, title: 'ACT II — THE RUNNING ORDER', prefix: 'PDP 2', bg: '#081226', accent: '#f7d038', opponentColor: '#f7d038' },
-  { id: 3, title: 'ACT III — THE FINALE', prefix: 'PDP 3', bg: '#091122', accent: '#e11d48', opponentColor: '#e11d48' },
+  { id: 1, title: 'ACT I: THE WARM-UP SLOT', prefix: 'PDP 1', bg: '#232a31', accent: '#1c95da', opponentColor: '#1c95da' },
+  { id: 2, title: 'ACT II: THE RUNNING ORDER', prefix: 'PDP 2', bg: '#232a31', accent: '#01ae42', opponentColor: '#01ae42' },
+  { id: 3, title: 'ACT III: THE FINALE', prefix: 'PDP 3', bg: '#232a31', accent: '#e22319', opponentColor: '#e22319' },
 ];
 
 export const OPPONENTS = {
@@ -1289,6 +1289,20 @@ export function purchaseUpgrade(saveDoc, upgradeId) {
 export const SAVE_SCHEMA_VERSION = 1;
 export const MAX_IMPORT_BYTES = 256 * 1024;
 
+// Skins: the 1988 to 1997 slanted look is the default; beating Lou Reed once unlocks the 1997 boxed rebrand.
+export const DEFAULT_SKIN = 'bbc88';
+export const SKINS = {
+  bbc88: { id: 'bbc88', name: '1988 slanted blocks', short: '1988', blurb: 'Slanted charcoal blocks, three coloured bars and a Saturday-afternoon vidiprinter.' },
+  bbc97: { id: 'bbc97', name: '1997 rebrand', short: '1997', blurb: 'Upright boxes, Gill Sans lettering and no stripes. The look that went on air on 4 October 1997.' },
+};
+export function isRebrandUnlocked(save) {
+  return Boolean(save && save.stats && save.stats.louReedWins > 0);
+}
+export function resolveSkin(save) {
+  const want = save && save.settings && save.settings.skin;
+  return want === 'bbc97' && isRebrandUnlocked(save) ? 'bbc97' : DEFAULT_SKIN;
+}
+
 export function createDefaultSave(deviceId = 'local-device') {
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
@@ -1322,6 +1336,7 @@ export function createDefaultSave(deviceId = 'local-device') {
       sfxVolume: 0.88,
       ballPattern: DEFAULT_BALL_PATTERN,
       ballPatternChosen: false,
+      skin: DEFAULT_SKIN,
     },
   };
 }
@@ -1413,6 +1428,7 @@ export function validateAndSanitizeSave(rawInput, { strict = false, fallbackDevi
       ballPattern: typeof rawSet.ballPattern === 'string' && BALL_PATTERNS[rawSet.ballPattern]
         && !(rawSet.ballPattern === 'tango78' && rawSet.ballPatternChosen !== true) ? rawSet.ballPattern : DEFAULT_BALL_PATTERN,
       ballPatternChosen: rawSet.ballPatternChosen === true,
+      skin: rawSet.skin === 'bbc97' && Number(rawStats.louReedWins) > 0 ? 'bbc97' : DEFAULT_SKIN,
     },
   };
 

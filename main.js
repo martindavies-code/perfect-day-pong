@@ -53,6 +53,9 @@ import {
   computeRunFeePoints,
   computeUnspentPoints,
   purchaseUpgrade,
+  SKINS,
+  isRebrandUnlocked,
+  resolveSkin,
 } from './logic.js';
 import {
   loadLocalSave,
@@ -78,7 +81,7 @@ import {
   exportDiagnosticsJson,
 } from './diagnostics.js';
 import { createAudioEngine } from './audio.js';
-import { createRenderer } from './renderer.js';
+import { createRenderer, setRenderSkin } from './renderer.js';
 import {
   BALL_PATTERNS,
   BALL_PATTERN_LIST,
@@ -90,7 +93,7 @@ import {
   resolveActiveBallPattern,
   getBallPatternProgress,
 } from './ball-patterns.js';
-import { renderRouteMapSvg } from './route-map.js';
+import { renderRouteMapSvg, setRouteSkin } from './route-map.js';
 
 const appEl = document.getElementById('app');
 const canvas = document.getElementById('game-canvas');
@@ -152,7 +155,6 @@ let spinHudLastKey = '';
 let lastHudLayoutKey = '';
 
 const SVG_ICONS = {
-  orbit: '<svg class="bbc-orbit-mini" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#2ea8ff" stroke-width="2" transform="rotate(-26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#f7d038" stroke-width="2" transform="rotate(26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#e11d48" stroke-width="1.8" transform="rotate(90 12 12)"/><circle cx="12" cy="12" r="4.2" fill="#f4f7fc"/></svg>',
   licence: pixelIcon('tv'),
   check: pixelIcon('check'),
   shades: pixelIcon('shades'),
@@ -369,7 +371,7 @@ let lastInterstitial = pickInterstitialCard(Math.random);
 const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 function renderCardHtml(card) {
   const attr = [card.speaker, card.source].filter(Boolean).join(' · ');
-  return `<small class="card-tag">${esc(card.tag)}</small><br>“${esc(card.text)}”${attr ? `<small class="quote-attr">— ${esc(attr)}</small>` : ''}`;
+  return `<small class="card-tag">${esc(card.tag)}</small><br>“${esc(card.text)}”${attr ? `<small class="quote-attr">&middot; ${esc(attr)}</small>` : ''}`;
 }
 let charterReviewBanner = '';
 let prevActSeen = 1;
@@ -751,7 +753,7 @@ function beginCurrentMatch() {
     announcer:
       runState.currentOpponentId === 'lou_reed' && runState.borrowedPickupId
         ? `Lou Reed borrows ${PICKUPS[runState.borrowedPickupId].name}. Serve when ready.`
-        : `${oppDef.name} — ${oppDef.vibe}`,
+        : `${oppDef.name} · ${oppDef.vibe}`,
   };
 
   screen = 'playing';
@@ -876,7 +878,7 @@ function syncAudioTrack() {
   });
 }
 
-function spawnParticles(x, y, z, color = '#2ea8ff', count = 10) {
+function spawnParticles(x, y, z, color = '#1c95da', count = 10) {
   if (!matchState) return;
   for (let i = 0; i < count; i++) {
     matchState.particles.push({
@@ -967,7 +969,7 @@ function updateHud() {
     setHudVar(appEl, '--act-accent', actDef.accent);
     setHudText(catBadge, `${actDef.prefix}0${runState.matchIndex + 1}`);
     setHudStyle(catBadge, 'backgroundColor', actDef.accent);
-    setHudStyle(catBadge, 'color', actIdx === 2 ? '#ffffff' : '#061024');
+    setHudStyle(catBadge, 'color', '#ffffff');
     setHudStyle(catBadge, 'borderColor', actDef.accent);
     setHudText(topTitle, `${actDef.title} // MATCH ${Math.min(9, runState.matchIndex + 1)} OF 9`);
     setHudText(seedHud, `SEED: ${runState.seed}`);
@@ -1037,17 +1039,17 @@ function updateHud() {
       setHudHtml(hudLadder, ladderHtml);
     }
   } else {
-    setHudVar(appEl, '--act-accent', '#2ea8ff');
+    setHudVar(appEl, '--act-accent', '#1c95da');
     setHudText(catBadge, 'PDP 001');
     setHudStyle(catBadge, 'backgroundColor', '');
     setHudStyle(catBadge, 'color', '');
     setHudStyle(catBadge, 'borderColor', '');
-    setHudText(topTitle, 'BBC / ROOM TEN — GRANDSTAND 97');
+    setHudText(topTitle, 'BBC / ROOM TEN');
     setHudAttr(livesHud, 'aria-label', `Fee points: ${computeUnspentPoints(saveDoc)}`);
     setHudHtml(livesHud, `FEE PTS: ${computeUnspentPoints(saveDoc)}`);
     setHudText(hudRigCount, isCompactRail ? 'STD' : 'STANDARD');
     setHudHtml(pickupsHud, '');
-    setHudText(seedHud, 'SEED: —');
+    setHudText(seedHud, 'SEED: -');
   }
 
   if (matchState) {
@@ -1179,14 +1181,15 @@ function finishMatch(won) {
 
   if (won && (prevMatchIdx === 2 || prevMatchIdx === 5)) {
     charterReviewBanner = prevMatchIdx === 2
-      ? 'CHARTER REVIEW IN PROGRESS — ENTERING ACT II: THE RUNNING ORDER'
-      : 'CHARTER REVIEW IN PROGRESS — ENTERING ACT III: THE FINALE';
+      ? 'CHARTER REVIEW IN PROGRESS: ENTERING ACT II: THE RUNNING ORDER'
+      : 'CHARTER REVIEW IN PROGRESS: ENTERING ACT III: THE FINALE';
   } else {
     charterReviewBanner = '';
   }
 
   if (runState.status === 'won' || runState.status === 'lost') {
     const beforeUnlocked = new Set(getUnlockedBallPatternIds(saveDoc));
+    const hadRebrand = isRebrandUnlocked(saveDoc);
     const earned = computeRunFeePoints(runState);
     saveDoc.totalEarned += earned;
     saveDoc.revision += 1;
@@ -1212,6 +1215,7 @@ function finishMatch(won) {
       borrowedTimeBonus: runState.borrowedTimeBonus,
       seed: runState.seed,
       unlockedPatterns: [...newlyUnlockedPatterns],
+      unlockedSkin: !hadRebrand && isRebrandUnlocked(saveDoc),
     };
     diagLog('run', 'end', {
       won: lastRunSummary.won,
@@ -1462,7 +1466,55 @@ function startTitleClock() {
   titleClockTimer = setInterval(() => { if (!document.hidden) tick(); }, 1000);
 }
 
+// ---- Skins -----------------------------------------------------------------------------------
+// The default look is the 1988 to 1997 slanted blocks. Beating Lou Reed completes the rebrand and
+// unlocks the upright 1997 look; once unlocked it can be chosen from the title card or Settings.
+function applySkin() {
+  const skin = resolveSkin(saveDoc);
+  document.body.dataset.skin = skin;
+  setRenderSkin(skin);
+  setRouteSkin(skin);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', skin === 'bbc97' ? '#111111' : '#232a31');
+  return skin;
+}
+
+function skinPickerHtml(idPrefix) {
+  const unlocked = isRebrandUnlocked(saveDoc);
+  const active = resolveSkin(saveDoc);
+  const cards = Object.values(SKINS).map((sk) => {
+    const locked = sk.id === 'bbc97' && !unlocked;
+    const sub = locked
+      ? 'Locked. Beat Lou Reed, the final boss, to complete the rebrand.'
+      : (sk.id === active ? 'In use' : sk.blurb);
+    return `<button type="button" class="skin-card ${sk.id === active ? 'sel' : ''} ${locked ? 'locked' : ''}" data-skin="${sk.id}" id="${idPrefix}-${sk.id}" ${locked ? 'disabled' : ''} aria-pressed="${sk.id === active}"><strong>${esc(sk.short)} look</strong><span>${esc(sub)}</span></button>`;
+  }).join('');
+  return `<div class="skin-row" role="group" aria-label="BBC look">${cards}</div>`;
+}
+
+function bindSkinPicker() {
+  overlay.querySelectorAll('.skin-card').forEach((btn) => {
+    btn.onclick = () => {
+      if (btn.disabled) return;
+      saveDoc.settings.skin = btn.dataset.skin;
+      persistSettingsChange();
+      applySkin();
+      diagLog('pick', 'skin', { skin: btn.dataset.skin });
+      renderOverlay();
+    };
+  });
+}
+
+const SPELLED = ['NIL', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN'];
+// A Saturday-afternoon results line in the manner of the vidiprinter, built from the player's own record.
+function vidiprinterText() {
+  const st = saveDoc.stats;
+  const spell = (n) => (n >= 7 && n <= 10 ? ` (${SPELLED[n]})` : '');
+  return `FULL TIME: BIRT ${st.runsWon}${spell(st.runsWon)} LICENCE REVOKED ${Math.max(0, st.runsPlayed - st.runsWon)}${spell(Math.max(0, st.runsPlayed - st.runsWon))}   LOU REED BEATEN ${st.louReedWins}`;
+}
+
 function renderOverlay() {
+  applySkin();
   stopTitleClock();
   const resetOverlayScroll = overlay.classList.contains('hidden') || lastOverlayScreen !== screen;
   if (lastOverlayScreen !== screen) overlayNavActive = false;
@@ -1489,16 +1541,15 @@ function renderOverlay() {
               <span class="fac-cat">PDP 001</span>
               <span class="sleeve-meta bbc-kicker-mark">
                 <span class="bbc-blocks" aria-hidden="true"><b>B</b><b>B</b><b>C</b></span>
-                <span class="bbc-sport-word">SPORT</span>
-                ${SVG_ICONS.orbit}
-                <span>ROOM TEN</span>
+                <span class="room-ten-word">ROOM TEN</span>
               </span>
             </div>
-            <h1>Perfect Day Pong</h1>
+            <h1><span>Perfect</span> <span>Day</span> <span>Pong</span></h1>
             <p class="title-persona-lead">
               <span class="lead-you">You are John Birt</span>
+              <span class="lead-quest">Your quest: rebrand the BBC</span>
             </p>
-            <p class="title-standfirst">Defeat the performing artists from the 1997 BBC <em>Perfect Day</em> broadcast across nine 3D, tennis-scored Pong matches — from Sheona White and Tom Jones to Bono, Elton John, David Bowie, and Lou Reed.</p>
+            <p class="title-standfirst">Beat nine performers from the 1997 BBC <em>Perfect Day</em> video at tennis-scored 3D Pong, from Sheona White to Elton John. Beat Lou Reed last and the new look goes on air.</p>
           </div>
           <div class="sleeve-side">
             <div class="ident-frame">
@@ -1548,9 +1599,11 @@ function renderOverlay() {
           <button id="btn-upgrades" type="button">Licence Fee Review (${unspent} pts)</button>
           <button id="btn-open-settings" type="button">Settings &amp; Save</button>
         </div>
+        <div class="vidiprinter" aria-hidden="true"><span class="vp-tag">VIDIPRINTER</span><span class="vp-line">${esc(vidiprinterText())}</span></div>
+        <div class="skin-title-wrap"><span class="skin-label">THE BBC LOOK FOR THE NEXT RUN</span>${skinPickerHtml('title-skin')}</div>
         <div class="interstitial-box">${renderCardHtml(lastInterstitial)}</div>
         ${renderCloudBlockHtml()}
-        <p class="note-line">Pair Bluetooth controllers in Windows first, then press any button so the browser detects it.</p>
+        <p class="note-line">Pair a Bluetooth controller with your device first, then press any button so the browser sees it.</p>
         <p class="note-line">Headphones recommended for true 3D HRTF spatial ball &amp; impact cues.</p>
         ${renderMechanicsHtml()}${renderGlossaryHtml()}
       </div>
@@ -1581,6 +1634,7 @@ function renderOverlay() {
       screen = 'upgrades';
       renderOverlay();
     };
+    bindSkinPicker();
     document.getElementById('btn-open-settings').onclick = () => {
       prevScreenBeforeSettings = 'title';
       resetConfirmPending = false;
@@ -1636,7 +1690,7 @@ function renderOverlay() {
           shopNotice = '';
           renderOverlay();
         } else {
-          shopNotice = `${res.reason || 'Cannot purchase that upgrade'} — you have ${computeUnspentPoints(saveDoc)} unspent pts.`;
+          shopNotice = `${res.reason || 'Cannot purchase that upgrade'}. You have ${computeUnspentPoints(saveDoc)} unspent pts.`;
           audio.playUiBeep(220, 0.09);
           renderOverlay();
         }
@@ -1714,7 +1768,7 @@ function renderOverlay() {
         <div class="card-header">
           <div>
             <span class="fac-cat">PICKUP</span>
-            <h2>Charter Review — Commission</h2>
+            <h2>Charter Review: Commission</h2>
           </div>
           <span class="card-meta">MATCH ${runState.matchIndex + 1} WON</span>
         </div>
@@ -1761,22 +1815,25 @@ function renderOverlay() {
     document.getElementById('btn-retry-opp').onclick = () => beginCurrentMatch();
   } else if (screen === 'run_end' && lastRunSummary) {
     const s = lastRunSummary;
-    const unlockBanner = s.unlockedPatterns && s.unlockedPatterns.length > 0
-      ? `<div class="charter-bar">NEW BALL PATTERN UNLOCKED: ${esc(s.unlockedPatterns.join(', '))} — select in Settings</div>`
+    const skinBanner = s.unlockedSkin
+      ? `<div class="charter-bar rebrand-bar"><strong>REBRAND COMPLETE: THE 1997 LOOK IS UNLOCKED</strong><span>Lou Reed is beaten and the new identity goes on air. Choose it on the title card or in Settings for your next run.</span><button type="button" id="btn-wear-97">Wear the 1997 look now</button></div>`
       : '';
+    const unlockBanner = skinBanner + (s.unlockedPatterns && s.unlockedPatterns.length > 0
+      ? `<div class="charter-bar">NEW BALL PATTERN UNLOCKED: ${esc(s.unlockedPatterns.join(', '))} - select in Settings</div>`
+      : '');
     overlay.innerHTML = `
       <div class="card">
         ${unlockBanner}
         <div class="card-header">
           <div>
             <span class="fac-cat ${s.won ? '' : 'alert'}">${s.won ? 'TRANSMISSION COMPLETE' : 'OFF AIR'}</span>
-            <h1>${s.won ? 'You Make It What It Is, Mr Birt' : 'Licence Revoked'}</h1>
+            <h1>${s.won ? 'The BBC Has a New Look, Mr Birt' : 'Licence Revoked'}</h1>
           </div>
           <span class="card-meta gold">+${s.earned} FEE PTS</span>
         </div>
         <p>${s.won
-          ? 'Every musical taste was catered for — only possible thanks to the unique way the BBC is paid for by you.'
-          : 'No TV Licences remaining. Return to the Licence Fee Review board to strengthen future broadcasts.'}</p>
+          ? 'Lou Reed is beaten and the rebrand is done. Every musical taste was catered for, thanks to the unique way the BBC is funded by you.'
+          : 'No licence fees left, so the rebrand is on hold. Visit the Licence Fee Review, then try again.'}</p>
         <div class="stat-strip">
           <span>SEED: ${s.seed}</span>
           <span>MATCHES WON: ${s.matchesWon}/9</span>
@@ -1791,6 +1848,8 @@ function renderOverlay() {
         </div>
       </div>
     `;
+    const wear97 = document.getElementById('btn-wear-97');
+    if (wear97) wear97.onclick = () => { saveDoc.settings.skin = 'bbc97'; persistSettingsChange(); applySkin(); renderOverlay(); };
     document.getElementById('btn-run-again').onclick = () => startNewRun();
     document.getElementById('btn-run-upgrades').onclick = () => {
       runState = null;
@@ -1973,11 +2032,16 @@ function renderOverlay() {
           <div class="pattern-head">
             <canvas id="ball-pattern-preview" width="64" height="64" aria-hidden="true"></canvas>
             <div>
-              <div class="pattern-title">Ball Pattern — <span id="pattern-active-name">${esc(activePatternDef.name)}</span></div>
+              <div class="pattern-title">Ball Pattern: <span id="pattern-active-name">${esc(activePatternDef.name)}</span></div>
               <div class="choice-sub" id="pattern-active-blurb">${esc(activePatternDef.blurb)}</div>
             </div>
           </div>
           <div class="pattern-grid" role="group" aria-label="Ball Pattern">${patternButtonsHtml}</div>
+        </div>
+        <div class="pattern-section skin-section">
+          <div class="pattern-title">BBC Look</div>
+          <div class="choice-sub">The 1988 slanted look is the default. Beating Lou Reed completes the rebrand and unlocks the 1997 look for future runs.</div>
+          ${skinPickerHtml('set-skin')}
         </div>
         ${renderCloudBlockHtml()}
         <p class="note-line">On-device telemetry ready to export: ${dc.matches} match${dc.matches === 1 ? '' : 'es'}, ${dc.recent} recent event${dc.recent === 1 ? '' : 's'}, ${dc.errors} error${dc.errors === 1 ? '' : 's'} (nothing uploaded).</p>
@@ -2017,6 +2081,7 @@ function renderOverlay() {
         }
       };
     }
+    bindSkinPicker();
     document.getElementById('set-sens').oninput = (e) => {
       st.mouseSensitivity = parseFloat(e.target.value);
       document.getElementById('val-sens').textContent = st.mouseSensitivity.toFixed(2);
@@ -2416,7 +2481,7 @@ function stepFixed(dt, inp) {
       m.ai.maxSpeed = 7.3;
       m.ai.predictionError = 0.43;
       if (Math.random() < dt * 4) {
-        spawnParticles((Math.random() - 0.5) * 7, 2.3, 2 + Math.random() * 12, '#f7d038', 1);
+        spawnParticles((Math.random() - 0.5) * 7, 2.3, 2 + Math.random() * 12, '#ffffff', 1);
       }
     }
     syncAudioTrack();
@@ -2522,8 +2587,8 @@ function stepFixed(dt, inp) {
             }
             // Clear impact feedback: a hot yellow flash and extra sparks mark
             // a timed strike; ignition adds a bigger burst and a heavier shake.
-            m.flashes.push({ x: ev.x, y: ev.y, z: ev.z, radius: (res.firedUp ? 1.6 : 1.2) * (REDUCED_MOTION ? 0.7 : 1), alpha: REDUCED_MOTION ? 0.55 : 1.0, color: '#f7d038' });
-            spawnParticles(ev.x, ev.y, ev.z, '#f7d038', REDUCED_MOTION ? 6 : (res.firedUp ? 26 : 16));
+            m.flashes.push({ x: ev.x, y: ev.y, z: ev.z, radius: (res.firedUp ? 1.6 : 1.2) * (REDUCED_MOTION ? 0.7 : 1), alpha: REDUCED_MOTION ? 0.55 : 1.0, color: '#ffffff' });
+            spawnParticles(ev.x, ev.y, ev.z, '#ffffff', REDUCED_MOTION ? 6 : (res.firedUp ? 26 : 16));
             if (!REDUCED_MOTION) {
               m.shake.mag = Math.min(0.12, m.shake.mag + (res.firedUp ? 0.08 : 0.03));
             }
@@ -2549,9 +2614,9 @@ function stepFixed(dt, inp) {
           x: ev.x, y: ev.y, z: ev.z,
           radius: 0.9,
           alpha: REDUCED_MOTION ? 0.6 : 0.95,
-          color: ev.side === 'player' ? '#f4f7fc' : m.actDef.accent,
+          color: ev.side === 'player' ? '#f7f7f7' : m.actDef.accent,
         });
-        spawnParticles(ev.x, ev.y, ev.z, ev.side === 'player' ? '#f4f7fc' : m.actDef.accent, REDUCED_MOTION ? 4 : 10);
+        spawnParticles(ev.x, ev.y, ev.z, ev.side === 'player' ? '#f7f7f7' : m.actDef.accent, REDUCED_MOTION ? 4 : 10);
 
         if (m.rallyHits % m.mode.rampEveryHits === 0 && m.tempoIndex < m.mode.maxTempoIndex) {
           m.tempoIndex += 1;
@@ -2559,7 +2624,7 @@ function stepFixed(dt, inp) {
           syncAudioTrack();
         }
       } else if (ev.type === 'wall') {
-        if (!REDUCED_MOTION) spawnParticles(ev.x, ev.y, ev.z, '#2ea8ff', 4);
+        if (!REDUCED_MOTION) spawnParticles(ev.x, ev.y, ev.z, '#1c95da', 4);
       } else if (ev.type === 'miss') {
         if (tel) {
           tel.lastMissShot = {
@@ -2572,7 +2637,7 @@ function stepFixed(dt, inp) {
           };
         }
         if (!REDUCED_MOTION) m.shake.mag = 0.08;
-        spawnParticles(ev.x, ev.y, ev.z, '#e11d48', REDUCED_MOTION ? 6 : 16);
+        spawnParticles(ev.x, ev.y, ev.z, '#e22319', REDUCED_MOTION ? 6 : 16);
       }
     }
 
@@ -2675,7 +2740,7 @@ function stepFixed(dt, inp) {
     if (m.ballTrail.length > 10) m.ballTrail.shift();
     // ON FIRE: golden-white sparks and signal crimson embers; life decay keeps the count bounded.
     if (m.onFire && m.particles.length < 220) {
-      spawnParticles(m.ball.x, m.ball.y, m.ball.z, m.rng() < 0.5 ? '#e11d48' : '#f7d038', 2);
+      spawnParticles(m.ball.x, m.ball.y, m.ball.z, m.rng() < 0.5 ? '#e22319' : '#ffffff', 2);
     }
   }
   if (m.shake.mag > 0.001) {
@@ -2698,7 +2763,7 @@ function renderSettingsBallPreview(dt) {
   stepBallOrientation(settingsPreviewQuat, PREVIEW_SPIN_BALL, dt, { reducedMotion: REDUCED_MOTION });
   quatToMat3(settingsPreviewQuat, settingsPreviewMat3);
   pctx.clearRect(0, 0, pv.width, pv.height);
-  const accent = (runState ? ACTS[Math.min(2, Math.floor(runState.matchIndex / 3))]?.accent : null) || '#2ea8ff';
+  const accent = (runState ? ACTS[Math.min(2, Math.floor(runState.matchIndex / 3))]?.accent : null) || '#1c95da';
   drawPatternedBall(pctx, pv.width * 0.5, pv.height * 0.5, pv.width * 0.4, settingsPreviewMat3, resolveActiveBallPattern(saveDoc), {
     accent,
     onFire: false,

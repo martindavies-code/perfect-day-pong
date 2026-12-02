@@ -11,10 +11,10 @@ import { DEFAULT_BALL_PATTERN, drawPatternedBall, quatToMat3 } from './ball-patt
 // dark skirting band. Act I cobalt rings, Act II gold sunburst, Act III red chevrons, Lou Reed a
 // stylised original black-and-white city skyline under a big moon. No photos or third-party artwork.
 const WALL_THEMES = {
-  act1: { top: '#16336f', bottom: '#091a3e', glow: '#2ea8ff', ink: '#9fd4ff', motif: 'rings' },
-  act2: { top: '#3a2f0f', bottom: '#150f05', glow: '#f7d038', ink: '#ffe58a', motif: 'sunburst' },
-  act3: { top: '#4a0f26', bottom: '#14040c', glow: '#e11d48', ink: '#ff8ea4', motif: 'chevrons' },
-  lou: { top: '#1b1b1f', bottom: '#050506', glow: '#f4f7fc', ink: '#f4f7fc', motif: 'skyline' },
+  act1: { top: '#0b5a8c', bottom: '#0b2433', glow: '#1c95da', ink: '#bfe0f5', motif: 'rings' },
+  act2: { top: '#0a6a38', bottom: '#0a2616', glow: '#01ae42', ink: '#c4f0d4', motif: 'sunburst' },
+  act3: { top: '#7a1a14', bottom: '#260e0c', glow: '#e22319', ink: '#ffd0cb', motif: 'chevrons' },
+  lou: { top: '#2a323a', bottom: '#0e1114', glow: '#f7f7f7', ink: '#f7f7f7', motif: 'skyline' },
 };
 function wallThemeFor(id) { return WALL_THEMES[id] || WALL_THEMES.act1; }
 
@@ -44,7 +44,7 @@ function paintWallTheme(c, t, w, h) {
       c.beginPath(); c.moveTo(cx - half, y); c.lineTo(cx, y + d); c.lineTo(cx + half, y); c.stroke();
     }
   } else if (t.motif === 'skyline') {
-    c.fillStyle = hexAlpha('#f4f7fc', 0.55);
+    c.fillStyle = hexAlpha('#f7f7f7', 0.55);
     c.beginPath(); c.arc(cx, h * 0.4, R * 0.85, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#050506';
     let x = 0, seed = 11;
@@ -54,7 +54,7 @@ function paintWallTheme(c, t, w, h) {
       const bw = w * (0.04 + rnd() * 0.05), bh = h * (0.18 + rnd() * 0.3);
       c.fillRect(x, base - bh, bw + 1, bh + 2);
       if (rnd() > 0.7) c.fillRect(x + bw * 0.45, base - bh - h * 0.08, Math.max(2, bw * 0.08), h * 0.08);
-      c.fillStyle = hexAlpha('#f4f7fc', 0.35);
+      c.fillStyle = hexAlpha('#f7f7f7', 0.35);
       for (let wy = base - bh + h * 0.03; wy < base - h * 0.03; wy += h * 0.045) {
         if (rnd() > 0.55) c.fillRect(x + bw * 0.25, wy, bw * 0.18, h * 0.014);
       }
@@ -71,6 +71,9 @@ function hexAlpha(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
+
+let skinUpright = false;
+export function setRenderSkin(skin) { skinUpright = skin === 'bbc97'; }
 
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
@@ -122,25 +125,24 @@ export function createRenderer(canvas) {
       const bctx = bc.getContext('2d');
       const g = bctx.createLinearGradient(0, 0, 0, height);
       if (isWarmPhase) {
-        g.addColorStop(0, '#071124');
-        g.addColorStop(0.38, '#10274a');
-        g.addColorStop(0.57, '#1d446e');
-        g.addColorStop(0.76, '#0d1e3b');
-        g.addColorStop(1, '#040a17');
+        g.addColorStop(0, '#1b2127');
+        g.addColorStop(0.45, '#2f3943');
+        g.addColorStop(0.6, '#3a4550');
+        g.addColorStop(0.8, '#252d34');
+        g.addColorStop(1, '#14181c');
       } else {
-        g.addColorStop(0, '#030917');
-        g.addColorStop(0.36, '#081838');
-        g.addColorStop(0.56, '#12316b');
-        g.addColorStop(0.64, '#153878');
-        g.addColorStop(0.80, '#091734');
-        g.addColorStop(1, '#030814');
+        g.addColorStop(0, '#171c21');
+        g.addColorStop(0.4, '#2a323a');
+        g.addColorStop(0.58, '#343e48');
+        g.addColorStop(0.8, '#232a31');
+        g.addColorStop(1, '#12161a');
       }
       bctx.fillStyle = g;
       bctx.fillRect(0, 0, width, height);
       // Faint broadcast TV raster scanlines.
       bctx.save();
       bctx.globalAlpha = 0.045;
-      bctx.fillStyle = accent || '#2ea8ff';
+      bctx.fillStyle = accent || '#1c95da';
       const gap = Math.max(26, Math.floor(height / 18));
       for (let y = gap; y < height; y += gap) {
         bctx.fillRect(0, y, width, 1.5);
@@ -151,7 +153,7 @@ export function createRenderer(canvas) {
         width * 0.5, height * 0.56, 0,
         width * 0.5, height * 0.56, Math.max(width, height) * 0.55
       );
-      const glowCol = isWarmPhase ? '#f7d038' : (accent || '#2ea8ff');
+      const glowCol = isWarmPhase ? '#f7f7f7' : (accent || '#1c95da');
       glow.addColorStop(0, hexA(glowCol, isWarmPhase ? 0.16 : 0.17));
       glow.addColorStop(0.5, hexA(glowCol, 0.055));
       glow.addColorStop(1, 'rgba(0,0,0,0)');
@@ -165,7 +167,7 @@ export function createRenderer(canvas) {
 
   function hexA(hex, alpha) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-    if (!m) return `rgba(46,168,255,${alpha})`;
+    if (!m) return `rgba(28,149,218,${alpha})`;
     const n = parseInt(m[1], 16);
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
   }
@@ -215,7 +217,7 @@ export function createRenderer(canvas) {
   function lerpP(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
   // Chunky bevelled slab used for both bats (light top-left, dark bottom-right, black outline).
   function bevelSlab(bx, by, bw, bh, base, light, dark, bevel) {
-    ctx.fillStyle = '#05060f';
+    ctx.fillStyle = '#12161a';
     ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
     ctx.fillStyle = base;
     ctx.fillRect(bx, by, bw, bh);
@@ -247,7 +249,7 @@ export function createRenderer(canvas) {
       particles = [],
       ballTrail = [],
       shake = { x: 0, y: 0 },
-      theme = { bg: '#061024', roomBg: '#0a1836', accent: '#2ea8ff', line: '#e8eef8' },
+      theme = { bg: '#232a31', roomBg: '#2a323a', accent: '#1c95da', line: '#f7f7f7' },
       isWarmPhase = false,
       shadowBoost = 1.0,
       bonoDecoy = null,
@@ -295,17 +297,17 @@ export function createRenderer(canvas) {
       const pc = project(hw, -hh, d * t1, sx, sy), pd = project(-hw, -hh, d * t1, sx, sy);
       void A; void B; void C; void D; void za; void zb;
       const even = i % 2 === 0;
-      quad(pa, pb, pc, pd, isWarmPhase ? (even ? '#1d4a6a' : '#173b58') : (even ? '#1a3f8c' : '#132f6e'), null);
+      quad(pa, pb, pc, pd, isWarmPhase ? (even ? '#39424b' : '#303941') : (even ? '#323c46' : '#2a333c'), null);
       // centre lane stripe
       const m0 = project(-hw * 0.06, -hh, d * t0, sx, sy), m1 = project(hw * 0.06, -hh, d * t0, sx, sy);
       const m2 = project(hw * 0.06, -hh, d * t1, sx, sy), m3 = project(-hw * 0.06, -hh, d * t1, sx, sy);
-      if (even) quad(m0, m1, m2, m3, 'rgba(247,208,56,0.55)', null);
+      if (even) quad(m0, m1, m2, m3, 'rgba(247,247,247,0.5)', null);
     }
     // Steel kerb strips along each floor edge (accent coloured)
     for (const sgn of [-1, 1]) {
       const e0 = project(sgn * hw, -hh, 0, sx, sy), e1 = project(sgn * hw, -hh, d, sx, sy);
       const i0 = project(sgn * hw * 0.9, -hh, 0, sx, sy), i1 = project(sgn * hw * 0.9, -hh, d, sx, sy);
-      quad(e0, e1, i1, i0, theme.accent || '#2ea8ff', '#05060f', 2);
+      quad(e0, e1, i1, i0, theme.accent || '#1c95da', '#12161a', 2);
     }
 
     // Back wall plane: cached 6x4 acoustic studio wall aligned with room ribs
@@ -328,22 +330,23 @@ export function createRenderer(canvas) {
       for (const sgn of [-1, 1]) {
         const w0b = project(sgn * hw, -hh, d * t0, sx, sy), w1b = project(sgn * hw, -hh, d * t1, sx, sy);
         const w1t = project(sgn * hw, hh, d * t1, sx, sy), w0t = project(sgn * hw, hh, d * t0, sx, sy);
-        quad(w0b, w1b, w1t, w0t, even ? '#2c4a86' : '#233b70', '#0a1228', 1);
+        quad(w0b, w1b, w1t, w0t, even ? '#3d4852' : '#353f49', '#161b20', 1);
         // hazard kick-rail (bottom 14%)
         const k0 = lerpP(w0b, w0t, 0.14), k1 = lerpP(w1b, w1t, 0.14);
-        quad(w0b, w1b, k1, k0, even ? '#f7d038' : '#10131f', null);
+        quad(w0b, w1b, k1, k0, even ? (theme.accent || '#1c95da') : '#1b2025', null);
         // accent light strip at 70% height
-        const l0 = lerpP(w0b, w0t, 0.66), l1 = lerpP(w1b, w1t, 0.66);
-        const l0b = lerpP(w0b, w0t, 0.72), l1b = lerpP(w1b, w1t, 0.72);
-        quad(l0, l1, l1b, l0b, even ? (theme.accent || '#2ea8ff') : '#e8eef8', null);
+        // the three bars of the slanted logo, running along the wall: blue, red, green
+        (skinUpright ? [[0.62, 0.68, '#f7f7f7']] : [[0.62, 0.66, '#0081cc'], [0.67, 0.71, '#e22319'], [0.72, 0.76, '#01ae42']]).forEach(([a0, a1, col]) => {
+          quad(lerpP(w0b, w0t, a0), lerpP(w1b, w1t, a0), lerpP(w1b, w1t, a1), lerpP(w0b, w0t, a1), col, null);
+        });
       }
       const c0a = project(-hw, hh, d * t0, sx, sy), c0b = project(hw, hh, d * t0, sx, sy);
       const c1b = project(hw, hh, d * t1, sx, sy), c1a = project(-hw, hh, d * t1, sx, sy);
-      quad(c0a, c0b, c1b, c1a, even ? '#14224a' : '#0d1836', null);
+      quad(c0a, c0b, c1b, c1a, even ? '#2b343d' : '#242c34', null);
       // floodlight bar down the ceiling centre
       const f0 = project(-hw * 0.18, hh, d * t0, sx, sy), f1 = project(hw * 0.18, hh, d * t0, sx, sy);
       const f2 = project(hw * 0.18, hh, d * t1, sx, sy), f3 = project(-hw * 0.18, hh, d * t1, sx, sy);
-      if (even) quad(f0, f1, f2, f3, '#e8eef8', null);
+      if (even) quad(f0, f1, f2, f3, '#f7f7f7', null);
     }
 
     // 1c. Broadcast court floor: subtle accent edge guide lines + soft specular sheen.
@@ -454,7 +457,7 @@ export function createRenderer(canvas) {
       const g = state.gravityY == null ? ROOM.defaultGravityY : state.gravityY;
       const up = g > 0;
       const flipped = up;
-      const col = flipped ? '#f7d038' : 'rgba(190,215,255,0.85)';
+      const col = flipped ? '#ffffff' : 'rgba(247,247,247,0.8)';
       const t = reducedMotion ? 0 : ((state.elapsed || 0) * 0.55) % 1;
       const span = 1.5;
       for (const sgn of [-1, 1]) {
@@ -473,7 +476,7 @@ export function createRenderer(canvas) {
             ctx.globalAlpha = 0.25 + 0.65 * fade;
             ctx.lineJoin = 'miter';
             ctx.lineWidth = Math.max(3, b.scale * 0.2);
-            ctx.strokeStyle = '#05060f';
+            ctx.strokeStyle = '#12161a';
             ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.stroke();
             ctx.lineWidth = Math.max(1.5, b.scale * 0.1);
             ctx.strokeStyle = col;
@@ -560,12 +563,12 @@ export function createRenderer(canvas) {
           const tp = project(pt.x, pt.y, pt.z, sx, sy);
           const tFrac = (i + 1) / (ballTrail.length + 1);
           const trailCol = onFire
-            ? (tFrac > 0.66 ? '#fff3a8' : tFrac > 0.33 ? '#f7d038' : '#e11d48')
+            ? (tFrac > 0.66 ? '#e9edf0' : tFrac > 0.33 ? '#ffffff' : '#e22319')
             : highSpin
-              ? (tFrac > 0.55 ? '#ffe373' : '#2ea8ff')
-              : (tFrac > 0.5 ? '#bfe6ff' : '#4aa8ff');
+              ? (tFrac > 0.55 ? '#e9edf0' : '#1c95da')
+              : (tFrac > 0.5 ? '#bfe0f5' : '#5db4e8');
           const sz = Math.max(3, Math.round(ball.radius * tp.scale * (0.3 + 0.5 * tFrac) * (onFire ? 1.4 : 1) / 2) * 2);
-          ctx.fillStyle = '#05060f';
+          ctx.fillStyle = '#12161a';
           ctx.fillRect(Math.round(tp.x - sz / 2) - 1, Math.round(tp.y - sz / 2) - 1, sz + 2, sz + 2);
           ctx.fillStyle = trailCol;
           ctx.fillRect(Math.round(tp.x - sz / 2), Math.round(tp.y - sz / 2), sz, sz);
@@ -586,11 +589,11 @@ export function createRenderer(canvas) {
       }
       ctx.save();
       // Hard outline ring (16-bit sprite edge) instead of a soft halo
-      ctx.fillStyle = '#05060f';
+      ctx.fillStyle = '#12161a';
       ctx.beginPath();
       ctx.arc(bp.x, bp.y, bRad + 3, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = onFire ? '#e11d48' : (highSpin ? '#f7d038' : '#e8eef8');
+      ctx.fillStyle = onFire ? '#e22319' : (highSpin ? '#ffffff' : '#f7f7f7');
       ctx.beginPath();
       ctx.arc(bp.x, bp.y, bRad + 1.5, 0, Math.PI * 2);
       ctx.fill();
@@ -604,7 +607,7 @@ export function createRenderer(canvas) {
       if (phase === 'awaiting_serve') {
         const pulse = reducedMotion ? 0 : Math.sin((state.elapsed || 0) * 4.5);
         const rr = bRad * (1.58 + pulse * 0.1);
-        ctx.strokeStyle = state.score?.server === 'player' ? '#f7d038' : theme.accent;
+        ctx.strokeStyle = state.score?.server === 'player' ? '#ffffff' : theme.accent;
         ctx.globalAlpha = 0.72 + pulse * 0.14;
         ctx.lineWidth = 1.8;
         ctx.beginPath();
@@ -623,7 +626,7 @@ export function createRenderer(canvas) {
           const inWin = ttc <= TIMED_STRIKE_WINDOW;
           const k = Math.max(0, Math.min(1, (ttc - TIMED_STRIKE_WINDOW) / 0.3));
           const rr = bRad * (1.45 + k * 2.4);
-          ctx.strokeStyle = inWin ? '#f7d038' : '#ffffff';
+          ctx.strokeStyle = inWin ? '#ffffff' : '#ffffff';
           ctx.globalAlpha = inWin ? 0.95 : 0.35 + (1 - k) * 0.4;
           ctx.lineWidth = inWin ? 3.4 : 1.8;
           ctx.beginPath();
@@ -635,9 +638,9 @@ export function createRenderer(canvas) {
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
             ctx.lineWidth = 4;
-            ctx.strokeStyle = '#5c0f26';
+            ctx.strokeStyle = '#5a1410';
             ctx.strokeText('REAP!', bp.x, bp.y - rr - 3);
-            ctx.fillStyle = '#f7d038';
+            ctx.fillStyle = '#ffffff';
             ctx.fillText('REAP!', bp.x, bp.y - rr - 3);
           }
         }
@@ -667,13 +670,13 @@ export function createRenderer(canvas) {
       ctx.closePath();
       if (pointFlashTimer > 0) {
         const frac = Math.min(1, pointFlashTimer / 0.42);
-        ctx.strokeStyle = pointFlashKind === 'win' ? '#12a150' : '#e11d48';
+        ctx.strokeStyle = pointFlashKind === 'win' ? '#01ae42' : '#e22319';
         ctx.globalAlpha = frac * 0.85;
         ctx.lineWidth = 3.5 + frac * 2.5;
         ctx.stroke();
       } else if (onFire) {
         const flicker = reducedMotion ? 0.55 : 0.48 + Math.sin((state.elapsed || 0) * 10) * 0.12;
-        ctx.strokeStyle = '#f7d038';
+        ctx.strokeStyle = '#ffffff';
         ctx.globalAlpha = flicker;
         ctx.lineWidth = 3;
         ctx.stroke();
@@ -692,41 +695,41 @@ export function createRenderer(canvas) {
 
       ctx.save();
       // Glass bat with a solid chrome frame (see-through so the ball stays readable)
-      ctx.fillStyle = hexA(theme.accent || '#2ea8ff', 0.16);
+      ctx.fillStyle = hexA(theme.accent || '#1c95da', 0.16);
       ctx.fillRect(bx, by, bw, bh);
-      ctx.fillStyle = 'rgba(244,247,252,0.10)';
+      ctx.fillStyle = 'rgba(247,247,247,0.10)';
       for (let yy = by + 4; yy < by + bh - 2; yy += 6) ctx.fillRect(bx, yy, bw, 2);
       const fr = Math.max(5, Math.min(9, Math.min(bw, bh) * 0.12));
       // black outline, then four bevelled chrome rails
-      ctx.fillStyle = '#05060f';
+      ctx.fillStyle = '#12161a';
       ctx.fillRect(bx - 2, by - 2, bw + 4, fr + 4);
       ctx.fillRect(bx - 2, by + bh - fr - 2, bw + 4, fr + 4);
       ctx.fillRect(bx - 2, by - 2, fr + 4, bh + 4);
       ctx.fillRect(bx + bw - fr - 2, by - 2, fr + 4, bh + 4);
-      ctx.fillStyle = '#c9d4ea';
+      ctx.fillStyle = '#d3d9df';
       ctx.fillRect(bx, by, bw, fr);
       ctx.fillRect(bx, by, fr, bh);
-      ctx.fillStyle = '#6f82aa';
+      ctx.fillStyle = '#8b96a1';
       ctx.fillRect(bx, by + bh - fr, bw, fr);
       ctx.fillRect(bx + bw - fr, by, fr, bh);
       // bright top highlight + accent inlay
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(bx, by, bw, 2);
       ctx.fillRect(bx, by, 2, bh);
-      ctx.fillStyle = theme.accent || '#2ea8ff';
+      ctx.fillStyle = theme.accent || '#1c95da';
       ctx.fillRect(bx + fr + 2, by + fr + 2, bw - fr * 2 - 4, 2);
       ctx.fillRect(bx + fr + 2, by + bh - fr - 4, bw - fr * 2 - 4, 2);
       // solid corner rivet blocks in gold
-      ctx.fillStyle = '#f7d038';
+      ctx.fillStyle = '#ffffff';
       const rv = fr + 2;
       for (const [rx, ry] of [[bx - 1, by - 1], [bx + bw - rv + 1, by - 1], [bx - 1, by + bh - rv + 1], [bx + bw - rv + 1, by + bh - rv + 1]]) {
         ctx.fillRect(rx, ry, rv, rv);
-        ctx.strokeStyle = '#05060f';
+        ctx.strokeStyle = '#12161a';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(rx, ry, rv, rv);
       }
       // pixel centre sight
-      ctx.fillStyle = theme.accent || '#2ea8ff';
+      ctx.fillStyle = theme.accent || '#1c95da';
       const cx = bx + bw * 0.5;
       const cy = by + bh * 0.5;
       ctx.fillRect(cx - 9, cy - 1, 6, 3);
@@ -739,8 +742,8 @@ export function createRenderer(canvas) {
     // 10. Optional Bono corner sunglasses overlay (strictly in corners, never obscures playfield)
     if (bonoShades) {
       ctx.save();
-      ctx.fillStyle = 'rgba(6, 14, 32, 0.78)';
-      ctx.strokeStyle = '#f7d038';
+      ctx.fillStyle = 'rgba(35, 42, 49, 0.82)';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
       const wCorner = width * 0.14;
       const hCorner = height * 0.11;
@@ -804,9 +807,9 @@ export function createRenderer(canvas) {
       const bw = Math.max(6, p2.x - p1.x);
       const bh = Math.max(6, p1.y - p2.y);
 
-      const bowieColors = ['#2ea8ff', '#f7d038', '#e11d48', '#f4f7fc'];
+      const bowieColors = ['#1c95da', '#ffffff', '#e22319', '#f7f7f7'];
       const strokeCol = style === 'lou'
-        ? '#f4f7fc'
+        ? '#f7f7f7'
         : style === 'bowie'
           ? bowieColors[Math.floor(scorePoints / 2) % bowieColors.length]
           : (theme.opponentColor || theme.accent);
@@ -818,9 +821,9 @@ export function createRenderer(canvas) {
       } else if (style === 'piano') {
         [fillTop, fillBottom] = i % 2 === 0 ? ['rgba(255,255,255,0.95)', 'rgba(214,220,232,0.92)'] : ['rgba(18,24,38,0.96)', 'rgba(8,12,22,0.95)'];
       } else if (style === 'horn') {
-        [fillTop, fillBottom] = ['rgba(247, 208, 56, 0.34)', 'rgba(202, 162, 34, 0.20)'];
+        [fillTop, fillBottom] = ['rgba(255,255,255, 0.34)', 'rgba(202, 162, 34, 0.20)'];
       } else {
-        const oppFillCol = strokeCol || '#2ea8ff';
+        const oppFillCol = strokeCol || '#1c95da';
         [fillTop, fillBottom] = [hexA(oppFillCol, 0.30), hexA(oppFillCol, 0.16)];
       }
 
@@ -828,17 +831,17 @@ export function createRenderer(canvas) {
       const solidBase = style === 'lou' ? (i % 2 === 0 ? '#e8edf7' : '#171d2e')
         : style === 'piano' ? (i % 2 === 0 ? '#e8edf7' : '#171d2e')
         : style === 'horn' ? '#d9a521'
-        : (strokeCol || '#2ea8ff');
+        : (strokeCol || '#1c95da');
       bevelSlab(bx, by, bw, bh, solidBase, 'rgba(255,255,255,0.7)', 'rgba(0,0,0,0.5)', Math.max(3, Math.min(bw, bh) * 0.14));
       ctx.fillStyle = 'rgba(0,0,0,0.16)';
       for (let yy = by + 6; yy < by + bh - 4; yy += 8) ctx.fillRect(bx + 3, yy, bw - 6, 2);
       ctx.fillStyle = 'rgba(255,255,255,0.8)';
       ctx.fillRect(bx + 4, by + 4, Math.max(2, bw - 8), 2);
-      ctx.fillStyle = '#f7d038';
+      ctx.fillStyle = '#ffffff';
       if (bw > 26 && bh > 26) {
         for (const [rx, ry] of [[bx + 5, by + 5], [bx + bw - 9, by + 5], [bx + 5, by + bh - 9], [bx + bw - 9, by + bh - 9]]) ctx.fillRect(rx, ry, 4, 4);
       }
-      ctx.strokeStyle = '#05060f';
+      ctx.strokeStyle = '#12161a';
       ctx.lineWidth = 2.5;
 
       // Abstract opponent motifs (never likenesses)
