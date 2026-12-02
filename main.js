@@ -1519,7 +1519,8 @@ function renderOverlay() {
   const resetOverlayScroll = overlay.classList.contains('hidden') || lastOverlayScreen !== screen;
   if (lastOverlayScreen !== screen) overlayNavActive = false;
   lastOverlayScreen = screen;
-  if (screen !== 'playing') scoreAnnouncer.cancel();
+  // Do not cut off the end-of-match call and commentary when the next screen appears.
+  if (['paused', 'settings', 'conflict'].includes(screen)) scoreAnnouncer.cancel();
   updateHud();
   choiceLocked = false;
   document.body.classList.toggle('in-match', screen === 'playing');
@@ -2101,6 +2102,7 @@ function renderOverlay() {
       scoreAnnouncer.unlock();
       const said = scoreAnnouncer.say('Fifteen love. Birt to serve.');
       const info = scoreAnnouncer.voiceInfo();
+      setTimeout(() => { const v = document.getElementById('voice-status'); if (v && said) v.textContent += ' ' + scoreAnnouncer.status().replace(/^.*?Voice:/, 'Voice:'); }, 1200);
       diagLog('voice', said ? 'test-spoken' : 'test-silent', { voice: info ? `${info.name} ${info.lang} ${info.local ? 'local' : 'online'}` : 'none' });
       const el = document.getElementById('voice-status');
       if (el) {
@@ -2516,7 +2518,9 @@ function stepFixed(dt, inp) {
   } else if (m.phase === 'point_pause') {
     m.phaseTimer -= dt;
     if (m.phaseTimer <= 0) {
-      if (m.score.winner) {
+      if (m.score.winner && scoreAnnouncer.busy() && (m.speechWait = (m.speechWait || 0) + dt) < 5) {
+        m.phaseTimer = 0.05; // let the win call and commentary finish (capped at 5s)
+      } else if (m.score.winner) {
         m.phase = 'done';
         input.exitPointerLock();
         syncAudioTrack();
