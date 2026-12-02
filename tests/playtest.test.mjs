@@ -114,7 +114,10 @@ assert.equal(calls[0].voice, localVoice); assert.equal(calls[0].volume, .4); ass
 muted = true; assert.equal(voice.say('Muted'), false); muted = false;
 settings.announcerEnabled = false; assert.equal(voice.say('Off'), false); settings.announcerEnabled = true;
 env.speechSynthesis.getVoices = () => [remoteVoice];
-assert.equal(voice.say('Unavailable'), false, 'Never falls back to a network voice');
+assert.equal(voice.say('Online voice'), true, 'Falls back to the browser online English voice rather than staying silent');
+assert.match(voice.status(), /online English voice/);
+env.speechSynthesis.getVoices = () => [{ lang: 'fr-FR', localService: true }];
+assert.equal(voice.say('Unavailable'), false, 'No English voice at all stays silent');
 assert.match(voice.status(), /on screen/);
 assert.ok(canceled >= 5);
 env.speechSynthesis.getVoices = () => [localVoice];
