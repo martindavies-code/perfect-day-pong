@@ -1,4 +1,5 @@
-import { ROOM, viewScale } from './logic.js';
+import { ROOM } from './logic.js';
+import { courtFrame } from './playtest.js';
 import { DEFAULT_BALL_PATTERN, drawPatternedBall, quatToMat3 } from './ball-patterns.js';
 
 /**
@@ -128,10 +129,11 @@ export function createRenderer(canvas) {
     const dz = Math.max(0.45, z - ROOM.cameraZ);
     // Bounded fit: the near plane (z=0, largest projection) always fits the
     // viewport with an outer margin, so corner shots stay fully visible.
-    const focal = viewScale(width, height) * (0 - ROOM.cameraZ);
-    const scale = focal / dz;
-    const sx = width * 0.5 + (x - shakeX) * scale;
-    const sy = height * 0.5 - (y - shakeY) * scale;
+    const cf = courtFrame(width, height);
+    const camDist = 0 - ROOM.cameraZ;
+    const sx = width * 0.5 + (x - shakeX) * ((cf.scaleX * camDist) / dz);
+    const sy = height * 0.5 - (y - shakeY) * ((cf.scaleY * camDist) / dz);
+    const scale = (cf.scaleBall * camDist) / dz;
     return { x: sx, y: sy, scale, dz };
   }
 

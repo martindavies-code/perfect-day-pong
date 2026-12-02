@@ -27,10 +27,23 @@
       <div class="topbar-right">
         <span id="lives-hud" class="pill-bar"></span>
         <span id="audio-status" class="pill-bar">Sound: Click / Press Key</span>
-        <button id="btn-mute" class="small" type="button">Mute (M)</button>
-        <button id="btn-fullscreen" class="small" type="button" hidden>Fullscreen</button>
-        <button id="btn-settings" class="small" type="button">Settings</button>
-        <button id="btn-pause" class="small" type="button">Pause (Esc)</button>
+        <button id="btn-mute" class="small topbar-btn" type="button" aria-label="Mute audio" data-muted="false">
+          <svg class="topbar-ico ico-vol-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="4,9 8,9 13,5 13,19 8,15 4,15"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/></svg>
+          <svg class="topbar-ico ico-vol-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="4,9 8,9 13,5 13,19 8,15 4,15"/><line x1="17" y1="9" x2="22" y2="14"/><line x1="22" y1="9" x2="17" y2="14"/></svg>
+          <span class="topbar-btn-lbl"><span id="lbl-mute">Mute</span> <span class="kbd-hint">(M)</span></span>
+        </button>
+        <button id="btn-fullscreen" class="small topbar-btn" type="button" aria-label="Toggle fullscreen" hidden>
+          <svg class="topbar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          <span class="topbar-btn-lbl" id="lbl-fullscreen">Fullscreen</span>
+        </button>
+        <button id="btn-settings" class="small topbar-btn" type="button" aria-label="Settings">
+          <svg class="topbar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><rect x="7" y="4" width="4" height="4" fill="currentColor" stroke="none"/><rect x="14" y="10" width="4" height="4" fill="currentColor" stroke="none"/><rect x="9" y="16" width="4" height="4" fill="currentColor" stroke="none"/></svg>
+          <span class="topbar-btn-lbl">Settings</span>
+        </button>
+        <button id="btn-pause" class="small topbar-btn" type="button" aria-label="Pause match">
+          <svg class="topbar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+          <span class="topbar-btn-lbl">Pause <span class="kbd-hint">(Esc)</span></span>
+        </button>
       </div>
     </header>
 
@@ -42,8 +55,8 @@
           <div class="score-block hud-rail hud-rail-left" id="hud-left">
             <section class="hud-module hud-scoreboard" aria-label="Match score">
               <div class="hud-module-head hud-rail-only">
-                <span>MATCH SCORE</span>
-                <span class="hud-tag" id="hud-rules-tag">WIN BY 2</span>
+                <span>SCORE</span>
+                <span class="hud-tag" id="hud-rules-tag">WIN +2</span>
               </div>
               <div class="score-row score-row-player" id="score-row-player" data-serving="true">
                 <span class="player-label">
@@ -63,7 +76,7 @@
 
             <section class="hud-module hud-dossier hud-rail-only" aria-label="Opponent dossier">
               <div class="hud-module-head">
-                <span>ON COURT</span>
+                <span>ARTIST</span>
                 <span class="hud-tag" id="hud-opp-role">ACT I</span>
               </div>
               <div class="dossier-body">
@@ -79,8 +92,8 @@
 
             <section class="hud-module hud-specs-mod hud-rail-only" aria-label="Bat specs">
               <div class="hud-module-head">
-                <span>BAT SPECS</span>
-                <span class="hud-tag" id="hud-ball-tag">TANGO 78</span>
+                <span>BAT</span>
+                <span class="hud-tag" id="hud-ball-tag">TANGO</span>
               </div>
               <div class="spec-bars">
                 <div class="spec-row">
@@ -142,7 +155,7 @@
           <div class="score-block hud-rail hud-rail-right" id="hud-right">
             <section class="hud-module hud-status-mod" id="hud-status-box" data-tone="normal">
               <div class="hud-module-head hud-rail-only">
-                <span>POINT STATE</span>
+                <span>POINTS</span>
                 <span class="hud-tag">TENNIS</span>
               </div>
               <div class="score-row status-row">
@@ -153,7 +166,7 @@
 
             <section class="hud-module hud-telemetry-mod">
               <div class="hud-module-head hud-rail-only">
-                <span>BALL PACE</span>
+                <span>PACE</span>
                 <span class="hud-tag">PPM</span>
               </div>
               <div class="score-row speed-row">
@@ -179,8 +192,8 @@
 
             <section class="hud-module hud-ignition-mod" id="hud-ignition-box" data-fire="false">
               <div class="hud-module-head hud-rail-only">
-                <span>TIMED STRIKE</span>
-                <span class="hud-tag">3× BLAZE</span>
+                <span>STRIKE</span>
+                <span class="hud-tag">3× FIRE</span>
               </div>
               <div class="score-row streak-row">
                 <span class="hud-kicker">STRIKE</span>
@@ -195,8 +208,8 @@
 
             <section class="hud-module hud-rig-mod">
               <div class="hud-module-head hud-rail-only">
-                <span>STUDIO RIG</span>
-                <span class="hud-tag" id="hud-rig-count">STANDARD</span>
+                <span>RIG</span>
+                <span class="hud-tag" id="hud-rig-count">STD</span>
               </div>
               <div id="pickups-hud" class="pickup-chips"></div>
             </section>
