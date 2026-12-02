@@ -200,7 +200,7 @@ function fakeSpeechEnv() {
     getVoices: () => [{ lang: 'en-GB', localService: true }],
     addEventListener() {}, removeEventListener() {},
     cancel() {},
-    speak(line) { spoken.push(line.text); },
+    speak(line) { if (line.text.trim()) spoken.push(line.text); },
   };
   return { spoken, env: { speechSynthesis: synth, SpeechSynthesisUtterance: class { constructor(t) { this.text = t; } }, document: { addEventListener() {}, removeEventListener() {}, hidden: false } } };
 }

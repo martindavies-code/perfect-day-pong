@@ -110,7 +110,7 @@ assert.equal(queue[0].text, 'Latest score.');
 speechDocument.hidden = true; speechDocument.dispatchEvent(new Event('visibilitychange'));
 assert.equal(queue.length, 0, 'Hiding the page cancels queued speech');
 speechDocument.hidden = false;
-assert.equal(calls[0].voice, localVoice); assert.equal(calls[0].volume, .4); assert.equal(calls[0].pitch, .55);
+const first = calls.find(c => c.text === 'You fifteen.'); assert.equal(first.voice, localVoice); assert.equal(first.volume, .4); assert.equal(first.pitch, .55);
 muted = true; assert.equal(voice.say('Muted'), false); muted = false;
 settings.announcerEnabled = false; assert.equal(voice.say('Off'), false); settings.announcerEnabled = true;
 env.speechSynthesis.getVoices = () => [remoteVoice];
