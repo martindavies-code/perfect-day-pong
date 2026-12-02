@@ -170,23 +170,31 @@ function laneCoordV(lane) {
   return 160;
 }
 
+function renderCheckGlyph(x, y, color = '#ffffff') {
+  return `<path d="M ${x - 4.5} ${y + 0.4} L ${x - 1.2} ${y + 3.8} L ${x + 4.8} ${y - 3.6}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" class="rm-glyph"/>`;
+}
+
+function renderMysteryGlyph(x, y) {
+  return `<g class="rm-glyph"><path d="M ${x - 2.6} ${y - 2.4} C ${x - 2.6} ${y - 5.2}, ${x + 2.8} ${y - 5.2}, ${x + 2.8} ${y - 2.1} C ${x + 2.8} ${y - 0.4}, ${x} ${y + 0.3}, ${x} ${y + 2}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/><rect x="${x - 1}" y="${y + 3.8}" width="2" height="2" fill="currentColor" stroke="none"/></g>`;
+}
+
 function renderNodeIconSvg(kind, oppId, x, y, r, color) {
   if (oppId === 'bono' || kind === 'miniboss') {
     const lr = r * 0.28;
     const dx = r * 0.34;
     return `
-      <circle cx="${x - dx}" cy="${y}" r="${lr}" fill="none" stroke="${color}" stroke-width="1.7"/>
-      <circle cx="${x + dx}" cy="${y}" r="${lr}" fill="none" stroke="${color}" stroke-width="1.7"/>
-      <line x1="${x - dx + lr}" y1="${y}" x2="${x + dx - lr}" y2="${y}" stroke="${color}" stroke-width="1.5"/>
+      <circle cx="${x - dx}" cy="${y}" r="${lr}" fill="none" stroke="${color}" stroke-width="2"/>
+      <circle cx="${x + dx}" cy="${y}" r="${lr}" fill="none" stroke="${color}" stroke-width="2"/>
+      <line x1="${x - dx + lr}" y1="${y}" x2="${x + dx - lr}" y2="${y}" stroke="${color}" stroke-width="2"/>
     `;
   }
   if (oppId === 'elton_john') {
     const w = r * 0.24;
     const h = r * 0.72;
     return `
-      <rect x="${x - w * 2.1}" y="${y - h * 0.5}" width="${w}" height="${h}" fill="${color}" opacity="0.88"/>
-      <rect x="${x - w * 0.5}" y="${y - h * 0.5}" width="${w}" height="${h}" fill="${color}" opacity="0.88"/>
-      <rect x="${x + w * 1.1}" y="${y - h * 0.5}" width="${w}" height="${h}" fill="${color}" opacity="0.88"/>
+      <rect x="${x - w * 2.1}" y="${y - h * 0.5}" width="${w}" height="${h}" fill="${color}"/>
+      <rect x="${x - w * 0.5}" y="${y - h * 0.5}" width="${w}" height="${h}" fill="${color}"/>
+      <rect x="${x + w * 1.1}" y="${y - h * 0.5}" width="${w}" height="${h}" fill="${color}"/>
     `;
   }
   if (oppId === 'david_bowie') {
@@ -196,7 +204,7 @@ function renderNodeIconSvg(kind, oppId, x, y, r, color) {
   if (oppId === 'lou_reed' || kind === 'boss') {
     const w = r * 0.52;
     const h = r * 0.44;
-    return `<path d="M ${x - w} ${y + h * 0.65} L ${x - w} ${y - h * 0.35} L ${x - w * 0.4} ${y + h * 0.1} L ${x} ${y - h * 0.75} L ${x + w * 0.4} ${y + h * 0.1} L ${x + w} ${y - h * 0.35} L ${x + w} ${y + h * 0.65} Z" fill="${color}" stroke="#061024" stroke-width="0.9"/>`;
+    return `<path d="M ${x - w} ${y + h * 0.65} L ${x - w} ${y - h * 0.35} L ${x - w * 0.4} ${y + h * 0.1} L ${x} ${y - h * 0.75} L ${x + w * 0.4} ${y + h * 0.1} L ${x + w} ${y - h * 0.35} L ${x + w} ${y + h * 0.65} Z" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>`;
   }
   return '';
 }
@@ -301,11 +309,11 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         }
 
         const innerTxt = br.past
-          ? `<text x="${x}" y="${y + 4}" text-anchor="middle" class="rm-glyph">✓</text>`
+          ? renderCheckGlyph(x, y, '#ffffff')
           : iconMarkup
             ? iconMarkup
             : br.mystery
-              ? `<text x="${x}" y="${y + 4}" text-anchor="middle" class="rm-glyph">?</text>`
+              ? renderMysteryGlyph(x, y)
               : `<text x="${x}" y="${y + 4}" text-anchor="middle" class="rm-num">${st.matchNum}</text>`;
 
         return `
@@ -428,11 +436,11 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
       }
 
       const innerTxt = br.past
-        ? `<text x="${x}" y="${y + 4}" text-anchor="middle" class="rm-glyph">✓</text>`
+        ? renderCheckGlyph(x, y, '#ffffff')
         : iconMarkup
           ? iconMarkup
           : br.mystery
-            ? `<text x="${x}" y="${y + 4}" text-anchor="middle" class="rm-glyph">?</text>`
+            ? renderMysteryGlyph(x, y)
             : `<text x="${x}" y="${y + 4}" text-anchor="middle" class="rm-num">${st.matchNum}</text>`;
 
       let lblX = x;

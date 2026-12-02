@@ -136,42 +136,52 @@ let tempoPipsShown = -1;
 let spinHudLastKey = '';
 let lastHudLayoutKey = '';
 
+const SVG_ICONS = {
+  orbit: '<svg class="bbc-orbit-mini" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#2ea8ff" stroke-width="2" transform="rotate(-26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#f7d038" stroke-width="2" transform="rotate(26 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#e11d48" stroke-width="1.8" transform="rotate(90 12 12)"/><circle cx="12" cy="12" r="4.2" fill="#f4f7fc"/></svg>',
+  licence: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="1"/><path d="M8 3l4 4 4-4"/><rect x="6.5" y="10.5" width="11" height="6" fill="currentColor" stroke="none" class="lic-screen"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  shades: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="7.5" cy="12" r="4"/><circle cx="16.5" cy="12" r="4"/><line x1="11.5" y1="12" x2="12.5" y2="12"/></svg>',
+  crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 18V8l4.5 4L12 6l3.5 6L20 8v10H4z"/></svg>',
+  gem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12,3 21,12 12,21 3,12"/></svg>',
+  split: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M9 9c0-2.2 1.5-3.5 3.2-3.5 1.8 0 3.3 1.2 3.3 3 0 1.8-3.5 2.4-3.5 4.8"/><rect x="11" y="16.5" width="2.2" height="2.2" fill="currentColor" stroke="none"/></svg>',
+};
+
 const PICKUP_UI = {
   bat_size: {
     stat: '+18% BAT SIZE',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 12h10M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="6" width="18" height="12"/><path d="M7 12h10M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>',
   },
   bat_speed: {
     stat: '+18% BAT SPEED',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M13 3L5 14h6l-1 7 9-11h-6V3z"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg>',
   },
   tempo_control: {
     stat: '+10% BAT SPEED',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><line x1="6" y1="4" x2="6" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/><rect x="4" y="8" width="4" height="3" fill="currentColor"/><rect x="10" y="13" width="4" height="3" fill="currentColor"/><rect x="16" y="6" width="4" height="3" fill="currentColor"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><line x1="6" y1="4" x2="6" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/><rect x="4" y="8" width="4" height="3" fill="currentColor" stroke="none"/><rect x="10" y="13" width="4" height="3" fill="currentColor" stroke="none"/><rect x="16" y="6" width="4" height="3" fill="currentColor" stroke="none"/></svg>',
   },
   extra_life: {
     stat: '+1 LICENCE FEE',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M8 3l4 3 4-3"/><line x1="12" y1="10" x2="12" y2="15"/><line x1="9.5" y1="12.5" x2="14.5" y2="12.5"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="7" width="18" height="13"/><path d="M8 3l4 4 4-4"/><line x1="12" y1="10.5" x2="12" y2="16.5"/><line x1="9" y1="13.5" x2="15" y2="13.5"/></svg>',
   },
   curve_master: {
     stat: '+35% BALL SPIN',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 18C6 9 12 6 19 6"/><path d="M15 3l4 3-4 3"/><circle cx="7" cy="17" r="2.2" fill="currentColor" stroke="none"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 18C6 9 12 6 19 6"/><path d="M15 3l4 3-4 3"/><circle cx="6.5" cy="17.5" r="2.2" fill="currentColor" stroke="none"/></svg>',
   },
   shadow_sight: {
     stat: 'DEPTH & FLOOR CUES',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
   },
   second_chance: {
     stat: 'REPLAY 1ST LOSS',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 10a7 7 0 1 1 1.5 7.5"/><path d="M6 5v5h5"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 10a7 7 0 1 1 1.5 7.5"/><path d="M6 5v5h5"/></svg>',
   },
   sticky_bat: {
     stat: '0.3s CATCH HOLD',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M6 5v8a6 6 0 0 0 12 0V5"/><line x1="6" y1="9" x2="9" y2="9"/><line x1="15" y1="9" x2="18" y2="9"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 5v8a6 6 0 0 0 12 0V5"/><line x1="6" y1="9" x2="9" y2="9"/><line x1="15" y1="9" x2="18" y2="9"/></svg>',
   },
   fee_grant: {
     stat: '+15 FEE POINTS',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 10h6M9 14h6"/></svg>',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 10h6M9 14h6"/></svg>',
   },
 };
 
@@ -687,6 +697,9 @@ function beginCurrentMatch() {
     particles: [],
     ballTrail: [],
     shake: { x: 0, y: 0, mag: 0 },
+    pointFlashTimer: 0,
+    pointFlashKind: 'none',
+    reducedMotion: REDUCED_MOTION,
     bonoDecoy: null,
     bonoShades: oppDef.style === 'bono',
     opponentStyle: oppDef.style,
@@ -698,7 +711,8 @@ function beginCurrentMatch() {
   };
 
   screen = 'playing';
-  matchState.announcer = `${getScoreCall(matchState.score, scoreCallNames(matchState))} Your serve.`;
+  document.body.classList.add('in-match');
+  matchState.announcer = `${getScoreCall(matchState.score, scoreCallNames(matchState))} Birt to serve.`;
   scoreAnnouncer.say(getSpokenScoreCall(matchState.score, scoreCallNames(matchState)));
   overlay.classList.add('hidden');
   audio.resetRally();
@@ -870,6 +884,8 @@ function getOpponentSpecialTag(m) {
 }
 
 function updateHud() {
+  const locked = !audio.isRunning() && !audio.isMuted();
+  setHudAttr(document.body, 'data-audio-locked', locked ? 'true' : 'false');
   setHudText(audioStatusEl, audio.isMuted()
     ? 'Sound: MUTED'
     : audio.isRunning()
@@ -889,7 +905,7 @@ function updateHud() {
 
     let icons = '';
     for (let i = 0; i < runState.maxLives; i++) {
-      icons += `<span class="licence-icon ${i < runState.lives ? '' : 'lost'}" title="TV Licence fee"></span>`;
+      icons += `<span class="licence-icon ${i < runState.lives ? '' : 'lost'}" title="TV Licence fee">${SVG_ICONS.licence}</span>`;
     }
     setHudHtml(livesHud, `LICENCE FEES ${icons}`);
 
@@ -930,7 +946,14 @@ function updateHud() {
           const idx = g * 3 + k;
           const cls = idx < curMatch ? 'done' : idx === curMatch ? 'now' : 'todo';
           const boss = idx === 5 || idx === 8 ? ' boss' : '';
-          ladderHtml += `<i class="${cls}${boss}" title="Match ${idx + 1}"></i>`;
+          const inner = idx < curMatch
+            ? SVG_ICONS.check
+            : idx === 5
+              ? SVG_ICONS.shades
+              : idx === 8
+                ? SVG_ICONS.crown
+                : '';
+          ladderHtml += `<i class="${cls}${boss}" title="Match ${idx + 1}">${inner}</i>`;
         }
         ladderHtml += '</span>';
       }
@@ -961,11 +984,12 @@ function updateHud() {
     setHudText(document.getElementById('srv-player'), playerServing ? '*' : '');
     setHudText(hudRulesTag, m.score.quickDeuce ? 'QUICK DEUCE' : 'WIN BY 2');
 
-    const scoreCall = getScoreCall(m.score, scoreCallNames(m));
+    const callNames = scoreCallNames(m);
+    const scoreCall = getScoreCall(m.score, callNames);
     const isMatchPt = /Match point/.test(scoreCall);
-    const isPlayerMp = isMatchPt && scoreCall.includes('Match point, you');
+    const isPlayerMp = isMatchPt && scoreCall.includes(`Match point, ${callNames.player}`);
     const statusText = isMatchPt
-      ? (isPlayerMp ? 'MATCH POINT: YOU' : `MATCH POINT: ${scoreCallNames(m).opponent.toUpperCase()}`)
+      ? (isPlayerMp ? `MATCH POINT: ${callNames.player.toUpperCase()}` : `MATCH POINT: ${callNames.opponent.toUpperCase()}`)
       : fmt.statusText;
     setHudText(statusHud, statusText);
     const statusTone = isMatchPt
@@ -1031,10 +1055,11 @@ function updateHud() {
   }
 
   const method = input.getLastInputMethod();
+  const isCoarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   if (method === 'gamepad') {
     setHudText(controlsHint, 'PAD: STICK/D-PAD MOVE · A: SERVE · START: PAUSE');
-  } else if (method === 'touch') {
-    setHudText(controlsHint, 'TOUCH: DRAG TO MOVE BAT · TAP: SERVE / TIMED STRIKE · 2ND FINGER TAP: STRIKE');
+  } else if (method === 'touch' || (method === 'mouse' && isCoarsePointer)) {
+    setHudText(controlsHint, 'TOUCH: DRAG TO MOVE BAT · TAP: SERVE / STRIKE · 2ND FINGER: STRIKE');
   } else if (method === 'keyboard') {
     setHudText(controlsHint, 'KEYS: WASD/ARROWS MOVE · SPACE: SERVE · ESC: PAUSE · M: MUTE');
   } else {
@@ -1112,37 +1137,31 @@ function finishMatch(won) {
 function renderCloudBlockHtml() {
   if (!cloud.isConfigured()) {
     return `
-      <div class="interstitial-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <span>Google Cloud Save: <strong>Cloud save not set up yet</strong> (local save active)</span>
-          <button id="btn-cloud-disabled" type="button" disabled>Cloud save not set up yet</button>
-        </div>
+      <div class="cloud-row">
+        <span class="cloud-status">Google Cloud Save: <strong>Cloud save not set up yet</strong> (local save active)</span>
+        <button id="btn-cloud-disabled" type="button" disabled>Cloud save not set up yet</button>
       </div>
     `;
   }
   if (!cloud.isSignedIn()) {
     return `
-      <div class="interstitial-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <span>${cloudNotice ? esc(cloudNotice) : 'Optional Google Drive appDataFolder sync (guest mode is fully playable).'}</span>
-          <button id="btn-google-signin" class="primary" type="button">Sign in with Google to save progress</button>
-        </div>
+      <div class="cloud-row">
+        <span class="cloud-status">${cloudNotice ? esc(cloudNotice) : 'Optional Google Drive appDataFolder sync (guest mode is fully playable).'}</span>
+        <button id="btn-google-signin" type="button">Sign in with Google to save progress</button>
       </div>
     `;
   }
   return `
-    <div class="interstitial-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <div>
-          <strong>Google connected, cloud save on</strong>
-          <div class="choice-sub">Saved in a private, hidden folder in your Google Drive. This game cannot see your other files.</div>
-        </div>
-        <div style="display:flex;gap:8px">
-          <button id="btn-google-sync" type="button">Sync Now</button>
-          <button id="btn-google-signout" type="button">Sign out</button>
-        </div>
+    <div class="cloud-row">
+      <div>
+        <strong>Google connected, cloud save on</strong>
+        <div class="choice-sub">Saved in a private, hidden folder in your Google Drive. This game cannot see your other files.</div>
+        ${cloudNotice ? `<div class="choice-sub">${esc(cloudNotice)}</div>` : ''}
       </div>
-      ${cloudNotice ? `<div class="choice-sub" style="margin-top:6px">${esc(cloudNotice)}</div>` : ''}
+      <div class="cloud-actions">
+        <button id="btn-google-sync" type="button">Sync Now</button>
+        <button id="btn-google-signout" type="button">Sign out</button>
+      </div>
     </div>
   `;
 }
@@ -1186,58 +1205,51 @@ function renderMechanicsHtml() {
     <div class="mech-grid">
       <div class="mech-card">
         <div class="mech-head">
+          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="4" y="6" width="16" height="12"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></span>
           <strong>AIM AT CONTACT</strong>
-          <svg class="mech-ico" viewBox="0 0 64 42" aria-hidden="true">
-            <rect x="14" y="9" width="36" height="24" fill="none" stroke="#f7d038" stroke-width="2"/>
-            <circle cx="32" cy="21" r="2.2" fill="#f4f7fc"/>
-            <path d="M10 21H3M3 21l3-3M3 21l3 3M54 21h7M61 21l-3-3M61 21l-3 3M32 6V1M32 1l-3 3M32 1l3 3M32 36v5M32 41l-3-3M32 41l3-3" stroke="#2ea8ff" stroke-width="1.6" stroke-linecap="square" fill="none"/>
-          </svg>
         </div>
         <ul class="mech-list">
-          <li><kbd class="k-dir">◀ ▶</kbd><span>Bat edge angles shot <b>Left / Right</b></span></li>
-          <li><kbd class="k-dir">▲ ▼</kbd><span>Top / bottom <b>Lifts / Dips</b> launch</span></li>
-          <li><kbd class="k-dir">●</kbd><span>Centre returns straight <i>(gravity pulls down)</i></span></li>
+          <li><kbd class="k-dir">L / R</kbd><span>Bat edge angles shot <b>Left / Right</b></span></li>
+          <li><kbd class="k-dir">U / D</kbd><span>Top / bottom <b>Lifts / Dips</b> launch</span></li>
+          <li><kbd class="k-dir">CTR</kbd><span>Centre returns straight <i>(gravity pulls down)</i></span></li>
         </ul>
       </div>
 
       <div class="mech-card">
         <div class="mech-head">
+          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 18C6 9 12 6 20 6"/><path d="M16 3l4 3-4 3"/><circle cx="6" cy="18" r="2.2" fill="currentColor" stroke="none"/></svg></span>
           <strong>SWIPE FOR CURVE</strong>
-          <svg class="mech-ico" viewBox="0 0 64 42" aria-hidden="true">
-            <path d="M12 32 C22 10, 44 10, 54 24" fill="none" stroke="#2ea8ff" stroke-width="2" stroke-dasharray="3 2"/>
-            <circle cx="54" cy="24" r="3.5" fill="#f7d038"/>
-            <path d="M6 26h14M17 23l3 3-3 3" stroke="#f4f7fc" stroke-width="1.6" fill="none" stroke-linecap="square"/>
-          </svg>
         </div>
         <ul class="mech-list">
-          <li><kbd class="k-dir">⇄ ⇅</kbd><span><b>Move bat at hit</b> to whip speed &amp; bend</span></li>
-          <li><kbd class="k-dir">↺</kbd><span>Still edge hit adds mild counter-curve</span></li>
-          <li><kbd class="k-dir">✦</kbd><span><b>Curve Master</b> adds <b>+35%</b> spin / stack</span></li>
+          <li><kbd class="k-dir">SWIPE</kbd><span><b>Move bat at hit</b> to whip speed &amp; bend</span></li>
+          <li><kbd class="k-dir">EDGE</kbd><span>Still edge hit adds mild counter-curve</span></li>
+          <li><kbd class="k-dir">+35%</kbd><span><b>Curve Master</b> boosts spin per stack</span></li>
         </ul>
       </div>
 
       <div class="mech-card">
         <div class="mech-head">
+          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 3L5 13h6l-1 8 9-10h-6V3z"/></svg></span>
           <strong>TIMED STRIKE &amp; ON FIRE</strong>
-          <div class="mech-pips" aria-hidden="true"><i></i><i></i><i></i><span>ON FIRE</span></div>
         </div>
         <ul class="mech-list">
-          <li><kbd class="k-hot">●</kbd><span><b>Optional:</b> click/tap right at bat hit (±0.1s) for pace</span></li>
-          <li><kbd class="k-hot">3×</kbd><span>Three in a row triggers <b>ON FIRE</b> (5s blaze)</span></li>
-          <li><kbd class="k-dir">✓</kbd><span>Bad timing resets streak only — return still counts</span></li>
+          <li><kbd class="k-hot">±0.1s</kbd><span><b>Optional:</b> click/tap right at bat hit for pace</span></li>
+          <li><kbd class="k-hot">3× HIT</kbd><span>Three in a row triggers <b>ON FIRE</b> (5s blaze)</span></li>
+          <li><kbd class="k-dir">SAFE</kbd><span>Early/late resets streak only — return still counts</span></li>
         </ul>
       </div>
 
       <div class="mech-card">
         <div class="mech-head">
+          <span class="mech-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="6" width="18" height="12"/><path d="M8 12h4M10 10v4"/><circle cx="16.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="13.5" r="1.2" fill="currentColor" stroke="none"/></svg></span>
           <strong>CONTROLS &amp; SCORING</strong>
-          <span class="mech-score-pill">YOU vs OPP · TO 4</span>
+          <span class="mech-score-pill">TO 4</span>
         </div>
         <ul class="mech-list">
           <li><kbd class="k-ctrl">MOUSE</kbd><span>Direct track · Click serve/lock · <b>Esc</b> pause</span></li>
           <li><kbd class="k-ctrl">TOUCH</kbd><span>Drag bat · Tap (or 2nd finger) serve/strike</span></li>
-          <li><kbd class="k-ctrl">KEYS</kbd><span><b>WASD</b> / <kbd>◀</kbd><kbd>▲</kbd><kbd>▼</kbd><kbd>▶</kbd> + <b>Space</b> · or <b>Gamepad</b></span></li>
-          <li><kbd class="k-dir">4+</kbd><span>First to 4 by 2 pts · <b>SPEED</b> ramps each rally</span></li>
+          <li><kbd class="k-ctrl">KEYS</kbd><span><b>WASD</b> / Arrows + <b>Space</b> · or <b>Gamepad</b></span></li>
+          <li><kbd class="k-dir">WIN 2</kbd><span>First to 4 by 2 pts · <b>SPEED</b> ramps each rally</span></li>
         </ul>
       </div>
     </div>
@@ -1249,12 +1261,12 @@ function renderRouteHtml({ open = true, interactive = false } = {}) {
     <summary>Your run route · ${esc(runState.seed)}</summary>
     <div class="route-map-wrap">${renderRouteMapSvg(runState, { vertical, interactive })}</div>
     <div class="route-legend" aria-hidden="true">
-      <span><i class="rl-dot past"></i> Defeated</span>
+      <span><i class="rl-dot past">${SVG_ICONS.check}</i> Defeated</span>
       <span><i class="rl-dot current"></i> Next Choice</span>
-      <span><i class="rl-dot pool">?</i> Future Split</span>
-      <span><i class="rl-gem"></i> Pickup</span>
-      <span>★ Bono</span>
-      <span>♛ Lou Reed</span>
+      <span><i class="rl-dot pool">${SVG_ICONS.split}</i> Future Split</span>
+      <span><i class="rl-gem">${SVG_ICONS.gem}</i> Pickup</span>
+      <span>${SVG_ICONS.shades} Bono</span>
+      <span>${SVG_ICONS.crown} Lou Reed</span>
     </div>
     <p class="route-key">Seed ${esc(runState.seed)} · Future splits draw 2 remaining Act artists at each step.</p>
   </details>`;
@@ -1332,6 +1344,7 @@ function renderOverlay() {
   if (screen !== 'playing') scoreAnnouncer.cancel();
   updateHud();
   choiceLocked = false;
+  document.body.classList.toggle('in-match', screen === 'playing');
   if (screen === 'playing') {
     overlay.classList.add('hidden');
     return;
@@ -1351,13 +1364,7 @@ function renderOverlay() {
               <span class="sleeve-meta bbc-kicker-mark">
                 <span class="bbc-blocks" aria-hidden="true"><b>B</b><b>B</b><b>C</b></span>
                 <span class="bbc-sport-word">SPORT</span>
-                <svg class="bbc-orbit-mini" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-                  <circle cx="14" cy="14" r="7.5" fill="#f4f7fc" fill-opacity="0.12" stroke="#f4f7fc" stroke-width="1"/>
-                  <ellipse cx="14" cy="14" rx="12" ry="4.6" fill="none" stroke="#2ea8ff" stroke-width="1.5" transform="rotate(-24 14 14)"/>
-                  <ellipse cx="14" cy="14" rx="12" ry="4.6" fill="none" stroke="#f7d038" stroke-width="1.3" transform="rotate(24 14 14)"/>
-                  <ellipse cx="14" cy="14" rx="11.5" ry="3.8" fill="none" stroke="#e11d48" stroke-width="1.15" transform="rotate(72 14 14)"/>
-                  <circle cx="14" cy="14" r="2.2" fill="#f4f7fc"/>
-                </svg>
+                ${SVG_ICONS.orbit}
                 <span>ROOM TEN</span>
               </span>
             </div>
@@ -1368,18 +1375,24 @@ function renderOverlay() {
             <p class="title-standfirst">Defeat the performing artists from the 1997 BBC <em>Perfect Day</em> broadcast across nine 3D, tennis-scored Pong matches — from Sheona White and Tom Jones to Bono, Elton John, David Bowie, and Lou Reed.</p>
           </div>
           <div class="sleeve-side">
-            <img class="birt-portrait" src="${BIRT_PORTRAIT_SRC}" width="112" height="112" alt="Pixel-art portrait of John Birt, BBC Director-General, 1997" />
-            <svg class="tx-clock" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-            <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <circle cx="50" cy="50" r="33" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="0.9"/>
-            <g stroke="currentColor" stroke-width="2" stroke-linecap="square">
-              <line x1="50" y1="11" x2="50" y2="4"/><line x1="70" y1="15.36" x2="73" y2="10.16"/><line x1="84.64" y1="30" x2="89.84" y2="27"/><line x1="89" y1="50" x2="96" y2="50"/><line x1="84.64" y1="70" x2="89.84" y2="73"/><line x1="70" y1="84.64" x2="73" y2="89.84"/><line x1="50" y1="89" x2="50" y2="96"/><line x1="30" y1="84.64" x2="27" y2="89.84"/><line x1="15.36" y1="70" x2="10.16" y2="73"/><line x1="11" y1="50" x2="4" y2="50"/><line x1="15.36" y1="30" x2="10.16" y2="27"/><line x1="30" y1="15.36" x2="27" y2="10.16"/>
-            </g>
-            <line class="tx-hour-hand" x1="50" y1="50" x2="50" y2="29" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/>
-            <line class="tx-minute-hand" x1="50" y1="50" x2="50" y2="16" stroke="currentColor" stroke-width="2.1" stroke-linecap="square"/>
-            <line class="tx-accent-stroke tx-second-hand" x1="50" y1="56" x2="50" y2="8" stroke-width="1.2" stroke-linecap="square"/>
-            <circle class="tx-accent-fill" cx="50" cy="50" r="2.8"/>
-            </svg>
+            <div class="ident-frame">
+              <img class="birt-portrait" src="${BIRT_PORTRAIT_SRC}" width="112" height="112" alt="Pixel-art portrait of John Birt, BBC Director-General, 1997" />
+              <span class="ident-cap">DG · J. BIRT</span>
+            </div>
+            <div class="ident-frame">
+              <svg class="tx-clock" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2"/>
+                <circle cx="50" cy="50" r="33" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
+                <g stroke="currentColor" stroke-width="2" stroke-linecap="square">
+                  <line x1="50" y1="11" x2="50" y2="4"/><line x1="70" y1="15.36" x2="73" y2="10.16"/><line x1="84.64" y1="30" x2="89.84" y2="27"/><line x1="89" y1="50" x2="96" y2="50"/><line x1="84.64" y1="70" x2="89.84" y2="73"/><line x1="70" y1="84.64" x2="73" y2="89.84"/><line x1="50" y1="89" x2="50" y2="96"/><line x1="30" y1="84.64" x2="27" y2="89.84"/><line x1="15.36" y1="70" x2="10.16" y2="73"/><line x1="11" y1="50" x2="4" y2="50"/><line x1="15.36" y1="30" x2="10.16" y2="27"/><line x1="30" y1="15.36" x2="27" y2="10.16"/>
+                </g>
+                <line class="tx-hour-hand" x1="50" y1="50" x2="50" y2="29" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/>
+                <line class="tx-minute-hand" x1="50" y1="50" x2="50" y2="16" stroke="currentColor" stroke-width="2.1" stroke-linecap="square"/>
+                <line class="tx-accent-stroke tx-second-hand" x1="50" y1="56" x2="50" y2="8" stroke-width="1.4" stroke-linecap="square"/>
+                <circle class="tx-accent-fill" cx="50" cy="50" r="3"/>
+              </svg>
+              <span class="ident-cap">LIVE · 1997</span>
+            </div>
           </div>
         </div>
         <div class="stat-strip">
@@ -1389,11 +1402,13 @@ function renderOverlay() {
           <span>LOU REED BEATEN: ${saveDoc.stats.louReedWins}</span>
         </div>
         <div class="mode-row" role="group" aria-label="Difficulty">
-          ${Object.values(DIFFICULTY_MODES).map(d => `<button type="button" class="mode-card ${saveDoc.settings.difficulty === d.id ? 'sel' : ''}" data-mode="${d.id}" aria-pressed="${saveDoc.settings.difficulty === d.id}"><strong>${d.label}</strong><span>${d.plain} · ${d.blurb}</span></button>`).join('')}
+          ${Object.values(DIFFICULTY_MODES).map(d => `<button type="button" class="mode-card ${saveDoc.settings.difficulty === d.id ? 'sel' : ''}" data-mode="${d.id}" aria-pressed="${saveDoc.settings.difficulty === d.id}"><strong><span>${d.label}</span><i class="mode-check" aria-hidden="true">${SVG_ICONS.check}</i></strong><span>${d.plain} · ${d.blurb}</span></button>`).join('')}
         </div>
         <div class="btn-row">
-          <button class="primary" id="btn-new-run" type="button">Start New Run (Enter / A)</button>
-          ${resumableRun ? `<button class="primary" id="btn-continue-run" type="button">Continue Run (Match ${resumableRun.matchIndex + 1} / 9, ${resumableRun.lives} licence fee${resumableRun.lives === 1 ? '' : 's'} left)</button>` : ''}
+          ${resumableRun
+            ? `<button class="primary" id="btn-continue-run" type="button">Continue Run (Match ${resumableRun.matchIndex + 1} / 9 · ${resumableRun.lives} licence fee${resumableRun.lives === 1 ? '' : 's'} left)</button>
+               <button id="btn-new-run" type="button">Start New Run</button>`
+            : `<button class="primary" id="btn-new-run" type="button">Start New Run (Enter / A)</button>`}
           <button id="btn-upgrades" type="button">Licence Fee Review (${unspent} pts)</button>
           <button id="btn-open-settings" type="button">Settings &amp; Save</button>
         </div>
@@ -1447,7 +1462,7 @@ function renderOverlay() {
       return `
         <div class="upgrade-row">
           <div>
-            <div style="font-weight:700">${u.name} <span style="font-family:var(--mono);color:var(--accent)">LV ${lvl}/${u.maxLevel}</span></div>
+            <strong>${u.name}<span class="lvl">LV ${lvl}/${u.maxLevel}</span></strong>
             <div class="choice-sub">${u.desc}</div>
           </div>
           <button class="btn-buy-upgrade ${canBuy ? 'primary' : ''}" data-up="${u.id}" ${maxed ? 'disabled' : ''}>
@@ -1464,13 +1479,13 @@ function renderOverlay() {
             <span class="fac-cat">CHARTER</span>
             <h2>Your Licence Fee at Work</h2>
           </div>
-          <span style="font-family:var(--mono);color:var(--accent-2)">UNSPENT: ${unspent} PTS</span>
+          <span class="card-meta gold">UNSPENT: ${unspent} PTS</span>
         </div>
         ${rowsHtml}
         <div class="btn-row">
           <button class="primary" id="btn-up-back" type="button">Back to Title</button>
         </div>
-        ${shopNotice ? `<p class="note-line" style="margin-top:10px">${esc(shopNotice)}</p>` : ''}
+        ${shopNotice ? `<p class="note-line">${esc(shopNotice)}</p>` : ''}
       </div>
     `;
     for (const btn of overlay.querySelectorAll('.btn-buy-upgrade')) {
@@ -1505,7 +1520,7 @@ function renderOverlay() {
           <img class="opp-portrait" src="${OPPONENT_PORTRAITS[id] || ''}" width="96" height="96" alt="Pixel-art portrait of ${opp.name}" loading="lazy" />
           <div class="choice-title">${opp.name}</div>
           <div class="choice-sub">${opp.vibe}</div>
-          <div class="choice-cta" style="color:${actDef.accent}">SELECT OPPONENT →</div>
+          <div class="choice-cta">SELECT OPPONENT →</div>
         </button>
       `;
     }).join('');
@@ -1518,7 +1533,7 @@ function renderOverlay() {
             <span class="fac-cat">${actDef.prefix}0${runState.matchIndex + 1}</span>
             <h2>${actDef.title}</h2>
           </div>
-          <span style="font-family:var(--mono);font-size:12px">MATCH ${runState.matchIndex + 1} / 9</span>
+          <span class="card-meta">MATCH ${runState.matchIndex + 1} / 9</span>
         </div>
         <div class="interstitial-box">${renderCardHtml(lastInterstitial)}</div>
         <p class="pick-lead">Select the next artist on the running order.</p>
@@ -1543,9 +1558,11 @@ function renderOverlay() {
   } else if (screen === 'choose_pickup' && runState) {
     const choicesHtml = runState.offeredPickups.map((id) => {
       const p = PICKUPS[id];
+      const ui = PICKUP_UI[id];
       const cur = id === 'extra_life' ? runState.lives : (runState.pickups[id] || 0);
       return `
         <button class="choice-card btn-pick-up" data-pickup="${id}" type="button">
+          ${ui?.svg ? `<span class="choice-ico" aria-hidden="true">${ui.svg}</span>` : ''}
           <div class="choice-title">${p.name}</div>
           <div class="choice-sub">${p.desc}</div>
           <div class="choice-cta">
@@ -1563,7 +1580,7 @@ function renderOverlay() {
             <span class="fac-cat">PICKUP</span>
             <h2>Charter Review — Commission</h2>
           </div>
-          <span style="font-family:var(--mono);font-size:12px">MATCH ${runState.matchIndex + 1} WON</span>
+          <span class="card-meta">MATCH ${runState.matchIndex + 1} WON</span>
         </div>
         <div class="interstitial-box">${renderCardHtml(lastInterstitial)}</div>
         <div class="choice-grid">${choicesHtml}</div>
@@ -1591,8 +1608,11 @@ function renderOverlay() {
     overlay.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <h2>Licence Lapsed</h2>
-          <span class="fac-cat">-1 LICENCE FEE</span>
+          <div>
+            <span class="fac-cat alert">-1 LICENCE FEE</span>
+            <h2>Licence Lapsed</h2>
+          </div>
+          <span class="card-meta">${runState.lives} LEFT</span>
         </div>
         <p>Match lost to ${opp.name}. ${runState.lives} licence fee${runState.lives === 1 ? '' : 's'} remaining. Replaying same fixture.</p>
         <div class="interstitial-box">${renderCardHtml(lastInterstitial)}</div>
@@ -1613,10 +1633,10 @@ function renderOverlay() {
         ${unlockBanner}
         <div class="card-header">
           <div>
-            <span class="fac-cat">${s.won ? 'TRANSMISSION COMPLETE' : 'OFF AIR'}</span>
+            <span class="fac-cat ${s.won ? '' : 'alert'}">${s.won ? 'TRANSMISSION COMPLETE' : 'OFF AIR'}</span>
             <h1>${s.won ? 'You Make It What It Is, Mr Birt' : 'Licence Revoked'}</h1>
           </div>
-          <span style="font-family:var(--mono);color:var(--accent-2)">+${s.earned} FEE PTS</span>
+          <span class="card-meta gold">+${s.earned} FEE PTS</span>
         </div>
         <p>${s.won
           ? 'Every musical taste was catered for — only possible thanks to the unique way the BBC is paid for by you.'
@@ -1652,14 +1672,17 @@ function renderOverlay() {
     overlay.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <h2>Transmission Paused</h2>
-          <span class="fac-cat">STAND BY</span>
+          <div>
+            <span class="fac-cat">STAND BY</span>
+            <h2>Transmission Paused</h2>
+          </div>
+          ${runState ? `<span class="card-meta">MATCH ${runState.matchIndex + 1} / 9</span>` : ''}
         </div>
         <p>The BBC apologises for the temporary interruption to this rally.</p>
         <div class="btn-row">
           <button class="primary" id="btn-resume" type="button">Resume</button>
           <button id="btn-pause-settings" type="button">Settings &amp; Save</button>
-          <button id="btn-quit-title" type="button">Abandon Run</button>
+          <button class="danger" id="btn-quit-title" type="button">Abandon Run</button>
         </div>
       </div>
     `;
@@ -1689,8 +1712,11 @@ function renderOverlay() {
     overlay.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <h2>${isInitial ? 'Choose Your Active Save' : 'Cloud Save Conflict'}</h2>
-          <span class="fac-cat">${isInitial ? 'FIRST SYNC' : 'CONFLICT'}</span>
+          <div>
+            <span class="fac-cat ${isInitial ? '' : 'alert'}">${isInitial ? 'FIRST SYNC' : 'CONFLICT'}</span>
+            <h2>${isInitial ? 'Choose Your Active Save' : 'Cloud Save Conflict'}</h2>
+          </div>
+          <span class="card-meta">GOOGLE DRIVE</span>
         </div>
         <p>${isInitial
           ? 'A save already exists in Google Drive, and this device has no previous sync history with it. Choose which version becomes active (neither is merged; the other is kept as a backup).'
@@ -1766,8 +1792,11 @@ function renderOverlay() {
     overlay.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <h2>Engineering, Audio &amp; Save Data</h2>
-          <span class="fac-cat">PDP CFG</span>
+          <div>
+            <span class="fac-cat">PDP CFG</span>
+            <h2>Engineering, Audio &amp; Save Data</h2>
+          </div>
+          <span class="card-meta">ROOM TEN</span>
         </div>
         <div class="setting-row">
           <label for="set-sens">Mouse Sensitivity (<span id="val-sens">${st.mouseSensitivity.toFixed(2)}</span>)</label>
@@ -1818,10 +1847,10 @@ function renderOverlay() {
           <button id="btn-export-diag" type="button">Export Diagnostics (.json)</button>
           <button id="btn-import-save" type="button">Import Save (.json)</button>
           <input id="file-import-save" type="file" accept=".json,application/json" class="hidden" />
-          <button id="btn-reset-save" type="button">${resetConfirmPending ? 'Click Again to Confirm Reset' : 'Reset Progress'}</button>
+          <button class="${resetConfirmPending ? 'danger danger-confirm' : 'danger'}" id="btn-reset-save" type="button">${resetConfirmPending ? 'Click Again to Confirm Reset' : 'Reset Progress'}</button>
           <button class="primary" id="btn-settings-back" type="button">Done</button>
         </div>
-        ${saveNotice ? `<p class="note-line" style="margin-top:10px">${esc(saveNotice)}</p>` : ''}
+        ${saveNotice ? `<p class="note-line">${esc(saveNotice)}</p>` : ''}
       </div>
     `;
     wireCloudButtons();
@@ -1936,6 +1965,10 @@ function renderOverlay() {
       }
     };
     document.getElementById('btn-settings-back').onclick = () => closeSettings();
+  }
+  if (resetOverlayScroll && !isPickScreen()) {
+    const primaryIdx = getOverlayButtons().findIndex((b) => b.classList.contains('primary'));
+    if (primaryIdx !== -1) overlayFocusIdx = primaryIdx;
   }
   syncOverlayFocus();
   // Reset only on a screen transition, not on same-screen feedback refreshes.
@@ -2088,7 +2121,7 @@ input.on('confirm', () => {
             tel.timed.deltasMs.push(Math.round((matchState.elapsed - prevContactAt) * 1000));
           }
         }
-        matchState.announcer = res.firedUp ? 'ON FIRE! The ball is actually on fire.' : 'Timed strike!';
+        matchState.announcer = res.firedUp ? 'ON FIRE — blazing returns!' : 'Timed strike!';
         if (res.firedUp) diagLog('match', 'on fire activated', `streak ${matchState.timed.streak}`);
         if (res.late) {
           // Accepted late click: the contact already happened, so boost the
@@ -2195,7 +2228,7 @@ function stepFixed(dt, inp) {
     m.bowieGravityShifted = true;
     if (tel) tel.bowieShifted = true;
     m.gravityY = -2.35;
-    m.announcer = 'Bowie shifts room gravity slightly.';
+    m.announcer = 'Bowie inverts studio gravity.';
   }
   if (m.oppDef.id === 'lou_reed') {
     const lp = getLouReedPhase(m.score);
@@ -2255,7 +2288,8 @@ function stepFixed(dt, inp) {
         m.phase = 'awaiting_serve';
         m.serveAutoTimer = 0.85;
         m.ball = createBall({ x: 0, y: 0.2, z: m.score.server === 'player' ? 0.8 : ROOM.opponentZ - 0.8, vz: 0 });
-        m.announcer = `${getScoreCall(m.score, scoreCallNames(m))} ${m.score.server === 'player' ? 'Your serve.' : 'Opponent serving.'}`;
+        const callNames = scoreCallNames(m);
+        m.announcer = `${getScoreCall(m.score, callNames)} ${m.score.server === 'player' ? `${callNames.player} to serve.` : `${callNames.opponent} to serve.`}`;
       }
     }
   } else if (m.phase === 'rally') {
@@ -2307,13 +2341,15 @@ function stepFixed(dt, inp) {
                 tel.timed.deltasMs.push(Math.round((prevClickAt - m.elapsed) * 1000));
               }
             }
-            m.announcer = res.firedUp ? 'ON FIRE! The ball is actually on fire.' : 'Timed strike!';
+            m.announcer = res.firedUp ? 'ON FIRE — blazing returns!' : 'Timed strike!';
             if (res.firedUp) diagLog('match', 'on fire activated', `streak ${m.timed.streak}`);
             // Clear impact feedback: a hot yellow flash and extra sparks mark
             // a timed strike; ignition adds a bigger burst and a heavier shake.
             m.flashes.push({ x: ev.x, y: ev.y, z: ev.z, radius: (res.firedUp ? 1.6 : 1.2) * (REDUCED_MOTION ? 0.7 : 1), alpha: REDUCED_MOTION ? 0.55 : 1.0, color: '#f7d038' });
             spawnParticles(ev.x, ev.y, ev.z, '#f7d038', REDUCED_MOTION ? 6 : (res.firedUp ? 26 : 16));
-            if (res.firedUp && !REDUCED_MOTION) m.shake.mag = Math.min(0.2, m.shake.mag + 0.08);
+            if (!REDUCED_MOTION) {
+              m.shake.mag = Math.min(0.12, m.shake.mag + (res.firedUp ? 0.08 : 0.03));
+            }
           } else if (res.mistimed) {
             if (tel) {
               tel.timed.mistimedEarly += 1;
@@ -2322,7 +2358,7 @@ function stepFixed(dt, inp) {
               }
               if (wasOnFireBefore) tel.timed.fireMistimed += 1;
             }
-            m.announcer = 'Mistimed click. Streak lost; the return still counts.';
+            m.announcer = 'Early swing — streak reset; return stands.';
           }
         }
         if (ev.side === 'player' && m.stickyEnabled && m.rallyHits > 1) {
@@ -2335,11 +2371,10 @@ function stepFixed(dt, inp) {
         m.flashes.push({
           x: ev.x, y: ev.y, z: ev.z,
           radius: 0.9,
-          alpha: 0.95,
+          alpha: REDUCED_MOTION ? 0.6 : 0.95,
           color: ev.side === 'player' ? '#f4f7fc' : m.actDef.accent,
         });
-        m.shake.mag = Math.min(0.14, m.shake.mag + 0.05);
-        spawnParticles(ev.x, ev.y, ev.z, ev.side === 'player' ? '#f4f7fc' : m.actDef.accent, 12);
+        spawnParticles(ev.x, ev.y, ev.z, ev.side === 'player' ? '#f4f7fc' : m.actDef.accent, REDUCED_MOTION ? 4 : 10);
 
         if (m.rallyHits % m.mode.rampEveryHits === 0 && m.tempoIndex < m.mode.maxTempoIndex) {
           m.tempoIndex += 1;
@@ -2347,7 +2382,7 @@ function stepFixed(dt, inp) {
           syncAudioTrack();
         }
       } else if (ev.type === 'wall') {
-        spawnParticles(ev.x, ev.y, ev.z, '#2ea8ff', 5);
+        if (!REDUCED_MOTION) spawnParticles(ev.x, ev.y, ev.z, '#2ea8ff', 4);
       } else if (ev.type === 'miss') {
         if (tel) {
           tel.lastMissShot = {
@@ -2359,15 +2394,15 @@ function stepFixed(dt, inp) {
             onFire: m.onFire,
           };
         }
-        m.shake.mag = 0.16;
-        spawnParticles(ev.x, ev.y, ev.z, '#e11d48', 18);
+        if (!REDUCED_MOTION) m.shake.mag = 0.08;
+        spawnParticles(ev.x, ev.y, ev.z, '#e11d48', REDUCED_MOTION ? 6 : 16);
       }
     }
 
     const wasFireBeforeSweep = m.onFire;
     const sweep = timedStrikeFrame(m.timed, m.elapsed);
     if (sweep.mistimed) {
-      m.announcer = 'Mistimed click. Streak lost; the return still counts.';
+      m.announcer = 'Early swing — streak reset; return stands.';
       if (tel) {
         tel.timed.mistimedExpired += 1;
         if (wasFireBeforeSweep) tel.timed.fireMistimed += 1;
@@ -2409,6 +2444,17 @@ function stepFixed(dt, inp) {
         m.ball = createBall({ x: 0, y: 0.2, z: m.score.server === 'player' ? 0.8 : ROOM.opponentZ - 0.8, vz: 0 });
       } else {
         m.score = scorePoint(m.score, scoredBy);
+        m.pointFlashKind = scoredBy === 'player' ? 'win' : 'loss';
+        m.pointFlashTimer = REDUCED_MOTION ? 0 : 0.42;
+        if (!REDUCED_MOTION) {
+          const targetScoreEl = scoredBy === 'player' ? scorePlayerEl : scoreOppEl;
+          if (targetScoreEl) {
+            targetScoreEl.classList.remove('score-pulse');
+            void targetScoreEl.offsetWidth;
+            targetScoreEl.classList.add('score-pulse');
+            targetScoreEl.onanimationend = () => targetScoreEl.classList.remove('score-pulse');
+          }
+        }
         m.announcer = getScoreCall(m.score, scoreCallNames(m));
         scoreAnnouncer.say(getSpokenScoreCall(m.score, scoreCallNames(m)));
         m.phase = 'point_pause';
@@ -2418,6 +2464,10 @@ function stepFixed(dt, inp) {
         syncAudioTrack();
       }
     }
+  }
+
+  if (m.pointFlashTimer > 0) {
+    m.pointFlashTimer = Math.max(0, m.pointFlashTimer - dt);
   }
 
   for (let i = m.flashes.length - 1; i >= 0; i--) {
@@ -2524,6 +2574,7 @@ function frame(now) {
         ballPattern: activePattern,
         playerPaddle: createPaddle(),
         opponentPaddle: createPaddle(),
+        reducedMotion: REDUCED_MOTION,
       });
     }
     renderSettingsBallPreview(clampedDt);

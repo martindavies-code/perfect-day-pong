@@ -162,6 +162,10 @@ export function createRenderer(canvas) {
       onFire = false,
       ballQuat = null,
       ballPattern = DEFAULT_BALL_PATTERN,
+      phase = 'rally',
+      pointFlashTimer = 0,
+      pointFlashKind = 'none',
+      reducedMotion = false,
     } = state;
 
     const sx = shake.x || 0;
@@ -286,8 +290,8 @@ export function createRenderer(canvas) {
     drawVignette();
 
     // 2c. Slow transmit-scanline sweep: one soft band drifting down the room,
-    // kept near-invisible so it never fights the ball. Phosphor life, 8s cycle.
-    {
+    // kept near-invisible so it never fights the ball. Disabled under reducedMotion.
+    if (!reducedMotion) {
       const sweepY = (((state.elapsed || 0) % 8) / 8) * (height + 160) - 80;
       const sweepGrad = ctx.createLinearGradient(0, sweepY - 40, 0, sweepY + 40);
       sweepGrad.addColorStop(0, 'rgba(244,242,235,0)');
@@ -329,17 +333,26 @@ export function createRenderer(canvas) {
       ctx.restore();
     }
 
-    // 4. Bat-plane arrival flashes
+    // 4. Bat-plane arrival flashes (expanding ring + crisp impact ticks)
     for (const f of flashes) {
       const fz = f.z;
       const p = project(f.x, f.y, fz, sx, sy);
       const rad = f.radius * p.scale;
+      const tick = Math.max(4, rad * 0.28);
       ctx.save();
       ctx.strokeStyle = f.color || theme.accent;
       ctx.globalAlpha = Math.max(0, f.alpha);
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      ctx.moveTo(p.x - rad - tick * 0.4, p.y);
+      ctx.lineTo(p.x - rad + tick * 0.6, p.y);
+      ctx.moveTo(p.x + rad - tick * 0.6, p.y);
+      ctx.lineTo(p.x + rad + tick * 0.4, p.y);
+      ctx.moveTo(p.x, p.y - rad - tick * 0.4);
+      ctx.lineTo(p.x, p.y - rad + tick * 0.6);
+      ctx.moveTo(p.x, p.y + rad - tick * 0.6);
+      ctx.lineTo(p.x, p.y + rad + tick * 0.4);
       ctx.stroke();
       ctx.restore();
     }
@@ -374,38 +387,59 @@ export function createRenderer(canvas) {
       const rx = Math.max(4, ball.radius * 1.35 * shadowScale * shProj.scale);
       const ry = Math.max(2, rx * 0.38);
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
       ctx.beginPath();
       ctx.ellipse(shProj.x, shProj.y, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = theme.accent;
-      ctx.globalAlpha = 0.35;
-      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.restore();
 
-      // Ball trail
-      for (let i = 0; i < ballTrail.length; i++) {
-        const pt = ballTrail[i];
-        const tp = project(pt.x, pt.y, pt.z, sx, sy);
-        const tFrac = (i + 1) / (ballTrail.length + 1);
-        ctx.save();
-        // ON FIRE: championship gold-to-signal-crimson streak instead of carrot orange.
-        ctx.fillStyle = onFire
-          ? (tFrac > 0.66 ? '#fff3a8' : tFrac > 0.33 ? '#f7d038' : '#e11d48')
-          : theme.accent;
-        ctx.globalAlpha = onFire ? tFrac * 0.55 : tFrac * 0.25;
-        ctx.beginPath();
-        ctx.arc(tp.x, tp.y, Math.max(2, ball.radius * tp.scale * (0.45 + 0.4 * tFrac) * (onFire ? 1.5 : 1)), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+      const bp = project(ball.x, ball.y, ball.z, sx, sy);
+      const bRad = Math.max(5.5, ball.radius * bp.scale);
+      const omegaMag = Math.hypot(ball.omegaX || 0, ball.omegaY || 0, ball.omegaZ || 0);
+      const highSpin = omegaMag > 8.5;
+
+      // Tapered trajectory ribbon + beads (gold-tinted under heavy curve spin)
+      if (ballTrail.length > 0 && !reducedMotion) {
+        let prevX = 0;
+        let prevY = 0;
+        for (let i = 0; i < ballTrail.length; i++) {
+          const pt = ballTrail[i];
+          const tp = project(pt.x, pt.y, pt.z, sx, sy);
+          const tFrac = (i + 1) / (ballTrail.length + 1);
+          const trailCol = onFire
+            ? (tFrac > 0.66 ? '#fff3a8' : tFrac > 0.33 ? '#f7d038' : '#e11d48')
+            : highSpin
+              ? (tFrac > 0.55 ? '#ffe373' : '#2ea8ff')
+              : '#8fd0ff';
+          const radSeg = Math.max(2.2, ball.radius * tp.scale * (0.42 + 0.44 * tFrac) * (onFire ? 1.45 : 1));
+          ctx.save();
+          if (i > 0) {
+            ctx.strokeStyle = trailCol;
+            ctx.globalAlpha = onFire ? tFrac * 0.48 : highSpin ? tFrac * 0.36 : tFrac * 0.26;
+            ctx.lineWidth = radSeg * 1.35;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(prevX, prevY);
+            ctx.lineTo(tp.x, tp.y);
+            ctx.stroke();
+          }
+          ctx.fillStyle = trailCol;
+          ctx.globalAlpha = onFire ? tFrac * 0.58 : highSpin ? tFrac * 0.42 : tFrac * 0.32;
+          ctx.beginPath();
+          ctx.arc(tp.x, tp.y, radSeg, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          prevX = tp.x;
+          prevY = tp.y;
+        }
       }
 
       // 7. Ball in 3D perspective: lit sphere (offset hotspot + rim) with a
       // soft glow and a mirrored floor reflection.
-      const bp = project(ball.x, ball.y, ball.z, sx, sy);
-      const bRad = Math.max(4, ball.radius * bp.scale);
-      // Mirrored floor reflection, fading with height above the floor.
       const refl = project(ball.x, -hh - (ball.y + hh), ball.z, sx, sy);
       const reflAlpha = Math.max(0, 0.16 - heightAboveFloor / (ROOM.height * 1.4) * 0.16);
       if (reflAlpha > 0.01) {
@@ -417,15 +451,15 @@ export function createRenderer(canvas) {
         ctx.restore();
       }
       ctx.save();
-      // Soft outer glow
-      const glowRad = bRad * (onFire ? 3.0 : 2.1);
-      const glow = ctx.createRadialGradient(bp.x, bp.y, bRad * 0.4, bp.x, bp.y, glowRad);
+      // Soft outer contrast halo
+      const glowRad = bRad * (onFire ? 3.0 : 2.25);
+      const glow = ctx.createRadialGradient(bp.x, bp.y, bRad * 0.45, bp.x, bp.y, glowRad);
       if (onFire) {
-        glow.addColorStop(0, 'rgba(247,208,56,0.58)');
-        glow.addColorStop(0.55, 'rgba(225,29,72,0.32)');
+        glow.addColorStop(0, 'rgba(247,208,56,0.62)');
+        glow.addColorStop(0.55, 'rgba(225,29,72,0.34)');
         glow.addColorStop(1, 'rgba(225,29,72,0)');
       } else {
-        glow.addColorStop(0, 'rgba(244,247,252,0.16)');
+        glow.addColorStop(0, highSpin ? 'rgba(247,208,56,0.28)' : 'rgba(244,247,252,0.24)');
         glow.addColorStop(1, 'rgba(244,247,252,0)');
       }
       ctx.fillStyle = glow;
@@ -437,6 +471,21 @@ export function createRenderer(canvas) {
         accent: theme.accent,
         onFire,
       });
+
+      // Serve-ready cue: crisp BBC calibration reticle around poised ball
+      if (phase === 'awaiting_serve') {
+        const pulse = reducedMotion ? 0 : Math.sin((state.elapsed || 0) * 4.5);
+        const rr = bRad * (1.58 + pulse * 0.1);
+        ctx.strokeStyle = state.score?.server === 'player' ? '#f7d038' : theme.accent;
+        ctx.globalAlpha = 0.72 + pulse * 0.14;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, rr, -0.45, 0.45);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, rr, Math.PI - 0.45, Math.PI + 0.45);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -448,6 +497,31 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = Math.max(0, pt.life);
       const sz = Math.max(2, pt.size * pp.scale);
       ctx.fillRect(pp.x - sz * 0.5, pp.y - sz * 0.5, sz, sz);
+      ctx.restore();
+    }
+
+    // 8b. Peripheral broadcast court-rim feedback: point-win, point-loss & ON FIRE
+    if (pointFlashTimer > 0 || onFire) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(tl0.x, tl0.y);
+      ctx.lineTo(tr0.x, tr0.y);
+      ctx.lineTo(fr0.x, fr0.y);
+      ctx.lineTo(fl0.x, fl0.y);
+      ctx.closePath();
+      if (pointFlashTimer > 0) {
+        const frac = Math.min(1, pointFlashTimer / 0.42);
+        ctx.strokeStyle = pointFlashKind === 'win' ? '#12a150' : '#e11d48';
+        ctx.globalAlpha = frac * 0.85;
+        ctx.lineWidth = 3.5 + frac * 2.5;
+        ctx.stroke();
+      } else if (onFire) {
+        const flicker = reducedMotion ? 0.55 : 0.48 + Math.sin((state.elapsed || 0) * 10) * 0.12;
+        ctx.strokeStyle = '#f7d038';
+        ctx.globalAlpha = flicker;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
