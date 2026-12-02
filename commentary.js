@@ -12,12 +12,15 @@ export const URGENT_GAP = 2.5;
 export const CATEGORY_COOLDOWN = 40;
 export const MAX_PER_MATCH = 14;
 const RECENT = 8;
-export const RALLY_MILESTONES = [8, 14, 22, 32];
+export const RALLY_MILESTONES = [6, 8, 14, 22, 32];
 
 export const BANK = {
   onFire: [
     "{p} is on fire!", "He's on fire! Look at that ball go!", "Fire! The ball is a comet now.", "Three clean Reaps. {p} is burning.",
     "Hot hands! {p} is on fire.", "That ball is smoking!", "{p} has caught fire. Stand clear.",
+  ],
+  rally6: [
+    "Good rally. Keep it going.", "Six hits. Getting interesting.", "Nobody is giving an inch.", "Now we are playing.",
   ],
   rally8: [
     "Long rally. Nobody blinks.", "Eight hits and counting.", "This is a proper exchange.", "Nice, tidy rally.", "Neither side is giving way.",
@@ -53,7 +56,7 @@ export const BANK = {
     "{o} has the upper hand. Three in a row.", "{o} is on a roll.", "{p} needs to stop the rot.", "Points keep going to {o}.",
   ],
   shutoutWin: [
-    "A clean sheet! Not a single point for {o}.", "Total shutout. Ruthless.", "{o} never got on the board. Brutal.", "Love game. Flawless from {p}.",
+    "Flawless victory! Not a point for {o}.", "Flawless victory. {o} never got on the board.", "Flawless. {p} wins to love.",
   ],
   bossEntrance: [
     "Next up: {o}. This is a big one.", "Here comes {o}. Brace yourselves.", "{o} walks out. The room goes quiet.", "The headline act, {o}, is here.",
@@ -132,7 +135,8 @@ export function createCommentary({ rng = Math.random, now = () => Date.now() / 1
       const mpPlayer = !score.winner && !!isMatchWon(p + 1, o, q) && p + 1 > o;
       const mpOpp = !score.winner && !!isMatchWon(p, o + 1, q) && o + 1 > p;
       let out = null;
-      if (score.winner) return null; // end-of-match lines come from onMatchEnd
+      if (score.winner) return null;
+      // end-of-match lines come from onMatchEnd
       if (mpPlayer || mpOpp) {
         const key = (mpPlayer ? 'p' : 'o') + score.pointNumber;
         matchPointSeen += 1;
