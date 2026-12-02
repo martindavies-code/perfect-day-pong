@@ -80,7 +80,7 @@ function playProductionSpecialMatch(oppId, seedStr) {
   for (let pointGuard = 0; !score.winner && pointGuard < 40; pointGuard++) {
     if (oppId === 'david_bowie' && !bowieGravityShifted && score.pointNumber >= 3) {
       bowieGravityShifted = true;
-      gravityY = -2.35;
+      gravityY = 1.8;
     }
 
     const baseZ = actBase * tempo.speedScale * (1 + score.deuceCount * 0.06);
