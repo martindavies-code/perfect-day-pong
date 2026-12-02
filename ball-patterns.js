@@ -777,10 +777,19 @@ export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patter
 
   ctx.restore();
 
-  // 4. Crisp high-contrast outer perimeter rim
-  ctx.strokeStyle = onFire ? '#f7d038' : accent;
-  ctx.lineWidth = Math.max(1.5, bRad * 0.13);
+  // 4. Dual broadcast separation keyline + high-contrast rim so the ball reads
+  // effortlessly against both dark studio baffles and bright court lines.
+  ctx.save();
+  ctx.strokeStyle = 'rgba(3, 8, 22, 0.9)';
+  ctx.lineWidth = Math.max(2.6, bRad * 0.22);
+  ctx.beginPath();
+  ctx.arc(cx, cy, bRad + 0.6, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = onFire ? '#fff3a8' : '#ffffff';
+  ctx.lineWidth = Math.max(1.6, bRad * 0.13);
   ctx.beginPath();
   ctx.arc(cx, cy, bRad, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.restore();
 }
