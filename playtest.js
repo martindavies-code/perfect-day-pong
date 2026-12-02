@@ -1,4 +1,4 @@
-import { ACT1_POOL, ACT2_POOL, OPPONENTS, ROOM, formatTennisScore, isMatchWon } from './logic.js';
+import { ACT1_POOL, ACT2_POOL, OPPONENTS, ROOM, viewScale, formatTennisScore, isMatchWon } from './logic.js';
 
 // Mouse samples are positions, not a velocity command. Apply once per rendered
 // frame, before fixed physics steps, so there is no easing or 120 Hz quantisation.
@@ -78,4 +78,19 @@ export function getRunRoute(run) {
     else { ids = (index < 3 ? ACT1_POOL : ACT2_POOL).filter(id => !run.usedOpponents.includes(id)); type = 'pool'; }
     return { index, act: Math.floor(index / 3) + 1, past, current, type, ids, names: ids.map(id => OPPONENTS[id].name) };
   });
+}
+
+// Display-only near-plane framing: landscape & desktop preserve viewScale(w, h)
+// identically; portrait screens (height > width) use 96% width and expand
+// vertical projection into the available tall stage so the court fills the
+// screen and the ball stays circular and readable (physics/AI untouched).
+export function courtFrame(width, height, room = ROOM) {
+  if (!(height > width && width <= 600)) {
+    const s = viewScale(width, height);
+    return { scaleX: s, scaleY: s, scaleBall: s };
+  }
+  const scaleX = (width * 0.96 * 0.5) / room.halfW;
+  const scaleY = Math.min(scaleX * 2.05, (height * 0.92 * 0.5) / room.halfH);
+  const scaleBall = Math.sqrt(scaleX * scaleY);
+  return { scaleX, scaleY, scaleBall };
 }

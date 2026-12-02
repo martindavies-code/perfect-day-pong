@@ -199,7 +199,7 @@ function syncHudLayout() {
   const useRail = w >= 1140 && h >= 540 && wingW >= 152;
   const tier = !useRail ? 'none' : wingW >= 270 ? 'wide' : wingW >= 210 ? 'mid' : 'compact';
   const railW = useRail
-    ? Math.min(324, Math.max(146, wingW - (tier === 'wide' ? 20 : tier === 'mid' ? 16 : 12)))
+    ? Math.min(324, Math.max(150, wingW - (tier === 'wide' ? 20 : tier === 'mid' ? 14 : 6)))
     : 0;
   const key = `${useRail ? 'rail' : 'compact'}:${tier}:${railW}`;
   if (key === lastHudLayoutKey) return;
@@ -315,6 +315,8 @@ const seedHud = document.getElementById('seed-hud');
 const padHint = document.getElementById('pad-hint');
 const audioStatusEl = document.getElementById('audio-status');
 const btnMute = document.getElementById('btn-mute');
+const lblMute = document.getElementById('lbl-mute');
+const lblFullscreen = document.getElementById('lbl-fullscreen');
 const btnSettings = document.getElementById('btn-settings');
 const btnPause = document.getElementById('btn-pause');
 
@@ -884,13 +886,19 @@ function getOpponentSpecialTag(m) {
 }
 
 function updateHud() {
-  const locked = !audio.isRunning() && !audio.isMuted();
+  const muted = audio.isMuted();
+  const locked = !audio.isRunning() && !muted;
   setHudAttr(document.body, 'data-audio-locked', locked ? 'true' : 'false');
-  setHudText(audioStatusEl, audio.isMuted()
+  setHudAttr(btnMute, 'data-muted', muted ? 'true' : 'false');
+  setHudAttr(btnMute, 'aria-label', muted ? 'Unmute audio' : 'Mute audio');
+  if (lblMute) setHudText(lblMute, muted ? 'Unmute' : 'Mute');
+  setHudText(audioStatusEl, muted
     ? 'Sound: MUTED'
     : audio.isRunning()
       ? 'Sound: ON'
       : 'Sound: Click / Press Key');
+
+  const isCompactRail = hudOverlay?.dataset?.railTier === 'compact';
 
   if (runState) {
     const actIdx = Math.min(2, Math.floor(runState.matchIndex / 3));
@@ -907,11 +915,17 @@ function updateHud() {
     for (let i = 0; i < runState.maxLives; i++) {
       icons += `<span class="licence-icon ${i < runState.lives ? '' : 'lost'}" title="TV Licence fee">${SVG_ICONS.licence}</span>`;
     }
-    setHudHtml(livesHud, `LICENCE FEES ${icons}`);
+    setHudAttr(livesHud, 'aria-label', `${runState.lives} of ${runState.maxLives} TV Licences remaining`);
+    setHudHtml(livesHud, `<span class="lives-lbl">LICENCE FEES</span>${icons}`);
 
     const eff = getEffectivePickups(runState);
     const activeEntries = Object.entries(eff).filter(([, count]) => count > 0);
-    setHudText(hudRigCount, activeEntries.length > 0 ? `${activeEntries.length} ACTIVE` : 'STANDARD');
+    setHudText(
+      hudRigCount,
+      activeEntries.length > 0
+        ? (isCompactRail ? `${activeEntries.length} ON` : `${activeEntries.length} ACTIVE`)
+        : (isCompactRail ? 'STD' : 'STANDARD')
+    );
     if (activeEntries.length === 0) {
       setHudHtml(pickupsHud, '<div class="pickup-empty hud-rail-only">NO MODULES FITTED</div>');
     } else {
@@ -966,8 +980,9 @@ function updateHud() {
     setHudStyle(catBadge, 'color', '');
     setHudStyle(catBadge, 'borderColor', '');
     setHudText(topTitle, 'BBC / ROOM TEN — GRANDSTAND 97');
+    setHudAttr(livesHud, 'aria-label', `Fee points: ${computeUnspentPoints(saveDoc)}`);
     setHudHtml(livesHud, `FEE PTS: ${computeUnspentPoints(saveDoc)}`);
-    setHudText(hudRigCount, 'STANDARD');
+    setHudText(hudRigCount, isCompactRail ? 'STD' : 'STANDARD');
     setHudHtml(pickupsHud, '');
     setHudText(seedHud, 'SEED: —');
   }
@@ -982,7 +997,7 @@ function updateHud() {
     setHudAttr(scoreRowOppEl, 'data-serving', playerServing ? 'false' : 'true');
     setHudHtml(oppNameHud, `${m.oppDef.name.toUpperCase()} ${!playerServing ? '<span id="srv-opp" class="srv-mark">*</span>' : ''}`);
     setHudText(document.getElementById('srv-player'), playerServing ? '*' : '');
-    setHudText(hudRulesTag, m.score.quickDeuce ? 'QUICK DEUCE' : 'WIN BY 2');
+    setHudText(hudRulesTag, m.score.quickDeuce ? (isCompactRail ? 'QUICK' : 'QUICK DEUCE') : (isCompactRail ? 'WIN +2' : 'WIN BY 2'));
 
     const callNames = scoreCallNames(m);
     const scoreCall = getScoreCall(m.score, callNames);
@@ -1006,9 +1021,9 @@ function updateHud() {
 
     const romanAct = ['I', 'II', 'III'][(m.oppDef.act || 1) - 1] || 'I';
     const roleLabel = m.oppDef.id === 'lou_reed'
-      ? 'FINALE BOSS'
+      ? (isCompactRail ? 'FINALE' : 'FINALE BOSS')
       : m.oppDef.isBoss
-        ? 'MINI-BOSS'
+        ? 'BOSS'
         : `ACT ${romanAct}`;
     setHudText(hudOppRole, roleLabel);
     setHudAttr(hudOppRole, 'data-boss', m.oppDef.isBoss ? 'true' : 'false');
@@ -1028,7 +1043,15 @@ function updateHud() {
     }
 
     const patId = resolveActiveBallPattern(saveDoc);
-    setHudText(hudBallTag, (BALL_PATTERNS[patId]?.name || 'TANGO 78').toUpperCase());
+    const shortPatMap = {
+      tango78: 'TANGO',
+      telstar70: 'CLASSIC',
+      testcard: 'TEST',
+      globe97: 'GLOBE',
+      starman: 'BOLT',
+      charter_gold: 'GOLD',
+    };
+    setHudText(hudBallTag, isCompactRail ? (shortPatMap[patId] || 'TANGO') : (BALL_PATTERNS[patId]?.name || 'TANGO 78').toUpperCase());
     const widthPct = Math.round(((m.playerPaddle?.width || 1.55) / 1.55) * 100);
     const speedPct = Math.round((m.playerSpeedMult || 1) * 100);
     const spinPct = Math.round((m.spinMultiplier || 1) * 100);
@@ -1408,7 +1431,7 @@ function renderOverlay() {
           ${resumableRun
             ? `<button class="primary" id="btn-continue-run" type="button">Continue Run (Match ${resumableRun.matchIndex + 1} / 9 · ${resumableRun.lives} licence fee${resumableRun.lives === 1 ? '' : 's'} left)</button>
                <button id="btn-new-run" type="button">Start New Run</button>`
-            : `<button class="primary" id="btn-new-run" type="button">Start New Run (Enter / A)</button>`}
+            : `<button class="primary" id="btn-new-run" type="button">Start New Run <span class="kbd-hint">(Enter / A)</span></button>`}
           <button id="btn-upgrades" type="button">Licence Fee Review (${unspent} pts)</button>
           <button id="btn-open-settings" type="button">Settings &amp; Save</button>
         </div>
@@ -2148,7 +2171,11 @@ input.on('confirm', () => {
 const btnFullscreen = document.getElementById('btn-fullscreen');
 if (btnFullscreen && document.fullscreenEnabled && document.documentElement.requestFullscreen) {
   btnFullscreen.hidden = false;
-  const syncFs = () => { btnFullscreen.textContent = document.fullscreenElement ? 'Exit full' : 'Fullscreen'; };
+  const syncFs = () => {
+    const isFull = Boolean(document.fullscreenElement);
+    if (lblFullscreen) lblFullscreen.textContent = isFull ? 'Exit full' : 'Fullscreen';
+    btnFullscreen.setAttribute('aria-label', isFull ? 'Exit fullscreen' : 'Toggle fullscreen');
+  };
   document.addEventListener('fullscreenchange', syncFs);
   btnFullscreen.onclick = async () => {
     audio.unlockFromGesture();

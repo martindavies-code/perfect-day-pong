@@ -1,4 +1,5 @@
-import { ROOM, viewScale } from './logic.js';
+import { ROOM } from './logic.js';
+import { courtFrame } from './playtest.js';
 
 /**
  * Unified input handler: Mouse (pointer lock + fallback), Gamepad API, Keyboard.
@@ -138,9 +139,9 @@ export function createInputManager(canvas, getSettings) {
         // Map the visible court edges (not the raw screen edges) to the
         // paddle's full range, matching the bounded-fit projection; the outer
         // margin stays reachable past the walls.
-        const s0 = viewScale(rect.width, rect.height);
-        const fx = (s0 * ROOM.halfW) / (rect.width * 0.5);
-        const fy = (s0 * ROOM.halfH) / (rect.height * 0.5);
+        const cf = courtFrame(rect.width, rect.height);
+        const fx = (cf.scaleX * ROOM.halfW) / (rect.width * 0.5);
+        const fy = (cf.scaleY * ROOM.halfH) / (rect.height * 0.5);
         const k = 0.95 + sens * 0.2;
         pointerNormX = Math.max(-1, Math.min(1, (nx / fx) * k));
         pointerNormY = Math.max(-1, Math.min(1, (ny / fy) * k));
@@ -179,9 +180,9 @@ export function createInputManager(canvas, getSettings) {
     if (!(rect.width > 0 && rect.height > 0)) return;
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-    const s0 = viewScale(rect.width, rect.height);
-    const fx = (s0 * ROOM.halfW) / (rect.width * 0.5);
-    const fy = (s0 * ROOM.halfH) / (rect.height * 0.5);
+    const cf = courtFrame(rect.width, rect.height);
+    const fx = (cf.scaleX * ROOM.halfW) / (rect.width * 0.5);
+    const fy = (cf.scaleY * ROOM.halfH) / (rect.height * 0.5);
     const k = 1.0;
     pointerNormX = Math.max(-1, Math.min(1, (nx / fx) * k));
     pointerNormY = Math.max(-1, Math.min(1, (ny / fy) * k));
