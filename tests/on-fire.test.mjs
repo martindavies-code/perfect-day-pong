@@ -75,19 +75,21 @@ function ok(cond, name) {
 }
 
 {
-  // Point end semantics (NBA Jam three-in-a-row): a building streak SURVIVES
-  // the point ending; only mistimed clicks cost it. A lit fire ends at the
-  // point end and takes the streak with it, like its time-out does.
+  // Point end semantics (Martin, 2 Dec): the streak never rolls over between
+  // points. Three timed strikes must land inside ONE point.
   const ts = createTimedStrikeState();
   timedStrikeClick(ts, 1.0); timedStrikeContact(ts, 1.05);
   timedStrikeClick(ts, 3.0); timedStrikeContact(ts, 3.05);
   ok(ts.streak === 2 && !isOnFire(ts, 3.1), 'setup: streak 2, not lit');
   timedStrikePointEnd(ts);
-  ok(ts.streak === 2 && ts.lastClickAt === null && ts.lastContactAt === null, 'building streak survives the point ending');
+  ok(ts.streak === 0 && ts.lastClickAt === null && ts.lastContactAt === null, 'streak is cleared when the point ends');
   timedStrikeClick(ts, 6.0); timedStrikeContact(ts, 6.05);
-  ok(isOnFire(ts, 6.1), 'third timed strike after the point break lights ON FIRE');
+  ok(!isOnFire(ts, 6.1) && ts.streak === 1, 'one strike after the break does not light ON FIRE (no rollover)');
+  timedStrikeClick(ts, 7.0); timedStrikeContact(ts, 7.05);
+  timedStrikeClick(ts, 8.0); timedStrikeContact(ts, 8.05);
+  ok(isOnFire(ts, 8.1), 'three strikes inside one point light ON FIRE');
   timedStrikePointEnd(ts);
-  ok(!isOnFire(ts, 6.2) && ts.streak === 0, 'point ending puts the fire out and takes the lit streak');
+  ok(!isOnFire(ts, 8.2) && ts.streak === 0, 'point ending puts the fire out and clears the streak');
   // A parked (pre-contact) click is cleared at the point end, not judged.
   const ts3 = createTimedStrikeState();
   timedStrikeClick(ts3, 2.0);
