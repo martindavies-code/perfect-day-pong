@@ -1,5 +1,14 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 6 December: Route Map Graphics Overhaul & Deuce Music Fix (`feat/route-map-visuals-and-deuce-music` -> `main`)
+- **Route map visual overhaul & layout fixes (`route-map.js`, `main.js`, `style.css`)**:
+  - Rebuilt the route map SVG as a BBC Master Control / Factory Records broadcast schematic: blueprint grid chambers with gradient washes, dark studio header bars, slanted Act badges (`#0e151a` on `#01ae42` for Act II, removing the low-contrast cyan-stroke rule), live 3-pip Act progress indicators, recessed conduit tracks beneath animated active signal paths, metallic bevelled nodes with boss auras and studio nameplates sized by character width, solid vertical headers layered above inter-act cables, upgraded `<summary>` telemetry badges, and upright `bbc97` support.
+  - Moved the active `PICKUP` callout badge out of intersecting branch curves into a dedicated bottom telemetry rail (horizontal) and left telemetry rail (vertical) with a glowing dashed leader stem and zero text/shape collisions.
+- **Deuce music & Act III pad harmony fix (`audio.js`, `tests/audio-motif.test.mjs`)**:
+  - Removed the `isDeuceBreakdown` channel dropouts in `scheduleChipStep` and `scheduleStep` that silenced drums, bass, arpeggios, counter-melody, and the Perfect Day lead on Deuce; Deuce now lifts the arrangement to high-energy layers (`layer >= 2`) instead of leaving bare hi-hats and an out-of-key pad.
+  - Updated `triggerWarmPad` from hardcoded major-7th `[0, 4, 7, 11]` to diatonic `[0, third, 7, 12]` respecting each bar's major/minor chord quality, added smooth `delayNode.delayTime` slewing on tempo changes, and added a full-loop Deuce + Act III harmonic/lead continuity test in `tests/audio-motif.test.mjs`.
+- **Verified**: `npm test` (all 19 suites including `audio-motif.test.mjs` and `chiptune.test.mjs`), `npm run test:ui` (`ui-progression.test.mjs` + `audit-polish.test.mjs` across all 5 viewports × 5 screens, `0` violations/errors), `npm run test:skins`, and headless Chrome route geometry/screenshot inspection across Act I/II/III desktop, vertical mobile, and `bbc97` skin.
+
 ## 6 December: Full Typeface Unification & WCAG 2.2 AA Audit (`feat/typeface-and-a11y-audit` -> `main`)
 - **Unified neo-grotesque typeface (`style.css`, `renderer.js`)**:
   - Unified all menus, HUDs, buttons, select dropdowns, badges, route map labels, and canvas callouts (`REAP!`) onto the clean upright `--font-sans` neo-grotesque (`'Helvetica Neue', Arial, system-ui, -apple-system, 'Segoe UI', sans-serif`) from the topbar, with `font-variant-numeric: tabular-nums` on scores, counters, percentages, and telemetry. Preserved `--font-ticker` monospace strictly for the `.vidiprinter` ticker and Gill Sans for the unlockable `bbc97` skin.

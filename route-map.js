@@ -38,11 +38,72 @@ const SHORT_NAMES = {
 };
 
 const RM_DEFS = `<defs>
-  <radialGradient id="rm-g-node" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#3a4f7e"/><stop offset="1" stop-color="#0f1a35"/></radialGradient>
-  <radialGradient id="rm-g-past" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#0081cc"/></radialGradient>
-  <radialGradient id="rm-g-now" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#56626d"/><stop offset="1" stop-color="#1d2329"/></radialGradient>
-  <radialGradient id="rm-g-boss" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#8f2820"/><stop offset="1" stop-color="#2a0e0c"/></radialGradient>
-  <filter id="rm-glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <pattern id="rm-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+    <path d="M 16 0 L 0 0 0 16" fill="none" stroke="rgba(255,255,255,0.038)" stroke-width="0.75"/>
+    <circle cx="0" cy="0" r="0.7" fill="rgba(255,255,255,0.07)"/>
+  </pattern>
+  <linearGradient id="rm-chamber-bg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#1b232c"/>
+    <stop offset="100%" stop-color="#12171e"/>
+  </linearGradient>
+  <linearGradient id="rm-head-bg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#222c37"/>
+    <stop offset="100%" stop-color="#151b22"/>
+  </linearGradient>
+  <linearGradient id="rm-act-wash-1" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#0081cc" stop-opacity="0.20"/>
+    <stop offset="55%" stop-color="#0081cc" stop-opacity="0.03"/>
+    <stop offset="100%" stop-color="#0081cc" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="rm-act-wash-2" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#01ae42" stop-opacity="0.20"/>
+    <stop offset="55%" stop-color="#01ae42" stop-opacity="0.03"/>
+    <stop offset="100%" stop-color="#01ae42" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="rm-act-wash-3" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#e22319" stop-opacity="0.20"/>
+    <stop offset="55%" stop-color="#e22319" stop-opacity="0.03"/>
+    <stop offset="100%" stop-color="#e22319" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="rm-g-node" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#313e4d"/>
+    <stop offset="100%" stop-color="#171f28"/>
+  </linearGradient>
+  <linearGradient id="rm-g-past" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="100%" stop-color="#d7e1eb"/>
+  </linearGradient>
+  <linearGradient id="rm-g-now" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#3e5e7c"/>
+    <stop offset="100%" stop-color="#1b2b3b"/>
+  </linearGradient>
+  <linearGradient id="rm-g-miniboss" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#183f2c"/>
+    <stop offset="100%" stop-color="#0d1e17"/>
+  </linearGradient>
+  <linearGradient id="rm-g-boss" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#741a15"/>
+    <stop offset="100%" stop-color="#240908"/>
+  </linearGradient>
+  <linearGradient id="rm-g-gem-active" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#7ce0ff"/>
+    <stop offset="100%" stop-color="#006bb3"/>
+  </linearGradient>
+  <linearGradient id="rm-g-gem-past" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#4ce888"/>
+    <stop offset="100%" stop-color="#008f36"/>
+  </linearGradient>
+  <filter id="rm-glow" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="2.4" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="rm-edge-glow" x="-25%" y="-25%" width="150%" height="150%">
+    <feGaussianBlur stdDeviation="1.8" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="rm-shadow" x="-30%" y="-30%" width="160%" height="175%">
+    <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#000000" flood-opacity="0.48"/>
+  </filter>
 </defs>`;
 
 
@@ -51,7 +112,13 @@ let upright = false;
 export function setRouteSkin(skin) { upright = skin === 'bbc97'; }
 const SLANT_88 = Math.tan((17 * Math.PI) / 180);
 const slantNow = () => (upright ? 0 : SLANT_88);
-const headCut = () => (upright ? 0 : 7);
+function slantRectPts(x, y, w, h) {
+  const s = h * slantNow();
+  return [
+    [x + s / 2, y], [x + w + s / 2, y],
+    [x + w - s / 2, y + h], [x - s / 2, y + h],
+  ].map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+}
 function blockPts(x, y, r, grow = 0) {
   const h = (r + grow) * 1.62, w = (r + grow) * 1.5, s = h * slantNow();
   return [
@@ -61,9 +128,30 @@ function blockPts(x, y, r, grow = 0) {
 }
 function nodeShape(x, y, r, kind) {
   const grow = kind === 'miniboss' ? 2 : 0;
-  const barW = (r + grow) * 1.5, barY = y + (r + grow) * 0.81 + 2.2, s = 3.2 * slantNow();
-  return `<polygon points="${blockPts(x, y, r, grow)}" class="rm-shape"/>`
-    + `<polygon points="${(x - barW / 2 + s + 2).toFixed(1)},${barY.toFixed(1)} ${(x + barW / 2 + 2).toFixed(1)},${barY.toFixed(1)} ${(x + barW / 2 - s + 2).toFixed(1)},${(barY + 3.2).toFixed(1)} ${(x - barW / 2 + 2).toFixed(1)},${(barY + 3.2).toFixed(1)}" class="rm-bar"/>`;
+  const barW = (r + grow) * 1.5, barY = y + (r + grow) * 0.81 + 2.4, s = 3.5 * slantNow();
+  const bevel = kind === 'boss' || kind === 'miniboss' ? blockPts(x, y, r, grow - 2.2) : blockPts(x, y, r, grow - 2);
+  return `<polygon points="${blockPts(x, y, r, grow)}" class="rm-shape" filter="url(#rm-shadow)"/>`
+    + `<polygon points="${bevel}" class="rm-bevel"/>`
+    + `<polygon points="${(x - barW / 2 + s + 1.5).toFixed(1)},${barY.toFixed(1)} ${(x + barW / 2 + 1.5).toFixed(1)},${barY.toFixed(1)} ${(x + barW / 2 - s + 1.5).toFixed(1)},${(barY + 3.5).toFixed(1)} ${(x - barW / 2 + 1.5).toFixed(1)},${(barY + 3.5).toFixed(1)}" class="rm-bar"/>`;
+}
+function renderActPips(stages, act, xRight, yMid, col) {
+  const actStages = stages.filter((s) => s.act === act);
+  return actStages.map((s, idx) => {
+    const px = xRight - (actStages.length - idx) * 10;
+    const stateCls = s.past ? 'past' : s.current ? 'now' : 'todo';
+    const fill = s.past ? col : s.current ? '#ffffff' : 'rgba(255,255,255,0.16)';
+    return `<polygon points="${slantRectPts(px, yMid - 5.5, 6.5, 11)}" fill="${fill}" class="rm-act-pip ${stateCls}"/>`;
+  }).join('');
+}
+function nameplateWidth(txt, fontPx) {
+  const s = String(txt || '');
+  let w = 0;
+  for (const ch of s) {
+    if (ch >= 'A' && ch <= 'Z') w += fontPx >= 14 ? 9.8 : 8.2;
+    else if (ch === '.' || ch === ' ' || ch === 'i' || ch === 'l' || ch === 'I') w += fontPx >= 14 ? 5.2 : 4.4;
+    else w += fontPx >= 14 ? 8.2 : 7.0;
+  }
+  return Math.max(fontPx >= 14 ? 56 : 46, Math.round(w + (fontPx >= 14 ? 18 : 14)));
 }
 
 function escAttr(s) {
@@ -201,15 +289,15 @@ export function buildRouteMapModel(run) {
 }
 
 function laneCoordH(lane) {
-  if (lane === 'top') return 74;
-  if (lane === 'bot') return 154;
-  return 114;
+  if (lane === 'top') return 84;
+  if (lane === 'bot') return 176;
+  return 130;
 }
 
 function laneCoordV(lane) {
-  if (lane === 'top') return 130;
-  if (lane === 'bot') return 250;
-  return 190;
+  if (lane === 'top') return 140;
+  if (lane === 'bot') return 260;
+  return 200;
 }
 
 function renderCheckGlyph(x, y, color = '#ffffff') {
@@ -254,21 +342,40 @@ function renderNodeIconSvg(kind, oppId, x, y, r, color) {
 export function renderRouteMapSvg(run, { vertical = false, interactive = false } = {}) {
   const model = buildRouteMapModel(run);
   const actAccents = [ACTS[0].accent, ACTS[1].accent, ACTS[2].accent];
+  const activeStage = model.stages.find((s) => s.current)
+    || model.stages[Math.min(8, (model.matchIndex || 0) + (model.status === 'choose_pickup' ? 1 : 0))]
+    || model.stages[0];
+  const activeAct = activeStage?.act || 1;
 
   if (!vertical) {
     const vbW = 780;
-    const vbH = 222;
-    const stageX = [54, 138, 222, 314, 400, 488, 574, 650, 728];
+    const vbH = 252;
+    const stageX = [48, 133, 218, 306, 391, 476, 570, 650, 730];
 
     const actBands = [
-      { act: 1, title: 'ACT I · WARM-UP', x0: 14, x1: 266, col: actAccents[0] },
-      { act: 2, title: 'ACT II · RUNNING ORDER', x0: 272, x1: 530, col: actAccents[1] },
-      { act: 3, title: 'ACT III · FINALE', x0: 536, x1: 766, col: actAccents[2] },
-    ].map((b) => `
-      <rect x="${b.x0}" y="8" width="${b.x1 - b.x0}" height="204" fill="${b.col}" fill-opacity="0.07" stroke="${b.col}" stroke-opacity="0.35" stroke-width="1"/>
-      <polygon points="${b.x0},8 ${b.x1},8 ${b.x1 - headCut()},28 ${b.x0 - 0},28" fill="${b.col}" fill-opacity="0.9" class="rm-act-head"/>
-      <text x="${b.x0 + 10}" y="22" class="rm-act-label" fill="#ffffff">${b.title}</text>
-    `).join('');
+      { act: 1, badge: 'ACT I', title: 'WARM-UP', x0: 8, x1: 258, col: actAccents[0], badgeFill: '#006bb3', badgeInk: '#ffffff' },
+      { act: 2, badge: 'ACT II', title: 'RUNNING ORDER', x0: 266, x1: 516, col: actAccents[1], badgeFill: '#01ae42', badgeInk: '#0e151a' },
+      { act: 3, badge: 'ACT III', title: 'FINALE', x0: 524, x1: 772, col: actAccents[2], badgeFill: '#c91f16', badgeInk: '#ffffff' },
+    ].map((b) => {
+      const isNow = b.act === activeAct;
+      const w = b.x1 - b.x0;
+      const headerCls = `rm-act-chamber${isNow ? ' is-active' : ''}`;
+      return `
+        <g class="${headerCls}" data-act="${b.act}">
+          <rect x="${b.x0}" y="8" width="${w}" height="206" rx="2" fill="url(#rm-chamber-bg)" stroke="${b.col}" stroke-opacity="${isNow ? '0.68' : '0.30'}" stroke-width="${isNow ? '1.3' : '1'}"/>
+          <rect x="${b.x0}" y="8" width="${w}" height="206" rx="2" fill="url(#rm-grid)"/>
+          <rect x="${b.x0}" y="8" width="${w}" height="206" rx="2" fill="url(#rm-act-wash-${b.act})" fill-opacity="${isNow ? '1' : '0.45'}"/>
+          <rect x="${b.x0}" y="8" width="${w}" height="26" fill="url(#rm-head-bg)"/>
+          <rect x="${b.x0}" y="8" width="${w}" height="3" fill="${b.col}"/>
+          <line x1="${b.x0}" y1="34" x2="${b.x1}" y2="34" stroke="${b.col}" stroke-opacity="0.32" stroke-width="1"/>
+          <path d="M ${b.x0} 204 L ${b.x0} 214 L ${b.x0 + 10} 214 M ${b.x1 - 10} 214 L ${b.x1} 214 L ${b.x1} 204" fill="none" stroke="${b.col}" stroke-opacity="0.55" stroke-width="1.2"/>
+          <polygon points="${slantRectPts(b.x0 + 8, 13, 60, 18)}" fill="${b.badgeFill}" class="rm-act-badge"/>
+          <text x="${b.x0 + 38}" y="26" text-anchor="middle" class="rm-act-badge-txt" fill="${b.badgeInk}">${b.badge}</text>
+          <text x="${b.x0 + 75}" y="26" class="rm-act-label" fill="#f0f5fa">${b.title}</text>
+          ${renderActPips(model.stages, b.act, b.x1 - 6, 22, b.col)}
+        </g>
+      `;
+    }).join('');
 
     const edgesSvg = model.edges.map((e) => {
       const x1 = stageX[e.fromStage];
@@ -287,18 +394,26 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         e.crossLink ? 'cross' : '',
       ].filter(Boolean).join(' ');
       const oppAttr = e.targetOppId ? ` data-route-edge-opp="${escAttr(e.targetOppId)}"` : '';
-      return `<path d="${d}" class="${cls}"${oppAttr}/>`;
+      return `<path d="${d}" class="rm-edge-track"/><path d="${d}" class="${cls}"${oppAttr}/>`;
     }).join('');
 
     const checkpointsSvg = model.checkpoints.map((cp) => {
       const mx = (stageX[cp.afterStage] + stageX[cp.afterStage + 1]) * 0.5;
-      const my = 114;
+      const my = 130;
       const cls = ['rm-pickup', cp.past ? 'past' : '', cp.active ? 'active' : ''].filter(Boolean).join(' ');
+      const pillX = Math.max(44, Math.min(736, mx));
+      const dx = pillX - mx;
       return `
         <g class="${cls}" transform="translate(${mx},${my})">
-          ${cp.active ? `<circle r="11" class="rm-pickup-halo"/>` : ''}
-          <polygon points="0,-5.5 5.5,0 0,5.5 -5.5,0" class="rm-pickup-gem"/>
-          ${cp.active ? `<rect x="-24" y="-34" width="48" height="15" rx="2" class="rm-pickup-pill"/><text y="-23" text-anchor="middle" class="rm-pickup-lbl">PICKUP</text>` : ''}
+          ${cp.active ? `
+            <line x1="0" y1="11" x2="${dx.toFixed(1)}" y2="92" class="rm-pickup-stem"/>
+            <circle cx="${dx.toFixed(1)}" cy="92" r="2.2" fill="#7fd0ff"/>
+            <circle r="15" class="rm-pickup-halo rm-pickup-halo-outer"/>
+            <circle r="10.5" class="rm-pickup-halo"/>
+          ` : ''}
+          <polygon points="0,-7.5 7.5,0 0,7.5 -7.5,0" class="rm-pickup-gem"/>
+          <polygon points="0,-3.5 3.5,0 0,3.5 -3.5,0" class="rm-pickup-core"/>
+          ${cp.active ? `<rect x="${(dx - 38).toFixed(1)}" y="91" width="76" height="24" rx="3" class="rm-pickup-pill"/><text x="${dx.toFixed(1)}" y="107.5" text-anchor="middle" class="rm-pickup-lbl">PICKUP</text>` : ''}
         </g>
       `;
     }).join('');
@@ -318,12 +433,15 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         const y = laneCoordH(br.lane);
         const r = st.kind === 'boss' ? 20 : st.kind === 'miniboss' ? 16 : st.kind === 'headliner' ? 14 : 13;
         const canPick = interactive && br.offered && br.oppId;
-        const labelY = br.lane === 'top' ? y - r - 6 : y + r + 13;
+        const labelY = br.lane === 'top' ? y - r - 12 : y + r + 17;
+        const pw = nameplateWidth(br.short, 12);
         const hitCls = [
           'rm-node-item',
           br.past ? 'past' : '',
           br.offered ? 'offered' : '',
           br.mystery ? 'mystery' : '',
+          st.kind === 'boss' ? 'boss finale' : '',
+          st.kind === 'miniboss' ? 'miniboss' : '',
           canPick ? 'clickable' : '',
         ].filter(Boolean).join(' ');
         const oppAttr = br.oppId ? ` data-route-opp="${escAttr(br.oppId)}"` : '';
@@ -337,13 +455,13 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
           x,
           y,
           r,
-          br.past ? '#232a31' : st.current ? '#ffffff' : actCol
+          br.past ? '#1c232b' : st.current ? '#ffffff' : actCol
         );
 
         const shape = nodeShape(x, y, r, st.kind);
 
         const innerTxt = br.past
-          ? renderCheckGlyph(x, y, '#ffffff')
+          ? renderCheckGlyph(x, y, '#1c232b')
           : iconMarkup
             ? iconMarkup
             : br.mystery
@@ -353,10 +471,11 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         return `
           <g class="${hitCls}"${oppAttr}${roleAttrs}>
             ${titleEl}
+            ${(st.kind === 'boss' || st.kind === 'miniboss') ? `<polygon points="${blockPts(x, y, r, 6)}" class="rm-boss-aura ${st.kind}"/>` : ''}
             ${br.offered || (st.current && !br.mystery) ? `<polygon points="${blockPts(x, y, r, 4.5)}" class="rm-ring"/>` : ''}
             ${shape}
             ${innerTxt}
-            ${br.mystery ? '' : `<text x="${x}" y="${labelY}" text-anchor="middle" class="rm-name">${escAttr(br.short)}</text>`}
+            ${br.mystery ? '' : `<rect x="${(x - pw / 2).toFixed(1)}" y="${(labelY - 11.5).toFixed(1)}" width="${pw}" height="15" rx="2.5" class="rm-name-bg"/><text x="${x}" y="${labelY}" text-anchor="middle" class="rm-name">${escAttr(br.short)}</text>`}
           </g>
         `;
       }).join('');
@@ -377,18 +496,35 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
 
   // Vertical layout (<= 600px screens)
   const vbW = 320;
-  const vbH = 620;
-  const stageY = [46, 114, 182, 250, 318, 386, 452, 514, 578];
+  const vbH = 724;
+  const stageY = [58, 122, 186, 302, 366, 430, 546, 610, 672];
 
-  const actBands = [
-    { act: 1, title: 'ACT I', sub: 'WARM-UP', y0: 10, y1: 208, col: actAccents[0] },
-    { act: 2, title: 'ACT II', sub: 'RUNNING ORDER', y0: 214, y1: 414, col: actAccents[1] },
-    { act: 3, title: 'ACT III', sub: 'FINALE', y0: 420, y1: 612, col: actAccents[2] },
-  ].map((b) => `
-    <rect x="8" y="${b.y0}" width="304" height="${b.y1 - b.y0}" fill="${b.col}" fill-opacity="0.07" stroke="${b.col}" stroke-opacity="0.35" stroke-width="1"/>
-    <polygon points="8,${b.y0} 312,${b.y0} ${312 - headCut()},${b.y0 + 26} 8,${b.y0 + 26}" fill="${b.col}" fill-opacity="0.9" class="rm-act-head"/>
-    <text x="16" y="${b.y0 + 18}" class="rm-act-label" fill="#ffffff">${b.title}</text>
-    ${b.sub.split(' ').map((word, i) => `<text x="16" y="${b.y0 + 37 + i * 17}" class="rm-act-sub" fill="${b.col}">${word}</text>`).join('')}
+  const actSpecs = [
+    { act: 1, badge: 'ACT I', title: 'WARM-UP', y0: 8, y1: 228, col: actAccents[0], badgeFill: '#006bb3', badgeInk: '#ffffff' },
+    { act: 2, badge: 'ACT II', title: 'RUNNING ORDER', y0: 252, y1: 472, col: actAccents[1], badgeFill: '#01ae42', badgeInk: '#0e151a' },
+    { act: 3, badge: 'ACT III', title: 'FINALE', y0: 496, y1: 716, col: actAccents[2], badgeFill: '#c91f16', badgeInk: '#ffffff' },
+  ];
+  const actFrames = actSpecs.map((b) => {
+    const isNow = b.act === activeAct;
+    const h = b.y1 - b.y0;
+    return `
+      <g class="rm-act-chamber${isNow ? ' is-active' : ''}" data-act="${b.act}">
+        <rect x="8" y="${b.y0}" width="304" height="${h}" rx="2" fill="url(#rm-chamber-bg)" stroke="${b.col}" stroke-opacity="${isNow ? '0.68' : '0.30'}" stroke-width="${isNow ? '1.3' : '1'}"/>
+        <rect x="8" y="${b.y0}" width="304" height="${h}" rx="2" fill="url(#rm-grid)"/>
+        <rect x="8" y="${b.y0}" width="304" height="${h}" rx="2" fill="url(#rm-act-wash-${b.act})" fill-opacity="${isNow ? '1' : '0.45'}"/>
+      </g>
+    `;
+  }).join('');
+  const actHeaders = actSpecs.map((b) => `
+    <g class="rm-act-head-group" data-act="${b.act}">
+      <rect x="8" y="${b.y0}" width="304" height="26" fill="url(#rm-head-bg)"/>
+      <rect x="8" y="${b.y0}" width="304" height="3" fill="${b.col}"/>
+      <line x1="8" y1="${b.y0 + 26}" x2="312" y2="${b.y0 + 26}" stroke="${b.col}" stroke-opacity="0.32" stroke-width="1"/>
+      <polygon points="${slantRectPts(16, b.y0 + 5, 68, 18)}" fill="${b.badgeFill}" class="rm-act-badge"/>
+      <text x="50" y="${b.y0 + 19}" text-anchor="middle" class="rm-act-badge-txt" fill="${b.badgeInk}">${b.badge}</text>
+      <text x="92" y="${b.y0 + 19}" class="rm-act-label" fill="#f0f5fa">${b.title}</text>
+      ${renderActPips(model.stages, b.act, 306, b.y0 + 14, b.col)}
+    </g>
   `).join('');
 
   const edgesSvg = model.edges.map((e) => {
@@ -408,18 +544,24 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
       e.crossLink ? 'cross' : '',
     ].filter(Boolean).join(' ');
     const oppAttr = e.targetOppId ? ` data-route-edge-opp="${escAttr(e.targetOppId)}"` : '';
-    return `<path d="${d}" class="${cls}"${oppAttr}/>`;
+    return `<path d="${d}" class="rm-edge-track"/><path d="${d}" class="${cls}"${oppAttr}/>`;
   }).join('');
 
   const checkpointsSvg = model.checkpoints.map((cp) => {
-    const mx = 190;
+    const mx = 200;
     const my = (stageY[cp.afterStage] + stageY[cp.afterStage + 1]) * 0.5;
     const cls = ['rm-pickup', cp.past ? 'past' : '', cp.active ? 'active' : ''].filter(Boolean).join(' ');
     return `
       <g class="${cls}" transform="translate(${mx},${my})">
-        ${cp.active ? `<circle r="11" class="rm-pickup-halo"/>` : ''}
-        <polygon points="0,-5.5 5.5,0 0,5.5 -5.5,0" class="rm-pickup-gem"/>
-        ${cp.active ? `<rect x="13" y="-9" width="56" height="18" rx="2" class="rm-pickup-pill"/><text x="41" y="4.5" text-anchor="middle" class="rm-pickup-lbl">PICKUP</text>` : ''}
+        ${cp.active ? `
+          <line x1="-114" y1="0" x2="-11" y2="0" class="rm-pickup-stem"/>
+          <circle cx="-114" cy="0" r="2.2" fill="#7fd0ff"/>
+          <circle r="15" class="rm-pickup-halo rm-pickup-halo-outer"/>
+          <circle r="10.5" class="rm-pickup-halo"/>
+        ` : ''}
+        <polygon points="0,-7.5 7.5,0 0,7.5 -7.5,0" class="rm-pickup-gem"/>
+        <polygon points="0,-3.5 3.5,0 0,3.5 -3.5,0" class="rm-pickup-core"/>
+        ${cp.active ? `<rect x="-187" y="-13" width="76" height="26" rx="3" class="rm-pickup-pill"/><text x="-149" y="5" text-anchor="middle" class="rm-pickup-lbl">PICKUP</text>` : ''}
       </g>
     `;
   }).join('');
@@ -444,6 +586,8 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         br.past ? 'past' : '',
         br.offered ? 'offered' : '',
         br.mystery ? 'mystery' : '',
+        st.kind === 'boss' ? 'boss finale' : '',
+        st.kind === 'miniboss' ? 'miniboss' : '',
         canPick ? 'clickable' : '',
       ].filter(Boolean).join(' ');
       const oppAttr = br.oppId ? ` data-route-opp="${escAttr(br.oppId)}"` : '';
@@ -457,35 +601,40 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         x,
         y,
         r,
-        br.past ? '#232a31' : st.current ? '#ffffff' : actCol
+        br.past ? '#1c232b' : st.current ? '#ffffff' : actCol
       );
 
       const shape = nodeShape(x, y, r, st.kind);
 
       const innerTxt = br.past
-        ? renderCheckGlyph(x, y, '#ffffff')
+        ? renderCheckGlyph(x, y, '#1c232b')
         : iconMarkup
           ? iconMarkup
           : br.mystery
             ? renderMysteryGlyph(x, y)
-            : `<text x="${x}" y="${y + 4}" text-anchor="middle" class="rm-num">${st.matchNum}</text>`;
+            : `<text x="${x}" y="${y + 4.5}" text-anchor="middle" class="rm-num">${st.matchNum}</text>`;
 
       let lblX = x;
-      let lblY = y + r + 13;
+      let lblY = y + r + 17;
       let anchor = 'middle';
+      const pw = nameplateWidth(br.short, 14);
+      let bgX = lblX - pw / 2;
       if (br.lane === 'mid') {
-        lblX = x + r + 10;
-        lblY = y + 4;
-        anchor = 'start';
+        // Anchor left of the spine where 150px+ of wide-open corridor space avoids right-edge clipping
+        lblX = x - r - 12;
+        lblY = y + 5;
+        anchor = 'end';
+        bgX = lblX - pw + 7;
       }
 
       return `
         <g class="${hitCls}"${oppAttr}${roleAttrs}>
           ${titleEl}
+          ${(st.kind === 'boss' || st.kind === 'miniboss') ? `<polygon points="${blockPts(x, y, r, 6)}" class="rm-boss-aura ${st.kind}"/>` : ''}
           ${br.offered || (st.current && !br.mystery) ? `<polygon points="${blockPts(x, y, r, 4.5)}" class="rm-ring"/>` : ''}
           ${shape}
           ${innerTxt}
-          ${br.mystery ? '' : `<text x="${lblX}" y="${lblY}" text-anchor="${anchor}" class="rm-name">${escAttr(br.short)}</text>`}
+          ${br.mystery ? '' : `<rect x="${bgX.toFixed(1)}" y="${(lblY - 13).toFixed(1)}" width="${pw}" height="17" rx="2.5" class="rm-name-bg"/><text x="${lblX}" y="${lblY}" text-anchor="${anchor}" class="rm-name">${escAttr(br.short)}</text>`}
         </g>
       `;
     }).join('');
@@ -496,8 +645,9 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
   return `
     <svg class="route-svg route-svg-v" viewBox="0 0 ${vbW} ${vbH}" role="img" aria-label="Nine-match roguelike route map">
       ${RM_DEFS}
-      ${actBands}
+      ${actFrames}
       <g class="rm-edges">${edgesSvg}</g>
+      ${actHeaders}
       <g class="rm-pickups">${checkpointsSvg}</g>
       <g class="rm-nodes">${nodesSvg}</g>
     </svg>
