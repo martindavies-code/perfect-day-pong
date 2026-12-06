@@ -1,5 +1,17 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 6 December: Post-loss Main Menu return & chiptune harmonic audit (`feat/loss-menu-and-chiptune-audit` -> `main`)
+- **Post-loss navigation (`main.js`)**:
+  - Added **Return to Main Menu** (`#btn-lost-menu`) alongside `Replay <Opponent>` on the `match_lost_life` ("Licence Lapsed") overlay. Cancels lingering announcer speech, clears active match/run state, syncs audio off, returns to the title card, and keeps the local run snapshot intact so **Continue Run** resumes at 0–0 with remaining licences/pickups.
+- **Chiptune harmony & final-phrase audit (`audio.js`, `tests/audio-motif.test.mjs`)**:
+  - Fixed 4 harmonic clashes in *"you just keep me hanging on"* (bars 12–15) and the surrounding chorus:
+    1. Replaced `note.midi + chord.third - 12` in `layer >= 3` with an octave doubling (`note.midi - 12`), eliminating out-of-key **Db5, E5, and 2-bar held B4** clashes against Eb major.
+    2. Re-aligned `COUNTER_RIFF_MID` (bar 5 Eb, bar 6 Bb) and `COUNTER_RIFF_END` (bars 14–15 strictly Eb-G-Bb triad tones, removing clashing D6s) at clean supportive gains (`0.09` / `0.095`).
+    3. Removed the out-of-key `semi = 5` (`Ab`) note at step 15 of `bassSteps`, keeping the sub-bass on pure root/fifth/octave (`12`).
+    4. Gated `chipLead` slapback echo to held notes (`lenSteps >= 6`, `0.16` gain) so fast 4-step vocal phrases do not smear adjacent semitones.
+  - Added a 256-step full-loop Bb-major harmonic audit in `tests/audio-motif.test.mjs` asserting zero out-of-key pitch classes across all pulse/bass voices.
+- **Verified**: `npm test` (all 19 suites including `audio-motif.test.mjs` + `chiptune.test.mjs`), `npm run test:ui`, `npm run test:skins`, and targeted `1280x720` headless Chrome check of the **Licence Lapsed** screen and **Return to Main Menu** transition (`0` errors).
+
 ## 6 December: Static walls, 3D ball trail, blazing fire FX & peripheral Reap cues (`feat/static-walls-trail-fire-reap` -> `main`)
 - **Static court walls (`renderer.js`)**:
   - Removed the continuous 8s horizontal transmit-scanline sweep and hid the 24 downward-drifting gravity wall chevrons during normal play (`gravityY <= 0`), so the court walls stay static unless an opponent power-up actively flips gravity (David Bowie's rising golden wall chevrons after point 3).

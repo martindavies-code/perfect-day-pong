@@ -16,8 +16,9 @@ function node(kind) {
     set(t, k, v) { if (k === 'type' && rec) rec.type = v; else t[k] = v; return true; },
   });
 }
+let activeCtx = null;
 class FakeCtx {
-  constructor() { this.currentTime = 1; this.state = 'running'; this.sampleRate = 44100; this.destination = node('dest'); this.listener = { setPosition() {}, setOrientation() {} }; }
+  constructor() { this.currentTime = 1; this.state = 'running'; this.sampleRate = 44100; this.destination = node('dest'); this.listener = { setPosition() {}, setOrientation() {} }; activeCtx = this; }
   createOscillator() { return node('osc'); }
   createBuffer() { return { getChannelData: () => new Float32Array(2048) }; }
   resume() { return Promise.resolve(); } suspend() { return Promise.resolve(); } close() { return Promise.resolve(); }
@@ -47,9 +48,46 @@ const hit = started.find(s => Math.abs(s.freq - midiToFreq(74) * 1.4) < 0.5);
 assert.ok(hit, 'First racket hit plays the first lead note');
 eng.playImpact({ type: 'wall', surface: 'left', x: 1, y: 0, z: 1 });
 eng.playImpact({ type: 'miss', side: 'opponent', x: 0, y: 0, z: 1 });
+const { PERFECT_DAY_MOTIF } = await import('../perfectday.js');
+// Full 256-step harmonic audit across PERFECT_DAY_MOTIF at Lift intensity (bars 12-15):
+// no out-of-key pitch classes (Db, E, Gb, Ab, B) should creep into pulse or sub-bass voices.
+{
+  const auditEng = createAudioEngine(() => settings);
+  assert.equal(await auditEng.unlockFromGesture(), true);
+  started.length = 0;
+  auditEng.setMotif(PERFECT_DAY_MOTIF);
+  auditEng.setMatchState({ playing: true, bpm: 124, intensity: 2 });
+  activeCtx.currentTime += 31.2; // > 16 bars at 124 BPM (~30.97s)
+  await new Promise(r => setTimeout(r, 80));
+
+  const validBbKey = new Set([10, 0, 2, 3, 5, 7, 9]); // Bb major: Bb, C, D, Eb, F, G, A
+  const noteNames = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const badNotes = [];
+  for (const s of started) {
+    if (!s.freq || s.freq <= 0) continue;
+    // Skip drum sweep triangles: kick starts 310 Hz, snare 240 Hz, toms 260/220/185/150 Hz.
+    // Bass triangles are MIDI-derived <= 140 Hz (or pulse harmonics); check all pulse + MIDI triangle notes.
+    const midiFloat = 69 + 12 * Math.log2(s.freq / 440);
+    const rounded = Math.round(midiFloat);
+    if (s.type === 'triangle' && Math.abs(midiFloat - rounded) < 0.02 && s.freq >= 145) {
+      // Tom/snare pitch-sweep triangles fall on exact non-MIDI or >145 Hz; skip drum sweeps
+      continue;
+    }
+    if (s.type === 'pulse' || (s.type === 'triangle' && s.freq < 145)) {
+      const pc = ((rounded % 12) + 12) % 12;
+      if (!validBbKey.has(pc)) {
+        badNotes.push({ type: s.type, freq: Math.round(s.freq * 10) / 10, note: noteNames[pc], t: Math.round(s.t * 100) / 100 });
+      }
+    }
+  }
+  assert.deepEqual(badNotes, [], `Full-loop PERFECT_DAY_MOTIF must stay strictly in Bb major (found out-of-key notes: ${JSON.stringify(badNotes.slice(0, 8))})`);
+  assert.ok(started.filter(s => s.type === 'pulse').length > 200, 'All 16 bars of pulse arpeggio/lead were audited');
+  auditEng.destroy();
+}
+
 // Removing the tune restores the built-in house track.
 eng.setMotif(null);
 assert.equal(eng.hasMotif(), false);
 eng.destroy();
-console.log('Audio engine lead-tune scheduling and racket-hit integration passed.');
+console.log('Audio engine lead-tune scheduling, harmonic audit, and racket-hit integration passed.');
 process.exit(0);

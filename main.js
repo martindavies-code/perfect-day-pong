@@ -1863,11 +1863,21 @@ function renderOverlay() {
         <div class="interstitial-box">${renderCardHtml(lastInterstitial)}</div>
         <div class="btn-row">
           <button class="primary" id="btn-retry-opp" type="button">Replay ${opp.name}</button>
+          <button id="btn-lost-menu" type="button">Return to Main Menu</button>
         </div>
         ${renderRouteHtml({ open: false, interactive: false })}
       </div>
     `;
     document.getElementById('btn-retry-opp').onclick = () => beginCurrentMatch();
+    document.getElementById('btn-lost-menu').onclick = () => {
+      persistRunSnapshot();
+      scoreAnnouncer.cancel();
+      runState = null;
+      matchState = null;
+      screen = 'title';
+      syncAudioTrack();
+      renderOverlay();
+    };
   } else if (screen === 'run_end' && lastRunSummary) {
     const s = lastRunSummary;
     const skinBanner = s.unlockedSkin

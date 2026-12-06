@@ -941,16 +941,16 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
       cOsc.stop(t + dur + 0.02);
     }
 
-    if (echo) {
+    if (echo && lenSteps >= 6) {
       const echoOffset = stepSec * 3;
-      const echoDur = Math.min(maxDur - echoOffset, Math.max(0.05, dur * 0.65));
+      const echoDur = Math.min(maxDur - echoOffset, Math.max(0.05, stepSec * 1.4));
       if (echoDur >= 0.05) {
         const eOsc = ctx.createOscillator();
         const eg = ctx.createGain();
         eOsc.setPeriodicWave(pulseWave(0.125));
         eOsc.frequency.setValueAtTime(freq, t + echoOffset);
         eg.gain.setValueAtTime(0.0001, t + echoOffset);
-        eg.gain.linearRampToValueAtTime(gain * 0.28, t + echoOffset + 0.003);
+        eg.gain.linearRampToValueAtTime(gain * 0.16, t + echoOffset + 0.003);
         eg.gain.exponentialRampToValueAtTime(0.0001, t + echoOffset + echoDur);
         eOsc.connect(eg);
         connectPanned(eg, -pan * 1.8);
@@ -960,14 +960,15 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     }
   }
 
-  // Sparkling call-and-response riffs during long held vocal phrases (bars 5-6 & bars 13-15)
+  // Sparkling call-and-response riffs during long held vocal phrases (bars 5-6 & bars 14-15),
+  // strictly aligned with each bar's chord tones (bar 5 Eb, bar 6 Bb, bars 14-15 Eb).
   const COUNTER_RIFF_MID = new Map([
-    [84, 79], [86, 82], [88, 84], [90, 86], [92, 84], [94, 82], [96, 86], [98, 84],
-    [100, 82], [102, 79], [104, 82], [106, 84], [108, 86], [110, 89],
+    [84, 79], [86, 82], [88, 87], [90, 82], [92, 79], [94, 82],
+    [96, 86], [98, 82], [100, 77], [102, 82], [104, 86], [106, 82], [108, 86], [110, 89],
   ]);
   const COUNTER_RIFF_END = new Map([
-    [228, 82], [230, 84], [232, 86], [234, 89], [236, 91], [238, 89], [240, 86], [242, 84],
-    [244, 82], [246, 84], [248, 86], [250, 89], [252, 91],
+    [228, 75], [230, 79], [232, 82], [234, 87], [236, 82], [238, 79],
+    [240, 82], [242, 87], [244, 91], [246, 87], [248, 82], [250, 87], [252, 87],
   ]);
 
   function scheduleChipStep(step, time) {
@@ -1032,7 +1033,7 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
           chipBass(time, rootBase + (up ? 12 : 0), stepSec * 1.5, 0.19, !up);
         }
       } else {
-        const bassSteps = [0, 0, 12, 0, 0, 12, 7, 12, 0, 0, 12, 0, 7, 12, 7, 5];
+        const bassSteps = [0, 0, 12, 0, 0, 12, 7, 12, 0, 0, 12, 0, 7, 12, 7, 12];
         const semi = bassSteps[s16];
         const isRoot = semi === 0;
         const bassGain = layer >= 2 ? 0.26 : 0.22;
@@ -1053,10 +1054,10 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     // 4. Counter-melody call-and-response riffs & Lift chord pulse during held chorus notes
     if (!isDeuceBreakdown && layer >= 1) {
       const midNote = COUNTER_RIFF_MID.get(stepInLoop);
-      if (midNote) chipCounterNote(time, midNote, stepSec * 1.4, 0.115, 0.28);
+      if (midNote) chipCounterNote(time, midNote, stepSec * 1.4, 0.09, 0.28);
       if (layer >= 2) {
         const endNote = COUNTER_RIFF_END.get(stepInLoop);
-        if (endNote) chipCounterNote(time, endNote, Math.min(maxDurToLoopEnd, stepSec * 1.5), 0.145, 0.28);
+        if (endNote) chipCounterNote(time, endNote, Math.min(maxDurToLoopEnd, stepSec * 1.5), 0.095, 0.28);
       }
       if (layer >= 3 && s16 % 4 === 0) {
         // Punchy octave/fifth chord pulse under the LIFT anthem so the climax hits hardest
@@ -1087,12 +1088,12 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
         });
       }
       if (layer >= 3) {
-        chipLead(time, note.midi + chord.third - 12, note.len, {
+        chipLead(time, note.midi - 12, note.len, {
           duty: 0.25,
-          gain: 0.075,
+          gain: 0.09,
           vib: false,
           maxDur: maxDurToLoopEnd,
-          pan: 0.24,
+          pan: 0.22,
         });
       }
     }
