@@ -878,6 +878,85 @@ export function createRenderer(canvas) {
         ctx.moveTo(bx, by + bh * 0.5);
         ctx.lineTo(bx + bw, by + bh * 0.5);
         ctx.stroke();
+      } else if (style === 'glide') {
+        ctx.beginPath();
+        for (let sx = 0; sx <= 16; sx++) {
+          const px = bx + bw * (0.12 + 0.76 * (sx / 16));
+          const py = by + bh * (0.5 + 0.22 * Math.sin((sx / 16) * Math.PI * 2 + elapsed * 3.5));
+          if (sx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      } else if (style === 'soprano') {
+        ctx.beginPath();
+        ctx.arc(bx + bw * 0.5, by + bh * 0.55, Math.min(bw, bh) * 0.22, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.moveTo(bx + bw * 0.5 + Math.min(bw, bh) * 0.36, by + bh * 0.55);
+        ctx.arc(bx + bw * 0.5, by + bh * 0.55, Math.min(bw, bh) * 0.36, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.stroke();
+      } else if (style === 'baritone') {
+        ctx.beginPath();
+        for (const f of [0.34, 0.5, 0.66]) {
+          ctx.moveTo(bx + bw * 0.16, by + bh * f);
+          ctx.lineTo(bx + bw * 0.84, by + bh * f);
+        }
+        ctx.stroke();
+      } else if (style === 'strings') {
+        ctx.beginPath();
+        for (const f of [0.24, 0.41, 0.59, 0.76]) {
+          ctx.moveTo(bx + bw * 0.12, by + bh * f);
+          ctx.lineTo(bx + bw * 0.88, by + bh * f);
+        }
+        ctx.stroke();
+      } else if (style === 'spark') {
+        const cx = bx + bw * 0.5, cy = by + bh * 0.5, rx = bw * 0.28, ry = bh * 0.32;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - ry); ctx.lineTo(cx + rx, cy); ctx.lineTo(cx, cy + ry); ctx.lineTo(cx - rx, cy); ctx.closePath();
+        ctx.moveTo(cx - rx * 0.65, cy - ry * 0.65); ctx.lineTo(cx + rx * 0.65, cy + ry * 0.65);
+        ctx.moveTo(cx + rx * 0.65, cy - ry * 0.65); ctx.lineTo(cx - rx * 0.65, cy + ry * 0.65);
+        ctx.stroke();
+      } else if (style === 'orchestra') {
+        ctx.beginPath();
+        for (const f of [0.32, 0.5, 0.68]) {
+          ctx.moveTo(bx + bw * 0.15, by + bh * f);
+          ctx.lineTo(bx + bw * 0.85, by + bh * f);
+        }
+        ctx.moveTo(bx + bw * 0.2, by + bh * 0.82);
+        ctx.lineTo(bx + bw * 0.8, by + bh * 0.18);
+        ctx.stroke();
+      } else if (style === 'duet') {
+        ctx.beginPath();
+        ctx.moveTo(bx + bw * 0.36, by + bh * 0.16); ctx.lineTo(bx + bw * 0.36, by + bh * 0.84);
+        ctx.moveTo(bx + bw * 0.64, by + bh * 0.16); ctx.lineTo(bx + bw * 0.64, by + bh * 0.84);
+        ctx.stroke();
+      } else if (style === 'crown') {
+        const cx = bx + bw * 0.5, cy = by + bh * 0.5, rx = bw * 0.26, ry = bh * 0.28;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - ry); ctx.lineTo(cx + rx, cy); ctx.lineTo(cx, cy + ry); ctx.lineTo(cx - rx, cy); ctx.closePath();
+        ctx.stroke();
+      } else if (style === 'reel') {
+        ctx.beginPath();
+        ctx.moveTo(bx + bw * 0.18, by + bh * 0.22); ctx.lineTo(bx + bw * 0.82, by + bh * 0.78);
+        ctx.moveTo(bx + bw * 0.18, by + bh * 0.78); ctx.lineTo(bx + bw * 0.82, by + bh * 0.22);
+        ctx.stroke();
+      } else if (style === 'stride') {
+        ctx.beginPath();
+        for (const f of [0.25, 0.5, 0.75]) {
+          ctx.moveTo(bx + bw * f, by + bh * 0.14);
+          ctx.lineTo(bx + bw * f, by + bh * 0.86);
+        }
+        ctx.stroke();
+      } else if (style === 'glam') {
+        ctx.beginPath();
+        ctx.moveTo(bx + bw * 0.22, by + bh * 0.82); ctx.lineTo(bx + bw * 0.58, by + bh * 0.18);
+        ctx.moveTo(bx + bw * 0.42, by + bh * 0.82); ctx.lineTo(bx + bw * 0.78, by + bh * 0.18);
+        ctx.stroke();
+      } else if (style === 'avant') {
+        ctx.beginPath();
+        ctx.moveTo(bx + bw * 0.12, by + bh * 0.5);
+        ctx.lineTo(bx + bw * 0.32, by + bh * 0.24);
+        ctx.lineTo(bx + bw * 0.5, by + bh * 0.76);
+        ctx.lineTo(bx + bw * 0.68, by + bh * 0.24);
+        ctx.lineTo(bx + bw * 0.88, by + bh * 0.5);
+        ctx.stroke();
       }
     }
     ctx.restore();

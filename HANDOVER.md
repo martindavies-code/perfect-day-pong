@@ -1,5 +1,17 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 6 December: Full 29-Performer BBC Perfect Day Cast (`feat/expand-opponents` -> `main`)
+- **Roster expansion (`logic.js`, `route-map.js`, `main.js`, `renderer.js`)**:
+  - Expanded `OPPONENTS` from 16 to all 29 performers of the 1997 BBC *Perfect Day* promotional film while preserving fixed bosses Bono (Match 6), Elton John (Match 7), David Bowie (Match 8), and Lou Reed (Match 9) plus finite causal AI (`reactionDelayMs >= 110`).
+  - **Act I pool (`ACT1_POOL`, 5 -> 11):** added `skye_edwards` (Skye Edwards), `lesley_garrett` (Lesley Garrett), `thomas_allen` (Thomas Allen), `robert_cray` (Robert Cray), `ian_broudie` (Ian Broudie), and `bbc_symphony` (BBC Symphony Orchestra).
+  - **Act II pool (`ACT2_POOL`, 7 -> 14):** added `emmylou_harris` (Emmylou Harris), `tammy_wynette` (Tammy Wynette), `shane_macgowan` (Shane MacGowan), `dr_john` (Dr. John), `brett_anderson` (Brett Anderson), `joan_armatrading` (Joan Armatrading), and `laurie_anderson` (Laurie Anderson).
+  - Added two fair multi-bat formations in `computeOpponentFormation` (`orchestra` 3-section wave and `duet` 2-bat harmony), abstract procedural bat motifs in `drawOpponentBat` (`glide`, `soprano`, `baritone`, `strings`, `spark`, `orchestra`, `duet`, `crown`, `reel`, `stride`, `glam`, `avant`), `laurie_anderson` subtle tape-bow mid-flight tempo tick in `main.js`, HUD special tags (`getOpponentSpecialTag`), and compact `SHORT_NAMES` labels (`<= 11` chars) in `route-map.js`.
+- **16-bit Pixel-Art Portraits (`portraits.js`)**:
+  - Added all 13 matching `128x128` 40-colour indexed PNG data URIs (`4.8–9.0 KB` each): 12 AI-assisted 16-bit portraits (with `dr_john` border-cropped cleanly) plus a bespoke 16-bit portrait for `joan_armatrading` (when `image-generator` hit HTTP 429 quota limit).
+- **Tests & Visual Verification**:
+  - Updated `tests/portraits.test.mjs` (`29 opponents`), `tests/boss-mechanics.test.mjs` (added `bbc_symphony` and `emmylou_harris` formation beatability checks), and `tests/route-map.test.mjs` (verified compact labels across all 29 opponents and multiple seeds).
+  - Verified `npm test`, `npm run test:ui`, `npm run test:skins`, and a targeted `1280x720` headless Chrome check showing `BBC SYMPHONY ORCHESTRA` wrapping cleanly in 2 lines with `6px` gap to the score rail, 3-section bat on court, and sharp 128×128 portraits on select cards with zero console/page errors.
+
 ## 6 December: Slanted BBC blocks rebrand + banging Perfect Day chiptune (`feat/rebrand-and-chiptune` -> `main`)
 - **Logo & slanted lettering rebrand (`style.css`, `icon.svg`, `index.html`)**:
   - Fixed double-slanting (`font-style: italic` stacked onto `skewX(-17deg)`) by standardising `--slant: 14deg` with `font-style: normal` inside `.bbc-blocks`, `.title-card h1 > span`, and `.lead-you`, and removing faux-italic from utility headings/buttons/HUD.
