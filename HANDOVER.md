@@ -1,5 +1,15 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 6 December: Static walls, 3D ball trail, blazing fire FX & peripheral Reap cues (`feat/static-walls-trail-fire-reap` -> `main`)
+- **Static court walls (`renderer.js`)**:
+  - Removed the continuous 8s horizontal transmit-scanline sweep and hid the 24 downward-drifting gravity wall chevrons during normal play (`gravityY <= 0`), so the court walls stay static unless an opponent power-up actively flips gravity (David Bowie's rising golden wall chevrons after point 3).
+- **3D Tapered Ball Trail & Blazing ON FIRE Comet (`renderer.js`, `main.js`)**:
+  - Upgraded `ballTrail` (`10 -> 14` samples) into a perspective-tapered 3D motion ribbon (`#5db4e8`/`#e8f7ff`, shifting to `#2ce0ff`/`#fff099` on high spin) with cadence dots, while keeping `reducedMotion` respected.
+  - Upgraded `onFire` with a 3-layer crimson/amber/white-hot flame comet tail, radial heat bloom + flickering flame tongues + molten/gold outline rings around the ball, and buoyant diamond-shaped rising 3D embers (`spawnFireEmbers`).
+- **Peripheral Reap Visibility (`renderer.js`, `main.js`, `style.css`)**:
+  - Restored vivid championship gold (`#ffd426`) across the closing ball reticle + `REAP!` label (drawn above the near bat plane so rails never clip it), player bat glass/rails/rivets/crosshair, near-court rim flashes (`triggerReapFeedback` on both early and late hits), desktop right-rail REAP pips/module (`data-streak`, cached `setHudAttr` `data-reap-ready`), and touch `#btn-reap.reap-hot`.
+- **Verified**: `npm test` (all 19 suites), `npm run test:ui` (`ui-progression.test.mjs` + `audit-polish.test.mjs`, 0 violations/0 errors), `npm run test:skins`, and 4 targeted `1280x720` headless Chrome screenshots inspected visually (normal trail + static walls, Reap timing window, ON FIRE comet + HUD, Bowie gravity-flip chevrons).
+
 ## 6 December: Full 29-Performer BBC Perfect Day Cast (`feat/expand-opponents` -> `main`)
 - **Roster expansion (`logic.js`, `route-map.js`, `main.js`, `renderer.js`)**:
   - Expanded `OPPONENTS` from 16 to all 29 performers of the 1997 BBC *Perfect Day* promotional film while preserving fixed bosses Bono (Match 6), Elton John (Match 7), David Bowie (Match 8), and Lou Reed (Match 9) plus finite causal AI (`reactionDelayMs >= 110`).

@@ -5015,3 +5015,75 @@ body[data-skin='bbc97'] .bbc-blocks b::after {
     height: 2.5px;
   }
 }
+
+/* ==========================================================================
+   PERIPHERAL REAP & ON FIRE SALIENCE OVERRIDES
+   High-contrast gold/ember cues designed to register out of the corner of
+   the eye without shifting box geometry or overlapping sibling rail modules.
+   ========================================================================== */
+.streak-pips i.lit {
+  background: #ffd426;
+  border-color: #fff5b8;
+  color: #14181e;
+  box-shadow: 0 0 12px rgba(255, 212, 38, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+.streak-pips i.lit .px-ico {
+  opacity: 1;
+  filter: none;
+}
+
+#hud-ignition-box[data-streak='1'] {
+  border-color: rgba(255, 212, 38, 0.55);
+  background: linear-gradient(180deg, rgba(255, 212, 38, 0.12) 0%, rgba(42, 50, 58, 0.96) 100%);
+}
+#hud-ignition-box[data-streak='2'] {
+  border-color: #ffd426;
+  background: linear-gradient(180deg, rgba(255, 196, 0, 0.24) 0%, rgba(42, 50, 58, 0.96) 100%);
+  box-shadow: 0 0 16px rgba(255, 212, 38, 0.45);
+  animation: reapTwoPulse 0.7s ease-in-out infinite alternate;
+}
+#hud-ignition-box[data-reap-ready='true'] {
+  border-color: #ffd426;
+  background: linear-gradient(180deg, rgba(255, 212, 38, 0.28) 0%, rgba(42, 50, 58, 0.96) 100%);
+  box-shadow: 0 0 18px rgba(255, 212, 38, 0.65), inset 0 0 12px rgba(255, 212, 38, 0.25);
+}
+#hud-ignition-box[data-reap-ready='true'] .hud-module-head,
+#hud-ignition-box[data-reap-ready='true'] .hud-kicker {
+  color: #ffd426;
+}
+#hud-ignition-box[data-fire='true'] {
+  border-color: #ff7b00;
+  background: linear-gradient(180deg, rgba(255, 123, 0, 0.34) 0%, rgba(226, 35, 25, 0.24) 55%, rgba(42, 50, 58, 0.96) 100%);
+  box-shadow: 0 0 18px rgba(255, 110, 0, 0.65);
+}
+.onfire-badge {
+  background: linear-gradient(180deg, #ff7b00 0%, #e22319 100%);
+  border-color: #ffd426;
+  color: #fffbe6;
+  box-shadow: 0 0 12px rgba(255, 123, 0, 0.75);
+}
+
+body.in-match.touch-input #btn-reap.reap-hot {
+  background: linear-gradient(180deg, #fff5b8 0%, #ffd426 52%, #e69500 100%);
+  border-color: #fffbe6;
+  color: #14181e;
+  box-shadow: 0 5px 0 #7a4c00, 0 0 0 4px rgba(255, 212, 38, 0.65), 0 0 20px rgba(255, 212, 38, 0.75);
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  body.in-match.touch-input #btn-reap.reap-hot {
+    background: linear-gradient(180deg, #fff5b8 0%, #ffd426 50%, #f59e0b 52%, #d97706 100%);
+    color: #14181e;
+  }
+}
+
+@keyframes reapTwoPulse {
+  from { box-shadow: 0 0 10px rgba(255, 212, 38, 0.35); }
+  to { box-shadow: 0 0 20px rgba(255, 212, 38, 0.75); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud-ignition-box[data-streak='2'],
+  .onfire-badge {
+    animation: none;
+  }
+}

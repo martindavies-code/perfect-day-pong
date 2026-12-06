@@ -260,6 +260,8 @@ export function createRenderer(canvas) {
       phase = 'rally',
       pointFlashTimer = 0,
       pointFlashKind = 'none',
+      reapFlashTimer = 0,
+      reapFlashLevel = 0,
       reducedMotion = false,
       oppDef = null,
     } = state;
@@ -407,17 +409,8 @@ export function createRenderer(canvas) {
 
     drawVignette();
 
-    // 2c. Slow transmit-scanline sweep: one soft band drifting down the room,
-    // kept near-invisible so it never fights the ball. Disabled under reducedMotion.
-    if (!reducedMotion) {
-      const sweepY = (((state.elapsed || 0) % 8) / 8) * (height + 160) - 80;
-      const sweepGrad = ctx.createLinearGradient(0, sweepY - 40, 0, sweepY + 40);
-      sweepGrad.addColorStop(0, 'rgba(244,242,235,0)');
-      sweepGrad.addColorStop(0.5, 'rgba(244,242,235,0.045)');
-      sweepGrad.addColorStop(1, 'rgba(244,242,235,0)');
-      ctx.fillStyle = sweepGrad;
-      ctx.fillRect(0, sweepY - 40, width, 80);
-    }
+    // Walls stay clean and static during normal play; any wall animation is
+    // reserved for opponent power-ups (e.g. Bowie's gravity flip).
 
     // 3. DEPTH CUE: Moving Depth Ring along z at ball.z
     if (ball) {
@@ -451,37 +444,38 @@ export function createRenderer(canvas) {
       ctx.restore();
     }
 
-    // 3b. Gravity arrows: chevrons drifting along both side walls in the direction gravity
-    // pulls the ball (down normally, up once Bowie flips it, gold). Makes gravity readable.
+    // 3b. Gravity arrows: only drawn and animated when gravity is actively flipped
+    // (David Bowie's power-up), keeping studio walls completely static otherwise.
     {
       const g = state.gravityY == null ? ROOM.defaultGravityY : state.gravityY;
       const up = g > 0;
-      const flipped = up;
-      const col = flipped ? '#ffffff' : 'rgba(247,247,247,0.8)';
-      const t = reducedMotion ? 0 : ((state.elapsed || 0) * 0.55) % 1;
-      const span = 1.5;
-      for (const sgn of [-1, 1]) {
-        for (let zi = 0; zi < 4; zi++) {
-          const z = 2.2 + zi * 3.4;
-          for (let k = 0; k < 3; k++) {
-            let f = (k + (up ? t : 1 - t)) / 3; // 0..1 position in travel
-            const y = -span + f * 2 * span;
-            const dy = up ? -0.28 : 0.28; // chevron arms trail behind the tip
-            const wx = sgn * (hw - 0.02);
-            const a = project(wx, y + dy, z - 0.45, sx, sy);
-            const b = project(wx, y, z, sx, sy);
-            const c = project(wx, y + dy, z + 0.45, sx, sy);
-            const fade = Math.sin(Math.PI * f);
-            ctx.save();
-            ctx.globalAlpha = 0.25 + 0.65 * fade;
-            ctx.lineJoin = 'miter';
-            ctx.lineWidth = Math.max(3, b.scale * 0.2);
-            ctx.strokeStyle = '#12161a';
-            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.stroke();
-            ctx.lineWidth = Math.max(1.5, b.scale * 0.1);
-            ctx.strokeStyle = col;
-            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.stroke();
-            ctx.restore();
+      if (up) {
+        const col = '#ffd426';
+        const t = reducedMotion ? 0 : ((state.elapsed || 0) * 0.65) % 1;
+        const span = 1.5;
+        for (const sgn of [-1, 1]) {
+          for (let zi = 0; zi < 4; zi++) {
+            const z = 2.2 + zi * 3.4;
+            for (let k = 0; k < 3; k++) {
+              const f = (k + t) / 3;
+              const y = -span + f * 2 * span;
+              const dy = -0.28;
+              const wx = sgn * (hw - 0.02);
+              const a = project(wx, y + dy, z - 0.45, sx, sy);
+              const b = project(wx, y, z, sx, sy);
+              const c = project(wx, y + dy, z + 0.45, sx, sy);
+              const fade = Math.sin(Math.PI * f);
+              ctx.save();
+              ctx.globalAlpha = 0.35 + 0.62 * fade;
+              ctx.lineJoin = 'miter';
+              ctx.lineWidth = Math.max(3.4, b.scale * 0.22);
+              ctx.strokeStyle = '#12161a';
+              ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+              ctx.lineWidth = Math.max(1.8, b.scale * 0.12);
+              ctx.strokeStyle = col;
+              ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+              ctx.restore();
+            }
           }
         }
       }
@@ -555,48 +549,155 @@ export function createRenderer(canvas) {
       const bRad = Math.max(5.5, ball.radius * bp.scale);
       const omegaMag = Math.hypot(ball.omegaX || 0, ball.omegaY || 0, ball.omegaZ || 0);
       const highSpin = omegaMag > 8.5;
+      const ttc = (phase === 'rally' && ball.vz < -1e-6 && ball.z > ROOM.playerZ)
+        ? (ball.z - ROOM.playerZ) / -ball.vz
+        : Infinity;
+      const reapWindowActive = ttc <= TIMED_STRIKE_WINDOW;
 
-      // Chunky stepped trail: hard square "sprite" afterimages (no soft ribbon).
-      if (ballTrail.length > 0 && !reducedMotion) {
-        for (let i = 0; i < ballTrail.length; i++) {
-          const pt = ballTrail[i];
-          const tp = project(pt.x, pt.y, pt.z, sx, sy);
-          const tFrac = (i + 1) / (ballTrail.length + 1);
-          const trailCol = onFire
-            ? (tFrac > 0.66 ? '#e9edf0' : tFrac > 0.33 ? '#ffffff' : '#e22319')
-            : highSpin
-              ? (tFrac > 0.55 ? '#e9edf0' : '#1c95da')
-              : (tFrac > 0.5 ? '#bfe0f5' : '#5db4e8');
-          const sz = Math.max(3, Math.round(ball.radius * tp.scale * (0.3 + 0.5 * tFrac) * (onFire ? 1.4 : 1) / 2) * 2);
-          ctx.fillStyle = '#12161a';
-          ctx.fillRect(Math.round(tp.x - sz / 2) - 1, Math.round(tp.y - sz / 2) - 1, sz + 2, sz + 2);
-          ctx.fillStyle = trailCol;
-          ctx.fillRect(Math.round(tp.x - sz / 2), Math.round(tp.y - sz / 2), sz, sz);
-        }
-      }
-
-      // 7. Ball in 3D perspective: lit sphere (offset hotspot + rim) with a
-      // soft glow and a mirrored floor reflection.
-      const refl = project(ball.x, -hh - (ball.y + hh), ball.z, sx, sy);
-      const reflAlpha = 0;
-      if (reflAlpha > 0.01) {
+      // Perspective-tapered 3D motion trail & blazing ON FIRE comet tail.
+      if (ballTrail.length > 0) {
+        const pts = ballTrail.map((pt) => project(pt.x, pt.y, pt.z, sx, sy));
+        pts.push(bp);
         ctx.save();
-        ctx.fillStyle = `rgba(244,247,252,${reflAlpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.ellipse(refl.x, refl.y, bRad, Math.max(2, bRad * 0.38), 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const el = state.elapsed || 0;
+        if (onFire) {
+          for (let i = 0; i < pts.length - 1; i++) {
+            const frac = (i + 1) / (pts.length - 1);
+            const jitter = reducedMotion ? 0 : Math.sin(el * 28 + i * 1.9) * (bRad * 0.12 * (1 - frac * 0.4));
+            const p0 = pts[i];
+            const p1 = pts[i + 1];
+            // 1. Outer crimson-orange flame envelope
+            ctx.strokeStyle = frac > 0.5 ? '#ff5500' : '#e22319';
+            ctx.globalAlpha = 0.14 + frac * 0.56;
+            ctx.lineWidth = Math.max(3, bRad * (0.28 + frac * 1.18) + jitter);
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+            // 2. Molten amber-gold flame core
+            ctx.strokeStyle = frac > 0.45 ? '#ffd426' : '#ff9200';
+            ctx.globalAlpha = 0.18 + frac * 0.66;
+            ctx.lineWidth = Math.max(2, bRad * (0.16 + frac * 0.78));
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+            // 3. White-hot inner plasma core
+            ctx.strokeStyle = '#fff9d6';
+            ctx.globalAlpha = 0.12 + frac * 0.62;
+            ctx.lineWidth = Math.max(1.2, bRad * (0.08 + frac * 0.36));
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+        } else {
+          const outerCol = highSpin ? '#2ce0ff' : '#5db4e8';
+          const coreCol = highSpin ? '#fff099' : '#e8f7ff';
+          for (let i = 0; i < pts.length - 1; i++) {
+            const frac = (i + 1) / (pts.length - 1);
+            const p0 = pts[i];
+            const p1 = pts[i + 1];
+            ctx.strokeStyle = outerCol;
+            ctx.globalAlpha = 0.06 + frac * 0.36;
+            ctx.lineWidth = Math.max(2, bRad * (0.16 + frac * 0.62));
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+
+            ctx.strokeStyle = coreCol;
+            ctx.globalAlpha = 0.08 + frac * 0.56;
+            ctx.lineWidth = Math.max(1.2, bRad * (0.08 + frac * 0.3));
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+          // Crisp spherical cadence dots near the ball for immediate speed/curve read
+          for (let i = Math.max(0, pts.length - 5); i < pts.length - 1; i++) {
+            const frac = (i + 1) / (pts.length - 1);
+            ctx.fillStyle = coreCol;
+            ctx.globalAlpha = 0.25 + frac * 0.35;
+            ctx.beginPath();
+            ctx.arc(pts[i].x, pts[i].y, Math.max(1.8, bRad * 0.14 * frac), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         ctx.restore();
       }
+
+      // ON FIRE blazing flame corona directly hugging the ball
+      if (onFire) {
+        const el = state.elapsed || 0;
+        const heatR = bRad * 2.15;
+        ctx.save();
+        const glow = ctx.createRadialGradient(bp.x, bp.y, bRad * 0.5, bp.x, bp.y, heatR);
+        glow.addColorStop(0, 'rgba(255, 212, 38, 0.52)');
+        glow.addColorStop(0.45, 'rgba(255, 102, 0, 0.42)');
+        glow.addColorStop(0.78, 'rgba(226, 35, 25, 0.22)');
+        glow.addColorStop(1, 'rgba(226, 35, 25, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, heatR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const tongues = 7;
+        for (let k = 0; k < tongues; k++) {
+          const baseAng = (k / tongues) * Math.PI * 2 + (reducedMotion ? 0 : Math.sin(el * 12 + k) * 0.18);
+          const wave = reducedMotion ? 1.0 : 0.85 + 0.32 * Math.sin(el * 24 + k * 2.3);
+          const tipLen = bRad * (1.42 + 0.36 * wave);
+          const halfSpan = 0.32;
+          const x1 = bp.x + Math.cos(baseAng - halfSpan) * (bRad * 0.96);
+          const y1 = bp.y + Math.sin(baseAng - halfSpan) * (bRad * 0.96);
+          const x2 = bp.x + Math.cos(baseAng + halfSpan) * (bRad * 0.96);
+          const y2 = bp.y + Math.sin(baseAng + halfSpan) * (bRad * 0.96);
+          const tx = bp.x + Math.cos(baseAng) * tipLen;
+          const ty = bp.y + Math.sin(baseAng) * tipLen - bRad * 0.28;
+          ctx.fillStyle = k % 2 === 0 ? 'rgba(255, 92, 0, 0.78)' : 'rgba(226, 35, 25, 0.72)';
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(tx, ty);
+          ctx.lineTo(x2, y2);
+          ctx.closePath();
+          ctx.fill();
+
+          const itx = bp.x + Math.cos(baseAng) * (tipLen * 0.78);
+          const ity = bp.y + Math.sin(baseAng) * (tipLen * 0.78) - bRad * 0.18;
+          ctx.fillStyle = 'rgba(255, 218, 56, 0.85)';
+          ctx.beginPath();
+          ctx.moveTo(bp.x + Math.cos(baseAng - 0.18) * (bRad * 0.95), bp.y + Math.sin(baseAng - 0.18) * (bRad * 0.95));
+          ctx.lineTo(itx, ity);
+          ctx.lineTo(bp.x + Math.cos(baseAng + 0.18) * (bRad * 0.95), bp.y + Math.sin(baseAng + 0.18) * (bRad * 0.95));
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 7. Ball in 3D perspective: lit sphere (offset hotspot + rim)
       ctx.save();
-      // Hard outline ring (16-bit sprite edge) instead of a soft halo
       ctx.fillStyle = '#12161a';
       ctx.beginPath();
-      ctx.arc(bp.x, bp.y, bRad + 3, 0, Math.PI * 2);
+      ctx.arc(bp.x, bp.y, bRad + (onFire ? 3.8 : 3), 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = onFire ? '#e22319' : (highSpin ? '#ffffff' : '#f7f7f7');
-      ctx.beginPath();
-      ctx.arc(bp.x, bp.y, bRad + 1.5, 0, Math.PI * 2);
-      ctx.fill();
+      if (onFire) {
+        ctx.fillStyle = '#ff6a00';
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, bRad + 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffd426';
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, bRad + 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = highSpin ? '#ffffff' : '#f7f7f7';
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, bRad + 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
       if (ballQuat) quatToMat3(ballQuat, ballMat3);
       drawPatternedBall(ctx, bp.x, bp.y, bRad, ballQuat ? ballMat3 : null, ballPattern, {
         accent: theme.accent,
@@ -617,50 +718,73 @@ export function createRenderer(canvas) {
         ctx.arc(bp.x, bp.y, rr, Math.PI - 0.45, Math.PI + 0.45);
         ctx.stroke();
       }
-      // Reap cue: a ring closes in on the ball as it nears your bat and turns
-      // solid gold with REAP while a click would count (the timing window).
-      if (phase === 'rally' && ball.vz < -1e-6 && ball.z > ROOM.playerZ) {
-        const ttc = (ball.z - ROOM.playerZ) / -ball.vz;
-        const lead = TIMED_STRIKE_WINDOW + 0.3;
-        if (ttc < lead) {
-          const inWin = ttc <= TIMED_STRIKE_WINDOW;
-          const k = Math.max(0, Math.min(1, (ttc - TIMED_STRIKE_WINDOW) / 0.3));
-          const rr = bRad * (1.45 + k * 2.4);
-          ctx.strokeStyle = inWin ? '#ffffff' : '#ffffff';
-          ctx.globalAlpha = inWin ? 0.95 : 0.35 + (1 - k) * 0.4;
-          ctx.lineWidth = inWin ? 3.4 : 1.8;
+      // Reap cue: reticle closes onto the ball and snaps vivid gold + REAP! while a click counts.
+      if (phase === 'rally' && ttc < TIMED_STRIKE_WINDOW + 0.3) {
+        const inWin = reapWindowActive;
+        const k = Math.max(0, Math.min(1, (ttc - TIMED_STRIKE_WINDOW) / 0.3));
+        const rr = bRad * (1.42 + k * 2.4);
+        if (inWin) {
+          ctx.strokeStyle = 'rgba(255, 200, 20, 0.42)';
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 8;
           ctx.beginPath();
           ctx.arc(bp.x, bp.y, rr, 0, Math.PI * 2);
           ctx.stroke();
-          if (inWin) {
-            ctx.globalAlpha = 1;
-            ctx.font = `900 ${Math.max(13, Math.round(bRad * 0.9))}px 'Arial Black', Impact, 'Helvetica Neue', sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'bottom';
-            ctx.lineWidth = 4;
-            ctx.strokeStyle = '#5a1410';
-            ctx.strokeText('REAP!', bp.x, bp.y - rr - 3);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText('REAP!', bp.x, bp.y - rr - 3);
-          }
+
+          ctx.strokeStyle = '#ffd426';
+          ctx.lineWidth = 3.8;
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, rr, 0, Math.PI * 2);
+          const tick = Math.max(6, bRad * 0.38);
+          ctx.moveTo(bp.x - rr - tick * 0.5, bp.y); ctx.lineTo(bp.x - rr + tick * 0.4, bp.y);
+          ctx.moveTo(bp.x + rr - tick * 0.4, bp.y); ctx.lineTo(bp.x + rr + tick * 0.5, bp.y);
+          ctx.moveTo(bp.x, bp.y - rr - tick * 0.5); ctx.lineTo(bp.x, bp.y - rr + tick * 0.4);
+          ctx.moveTo(bp.x, bp.y + rr - tick * 0.4); ctx.lineTo(bp.x, bp.y + rr + tick * 0.5);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = '#bde8ff';
+          ctx.globalAlpha = 0.38 + (1 - k) * 0.42;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, rr, 0, Math.PI * 2);
+          ctx.stroke();
         }
       }
       ctx.restore();
     }
 
-    // 8. Particles
+    const activeReapCue = (phase === 'rally' && ball && ball.vz < -1e-6 && ball.z > ROOM.playerZ
+      && (ball.z - ROOM.playerZ) / -ball.vz <= TIMED_STRIKE_WINDOW);
+
+    // 8. Particles (diamond/glowing embers for fire, crisp pixels for impacts)
     for (const pt of particles) {
       const pp = project(pt.x, pt.y, pt.z, sx, sy);
       ctx.save();
-      ctx.fillStyle = pt.color || theme.accent;
-      ctx.globalAlpha = Math.max(0, pt.life);
       const sz = Math.max(2, pt.size * pp.scale);
-      ctx.fillRect(pp.x - sz * 0.5, pp.y - sz * 0.5, sz, sz);
+      if (pt.kind === 'ember') {
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life * 1.15));
+        ctx.fillStyle = pt.color || '#ff7b00';
+        ctx.beginPath();
+        ctx.moveTo(pp.x, pp.y - sz * 0.8);
+        ctx.lineTo(pp.x + sz * 0.65, pp.y);
+        ctx.lineTo(pp.x, pp.y + sz * 0.8);
+        ctx.lineTo(pp.x - sz * 0.65, pp.y);
+        ctx.closePath();
+        ctx.fill();
+        if (pt.life > 0.45) {
+          ctx.fillStyle = '#fff8d6';
+          ctx.fillRect(pp.x - sz * 0.22, pp.y - sz * 0.22, Math.max(1.5, sz * 0.44), Math.max(1.5, sz * 0.44));
+        }
+      } else {
+        ctx.fillStyle = pt.color || theme.accent;
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillRect(pp.x - sz * 0.5, pp.y - sz * 0.5, sz, sz);
+      }
       ctx.restore();
     }
 
-    // 8b. Peripheral broadcast court-rim feedback: point-win, point-loss & ON FIRE
-    if (pointFlashTimer > 0 || onFire) {
+    // 8b. Peripheral broadcast court-rim feedback: point-win/loss, Reap flash, ON FIRE, & Reap-ready window
+    if (pointFlashTimer > 0 || reapFlashTimer > 0 || onFire || activeReapCue) {
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(tl0.x, tl0.y);
@@ -674,11 +798,31 @@ export function createRenderer(canvas) {
         ctx.globalAlpha = frac * 0.85;
         ctx.lineWidth = 3.5 + frac * 2.5;
         ctx.stroke();
+      } else if (reapFlashTimer > 0) {
+        const frac = Math.min(1, reapFlashTimer / 0.42);
+        const ign = reapFlashLevel >= 3;
+        ctx.strokeStyle = ign ? '#ff7b00' : '#ffd426';
+        ctx.globalAlpha = frac * 0.55;
+        ctx.lineWidth = (ign ? 11 : 8) * frac;
+        ctx.stroke();
+        ctx.strokeStyle = ign ? '#ffd426' : '#fff7c2';
+        ctx.globalAlpha = frac * 0.95;
+        ctx.lineWidth = 3 + frac * 2.5;
+        ctx.stroke();
       } else if (onFire) {
-        const flicker = reducedMotion ? 0.55 : 0.48 + Math.sin((state.elapsed || 0) * 10) * 0.12;
-        ctx.strokeStyle = '#ffffff';
-        ctx.globalAlpha = flicker;
-        ctx.lineWidth = 3;
+        const pulse = reducedMotion ? 0.72 : 0.62 + Math.sin((state.elapsed || 0) * 11) * 0.18;
+        ctx.strokeStyle = '#ff6a00';
+        ctx.globalAlpha = pulse * 0.48;
+        ctx.lineWidth = 8;
+        ctx.stroke();
+        ctx.strokeStyle = '#ffd426';
+        ctx.globalAlpha = pulse;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+      } else if (activeReapCue) {
+        ctx.strokeStyle = '#ffd426';
+        ctx.globalAlpha = 0.56;
+        ctx.lineWidth = 3.5;
         ctx.stroke();
       }
       ctx.restore();
@@ -692,35 +836,42 @@ export function createRenderer(canvas) {
       const by = p2.y;
       const bw = p2.x - p1.x;
       const bh = p1.y - p2.y;
+      const batHot = activeReapCue || reapFlashTimer > 0;
+      const batColor = batHot ? '#ffd426' : (onFire ? '#ff9500' : (theme.accent || '#1c95da'));
 
       ctx.save();
       // Glass bat with a solid chrome frame (see-through so the ball stays readable)
-      ctx.fillStyle = hexA(theme.accent || '#1c95da', 0.16);
+      ctx.fillStyle = batHot ? 'rgba(255, 212, 38, 0.22)' : (onFire ? 'rgba(255, 130, 0, 0.18)' : hexA(theme.accent || '#1c95da', 0.16));
       ctx.fillRect(bx, by, bw, bh);
       ctx.fillStyle = 'rgba(247,247,247,0.10)';
       for (let yy = by + 4; yy < by + bh - 2; yy += 6) ctx.fillRect(bx, yy, bw, 2);
       const fr = Math.max(5, Math.min(9, Math.min(bw, bh) * 0.12));
+      if (batHot) {
+        ctx.strokeStyle = 'rgba(255, 212, 38, 0.78)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(bx - 4, by - 4, bw + 8, bh + 8);
+      }
       // black outline, then four bevelled chrome rails
       ctx.fillStyle = '#12161a';
       ctx.fillRect(bx - 2, by - 2, bw + 4, fr + 4);
       ctx.fillRect(bx - 2, by + bh - fr - 2, bw + 4, fr + 4);
       ctx.fillRect(bx - 2, by - 2, fr + 4, bh + 4);
       ctx.fillRect(bx + bw - fr - 2, by - 2, fr + 4, bh + 4);
-      ctx.fillStyle = '#d3d9df';
+      ctx.fillStyle = batHot ? '#ffe473' : '#d3d9df';
       ctx.fillRect(bx, by, bw, fr);
       ctx.fillRect(bx, by, fr, bh);
-      ctx.fillStyle = '#8b96a1';
+      ctx.fillStyle = batHot ? '#d99a0b' : '#8b96a1';
       ctx.fillRect(bx, by + bh - fr, bw, fr);
       ctx.fillRect(bx + bw - fr, by, fr, bh);
       // bright top highlight + accent inlay
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(bx, by, bw, 2);
       ctx.fillRect(bx, by, 2, bh);
-      ctx.fillStyle = theme.accent || '#1c95da';
+      ctx.fillStyle = batColor;
       ctx.fillRect(bx + fr + 2, by + fr + 2, bw - fr * 2 - 4, 2);
       ctx.fillRect(bx + fr + 2, by + bh - fr - 4, bw - fr * 2 - 4, 2);
-      // solid corner rivet blocks in gold
-      ctx.fillStyle = '#ffffff';
+      // solid corner rivet blocks
+      ctx.fillStyle = batHot ? '#ffd426' : '#ffffff';
       const rv = fr + 2;
       for (const [rx, ry] of [[bx - 1, by - 1], [bx + bw - rv + 1, by - 1], [bx - 1, by + bh - rv + 1], [bx + bw - rv + 1, by + bh - rv + 1]]) {
         ctx.fillRect(rx, ry, rv, rv);
@@ -729,13 +880,30 @@ export function createRenderer(canvas) {
         ctx.strokeRect(rx, ry, rv, rv);
       }
       // pixel centre sight
-      ctx.fillStyle = theme.accent || '#1c95da';
+      ctx.fillStyle = batColor;
       const cx = bx + bw * 0.5;
       const cy = by + bh * 0.5;
       ctx.fillRect(cx - 9, cy - 1, 6, 3);
       ctx.fillRect(cx + 3, cy - 1, 6, 3);
       ctx.fillRect(cx - 1, cy - 9, 3, 6);
       ctx.fillRect(cx - 1, cy + 3, 3, 6);
+      ctx.restore();
+    }
+
+    // 9b. Crisp REAP! prompt above the near bat plane so bat rails never clip it
+    if (activeReapCue && ball) {
+      const bpReap = project(ball.x, ball.y, ball.z, sx, sy);
+      const bRadReap = Math.max(5.5, ball.radius * bpReap.scale);
+      const rrReap = bRadReap * 1.42;
+      ctx.save();
+      ctx.font = `900 ${Math.max(15, Math.round(bRadReap * 1.05))}px 'Arial Black', Impact, 'Helvetica Neue', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#1a0c04';
+      ctx.strokeText('REAP!', bpReap.x, bpReap.y - rrReap - 5);
+      ctx.fillStyle = '#ffd426';
+      ctx.fillText('REAP!', bpReap.x, bpReap.y - rrReap - 5);
       ctx.restore();
     }
 

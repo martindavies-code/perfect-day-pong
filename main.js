@@ -324,6 +324,7 @@ function updateStreakHud(m) {
   streakShown = n;
   const pips = streakHud.children;
   for (let i = 0; i < pips.length; i++) pips[i].className = i < n ? 'lit' : '';
+  if (hudIgnitionBox) setHudAttr(hudIgnitionBox, 'data-streak', String(n));
 }
 
 const pickupsHud = document.getElementById('pickups-hud');
@@ -745,6 +746,8 @@ function beginCurrentMatch() {
     shake: { x: 0, y: 0, mag: 0 },
     pointFlashTimer: 0,
     pointFlashKind: 'none',
+    reapFlashTimer: 0,
+    reapFlashLevel: 0,
     reducedMotion: REDUCED_MOTION,
     bonoDecoy: null,
     bonoShades: oppDef.style === 'bono',
@@ -891,6 +894,42 @@ function spawnParticles(x, y, z, color = '#1c95da', count = 10) {
       life: 1.0,
       color,
     });
+  }
+}
+
+const FIRE_EMBER_COLORS = ['#fff6c2', '#ffd426', '#ff7b00', '#e22319'];
+function spawnFireEmbers(x, y, z, count = 3, burst = false) {
+  if (!matchState) return;
+  for (let i = 0; i < count; i++) {
+    const col = FIRE_EMBER_COLORS[Math.floor(Math.random() * FIRE_EMBER_COLORS.length)];
+    matchState.particles.push({
+      x: x + (Math.random() - 0.5) * (burst ? 0.35 : 0.24),
+      y: y + (Math.random() - 0.5) * (burst ? 0.35 : 0.24),
+      z: z + (Math.random() - 0.5) * 0.25,
+      vx: (Math.random() - 0.5) * (burst ? 5.8 : 2.6),
+      vy: (Math.random() - 0.3) * (burst ? 4.4 : 2.2),
+      vz: (Math.random() - 0.5) * (burst ? 3.8 : 2.2),
+      size: 0.07 + Math.random() * 0.09,
+      life: burst ? 1.05 : 0.85,
+      color: col,
+      kind: 'ember',
+      rise: true,
+    });
+  }
+}
+
+function triggerReapFeedback(m, x, y, z, res) {
+  m.reapFlashTimer = res.firedUp ? 0.52 : 0.36;
+  m.reapFlashLevel = res.firedUp ? 3 : Math.max(1, m.timed.streak);
+  m.flashes.push({
+    x, y, z,
+    radius: (res.firedUp ? 1.7 : 1.25) * (REDUCED_MOTION ? 0.7 : 1),
+    alpha: REDUCED_MOTION ? 0.65 : 1.0,
+    color: res.firedUp ? '#ff7b00' : '#ffd426',
+  });
+  spawnFireEmbers(x, y, z, REDUCED_MOTION ? 6 : (res.firedUp ? 28 : 16), true);
+  if (!REDUCED_MOTION) {
+    m.shake.mag = Math.min(0.12, m.shake.mag + (res.firedUp ? 0.08 : 0.03));
   }
 }
 
@@ -1157,13 +1196,14 @@ function updateHud() {
     updateSpinHud(m);
     updateOnFireHud(m);
     updateStreakHud(m);
+    const b = m.ball;
+    const reapReadyNow = m.phase === 'rally' && b && b.vz < -1e-6 && b.z > ROOM.playerZ
+      && (b.z - ROOM.playerZ) / -b.vz <= TIMED_STRIKE_WINDOW + 0.1;
+    if (hudIgnitionBox) setHudAttr(hudIgnitionBox, 'data-reap-ready', reapReadyNow ? 'true' : 'false');
     const reapPad = document.getElementById('btn-reap');
     if (reapPad) {
       // REAP pad lights gold while a click would count (same window as the ball ring).
-      const b = m.ball;
-      const hot = m.phase === 'rally' && b && b.vz < -1e-6 && b.z > ROOM.playerZ
-        && (b.z - ROOM.playerZ) / -b.vz <= TIMED_STRIKE_WINDOW + 0.1;
-      reapPad.classList.toggle('reap-hot', !!hot);
+      reapPad.classList.toggle('reap-hot', !!reapReadyNow);
     }
   }
 
@@ -2358,6 +2398,7 @@ const onConfirm = () => {
         }
         matchState.announcer = res.firedUp ? 'HE\'S ON FIRE!' : 'Reap! Faster return!';
         if (res.firedUp) diagLog('match', 'on fire activated', `streak ${matchState.timed.streak}`);
+        triggerReapFeedback(matchState, matchState.ball.x, matchState.ball.y, ROOM.playerZ, res);
         if (res.late) {
           // Accepted late click: the contact already happened, so boost the
           // outgoing ball now (clamped, once per contact - the helper refuses
@@ -2608,13 +2649,7 @@ function stepFixed(dt, inp) {
               const fireLine = commentary.onFire(commentNames(m));
               if (fireLine) { scoreAnnouncer.say(fireLine.text, { queue: false }); m.announcer = `ON FIRE! ${fireLine.text}`; }
             }
-            // Clear impact feedback: a hot yellow flash and extra sparks mark
-            // a timed strike; ignition adds a bigger burst and a heavier shake.
-            m.flashes.push({ x: ev.x, y: ev.y, z: ev.z, radius: (res.firedUp ? 1.6 : 1.2) * (REDUCED_MOTION ? 0.7 : 1), alpha: REDUCED_MOTION ? 0.55 : 1.0, color: '#ffffff' });
-            spawnParticles(ev.x, ev.y, ev.z, '#ffffff', REDUCED_MOTION ? 6 : (res.firedUp ? 26 : 16));
-            if (!REDUCED_MOTION) {
-              m.shake.mag = Math.min(0.12, m.shake.mag + (res.firedUp ? 0.08 : 0.03));
-            }
+            triggerReapFeedback(m, ev.x, ev.y, ev.z, res);
           } else if (res.mistimed) {
             if (tel) {
               tel.timed.mistimedEarly += 1;
@@ -2744,6 +2779,9 @@ function stepFixed(dt, inp) {
     m.pointFlashTimer = Math.max(0, m.pointFlashTimer - dt);
   }
 
+  if (m.reapFlashTimer > 0) {
+    m.reapFlashTimer = Math.max(0, m.reapFlashTimer - dt);
+  }
   for (let i = m.flashes.length - 1; i >= 0; i--) {
     m.flashes[i].alpha -= dt * 2.4;
     m.flashes[i].radius += dt * 2.2;
@@ -2751,6 +2789,7 @@ function stepFixed(dt, inp) {
   }
   for (let i = m.particles.length - 1; i >= 0; i--) {
     const p = m.particles[i];
+    if (p.rise) p.vy += 2.4 * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     p.z += p.vz * dt;
@@ -2760,10 +2799,9 @@ function stepFixed(dt, inp) {
   if (m.phase === 'rally') {
     stepBallOrientation(m.ballQuat, m.ball, dt, { reducedMotion: REDUCED_MOTION });
     m.ballTrail.push({ x: m.ball.x, y: m.ball.y, z: m.ball.z });
-    if (m.ballTrail.length > 10) m.ballTrail.shift();
-    // ON FIRE: golden-white sparks and signal crimson embers; life decay keeps the count bounded.
-    if (m.onFire && m.particles.length < 220) {
-      spawnParticles(m.ball.x, m.ball.y, m.ball.z, m.rng() < 0.5 ? '#e22319' : '#ffffff', 2);
+    if (m.ballTrail.length > 14) m.ballTrail.shift();
+    if (m.onFire && m.particles.length < 240) {
+      spawnFireEmbers(m.ball.x, m.ball.y, m.ball.z, REDUCED_MOTION ? 1 : 3, false);
     }
   }
   if (m.shake.mag > 0.001) {
