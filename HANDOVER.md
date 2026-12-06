@@ -1,5 +1,17 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 6 December: Slanted BBC blocks rebrand + banging Perfect Day chiptune (`feat/rebrand-and-chiptune` -> `main`)
+- **Logo & slanted lettering rebrand (`style.css`, `icon.svg`, `index.html`)**:
+  - Fixed double-slanting (`font-style: italic` stacked onto `skewX(-17deg)`) by standardising `--slant: 14deg` with `font-style: normal` inside `.bbc-blocks`, `.title-card h1 > span`, and `.lead-you`, and removing faux-italic from utility headings/buttons/HUD.
+  - Moved the RGB bars cleanly below each slanted letter/word tile (`top: calc(100% + 3px..5px)` with `overflow: visible`) instead of clipping/eating the bottom of the boxes, and updated `icon.svg` and the inline SVG favicon to match.
+  - Replaced mismatched fixed-pixel `clip-path` skews on utility chrome (`.fac-cat`, `.pill-bar`, `.hud-tag`, `button`, `.stat-strip`, `.mode-card`, `.choice-card`, `.score-row`) with crisp 0px studio framing so slanted parallelograms belong strictly to hero identity lockups and `#btn-reap`.
+  - Preserved the unlockable `bbc97` upright Gill Sans skin and kept `#btn-new-run` above the fold at `480x700` and `844x390` plus `VISUAL MINISTRY CHOIR` within 2 lines at `1280x720`.
+- **Chiptune Perfect Day upgrade (`audio.js`)**:
+  - Replaced swung/sparse playback with a tight straight-16th multi-channel 8-bit/SID arrangement of `PERFECT_DAY_MOTIF`: deterministic 15-bit LFSR noise buffers (`lfsrShortBuf` / `lfsrLongBuf`), 2-stage punchy `chipKick` + click, layered `chipSnare` + tom fills, sub-triangle + filtered-25%-pulse `chipBass` (16th pattern from Groove onward), 16th/32nd-note stereo-panned chord arpeggiator (`chipFastArp`), chorus-widened vibrato + slapback-echo `chipLead`, and call-and-response counter-melodies + Lift chord pulses during held chorus notes.
+  - `tests/chiptune.test.mjs` offline render: `0` clipped samples, peak `-5.3 dBFS`, loop RMS `-25.3 dBFS`, sections `-26.8 / -25.7 / -24.1 / -25.1 dB`, all 16 bars identical across loops, silent on mute.
+- **Windows test portability (`tests/chiptune.test.mjs`, `tests/music-render.mjs`, `tests/skins.test.mjs`, `tests/r6-shots.mjs`)**: replaced hardcoded `/tmp/` and `/usr/bin/google-chrome` with `os.tmpdir()`, `fileURLToPath`, and cross-platform Chrome/Edge discovery.
+- **Verified**: `npm test` (all 19 suites), `npm run test:ui` (`ui-progression.test.mjs` + `audit-polish.test.mjs` across all 5 viewports), `npm run test:skins`, `r6-shots.mjs` (`bbc88` desktop/phone + `bbc97` desktop with visual inspection of PNGs), and live GitHub Pages check. Not tested live: physical gamepads, real speakers/headphones subjective mix, real Google Drive sign-in.
+
 ## 2 December Round 6: slanted BBC blocks identity (`tests/r6-shots.mjs`, `npm run test:r6`)
 - Whole look redrawn from the slanted block logo Martin supplied: 17 degree parallelograms, charcoal `#343e48` blocks with white italic caps, and blue `#0081cc` / red `#e22319` / green `#01ae42` bars (sampled from his image). Stylised in CSS and canvas, no logo file used. Replaces the 1 December navy/cobalt/gold BBC Sport look and the orbital globe.
 - `style.css`: colour tokens remapped, new "ROUND 6" block at the end (slanted clip-path buttons, tags, pills, cards; three-bar rules under the top bar, card tops and HUD module heads; wordmark as three slanted blocks; flat lettering, no chrome gradient). Act colours are now blue, green, red.

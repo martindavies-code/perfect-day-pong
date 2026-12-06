@@ -4,9 +4,12 @@
 // render cannot tell you whether it sounds good.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 function render(query, out) {
-  const r = spawnSync('node', [new URL('./music-render.mjs', import.meta.url).pathname, out, query], { encoding: 'utf8', env: process.env });
+  const r = spawnSync('node', [fileURLToPath(new URL('./music-render.mjs', import.meta.url)), out, query], { encoding: 'utf8', env: process.env });
   assert.equal(r.status, 0, `render failed: ${r.stderr || r.stdout}`);
   const meta = JSON.parse(fs.readFileSync(out.replace(/\.pcm$/, '') + '.json', 'utf8'));
   const raw = fs.readFileSync(out);
@@ -17,8 +20,8 @@ function render(query, out) {
 }
 const rms = (a, s, e) => { s = Math.round(s); e = Math.round(e); let t = 0; for (let i = s; i < e; i++) t += a[i] * a[i]; return Math.sqrt(t / Math.max(1, e - s)); };
 const db = (v) => 20 * Math.log10(v + 1e-9);
-const tmp = fs.mkdtempSync('/tmp/chip-');
-const { meta, mono } = render('intensity=0', `${tmp}/a.pcm`);
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chip-'));
+const { meta, mono } = render('intensity=0', path.join(tmp, 'a.pcm'));
 const sr = meta.sr, loop = Math.round(meta.stepsPerLoop * 60 / meta.bpm / 4 * sr), bar = loop / 16;
 let peak = 0, clipped = 0;
 for (const v of mono) { const a = Math.abs(v); if (a > peak) peak = a; if (a >= 0.999) clipped++; }
@@ -39,7 +42,7 @@ assert.ok(jump <= ref, `no click at the loop point (${jump.toFixed(3)} vs typica
 const sec = (s) => db(rms(mono, s * 4 * bar, (s + 1) * 4 * bar));
 assert.ok(sec(2) > sec(0) + 0.8, `build (${sec(2).toFixed(1)} dB) louder than sparse opening (${sec(0).toFixed(1)} dB)`);
 // Mute: the master gain is zero, so the render is silent.
-const m = render('mute=1', `${tmp}/m.pcm`).mono;
+const m = render('mute=1', path.join(tmp, 'm.pcm')).mono;
 let mp = 0; for (let i = Math.round(0.3 * sr); i < m.length; i++) mp = Math.max(mp, Math.abs(m[i])); // mute fades in 20 ms; skip the first 0.3 s
 assert.ok(mp < 1e-3, `mute silences the music (peak ${mp})`);
 console.log(`Chiptune render checks passed (peak ${db(peak).toFixed(1)} dBFS, loop RMS ${level.toFixed(1)} dBFS, sections ${[0, 1, 2, 3].map((i) => sec(i).toFixed(1)).join('/')} dB).`);
