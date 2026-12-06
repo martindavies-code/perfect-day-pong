@@ -855,7 +855,7 @@ export const ACTS = [
 ];
 
 export const OPPONENTS = {
-  // Act I pool (5)
+  // Act I pool (11)
   sheona_white: {
     id: 'sheona_white', callName: 'White', act: 1, name: 'Sheona White', vibe: 'Wide tenor-horn bat, long flat returns.',
     style: 'horn', width: 2.1, height: 1.0, reactionDelayMs: 250, maxSpeed: 4.5, predictionError: 0.78, missChance: 0.14,
@@ -876,8 +876,32 @@ export const OPPONENTS = {
     id: 'courtney_pine', callName: 'Pine', act: 1, name: 'Courtney Pine', vibe: 'Curving returns laced with jazzy spin.',
     style: 'default', width: 1.45, height: 1.05, reactionDelayMs: 215, maxSpeed: 5.0, predictionError: 0.7, missChance: 0.11, spinBias: 1.6,
   },
+  skye_edwards: {
+    id: 'skye_edwards', callName: 'Edwards', act: 1, name: 'Skye Edwards', vibe: 'Velvet trip-hop glide; smooth, drifting side-spin returns.',
+    style: 'glide', width: 1.5, height: 1.05, reactionDelayMs: 245, maxSpeed: 4.6, predictionError: 0.76, missChance: 0.14, spinBias: 1.1,
+  },
+  lesley_garrett: {
+    id: 'lesley_garrett', callName: 'Garrett', act: 1, name: 'Lesley Garrett', vibe: 'Soaring soprano arc; tall, resonant bat with lofty reach.',
+    style: 'soprano', width: 1.35, height: 1.3, reactionDelayMs: 230, maxSpeed: 4.8, predictionError: 0.73, missChance: 0.13,
+  },
+  thomas_allen: {
+    id: 'thomas_allen', callName: 'Allen', act: 1, name: 'Thomas Allen', vibe: 'Commanding baritone slab; steady, grounded flat returns.',
+    style: 'baritone', width: 1.75, height: 1.15, reactionDelayMs: 240, maxSpeed: 4.5, predictionError: 0.74, missChance: 0.13, returnSpeedScale: 1.03,
+  },
+  robert_cray: {
+    id: 'robert_cray', callName: 'Cray', act: 1, name: 'Robert Cray', vibe: 'Clean Stratocaster bends; crisp, stinging corner-seeking spin.',
+    style: 'strings', width: 1.4, height: 1.0, reactionDelayMs: 220, maxSpeed: 4.9, predictionError: 0.7, missChance: 0.12, spinBias: -1.35,
+  },
+  ian_broudie: {
+    id: 'ian_broudie', callName: 'Broudie', act: 1, name: 'Ian Broudie', vibe: 'Bright indie-pop snap; brisk pace with crisp jangle returns.',
+    style: 'spark', width: 1.45, height: 1.05, reactionDelayMs: 225, maxSpeed: 4.95, predictionError: 0.72, missChance: 0.12, returnSpeedScale: 1.04,
+  },
+  bbc_symphony: {
+    id: 'bbc_symphony', callName: 'BBC Symphony', act: 1, name: 'BBC Symphony Orchestra', vibe: 'Three orchestral sections sweeping across the back wall.',
+    style: 'orchestra', width: 0.62, height: 0.78, reactionDelayMs: 255, maxSpeed: 4.4, predictionError: 0.78, missChance: 0.14,
+  },
 
-  // Act II pool (7) + Bono mini-boss
+  // Act II pool (14) + Bono mini-boss
   heather_small: {
     id: 'heather_small', callName: 'Small', act: 2, name: 'Heather Small', vibe: 'Fast off the mark, tires as the game deepens.',
     style: 'default', width: 1.5, height: 1.05, reactionDelayMs: 175, maxSpeed: 6.1, predictionError: 0.58, missChance: 0.1,
@@ -906,6 +930,34 @@ export const OPPONENTS = {
     id: 'burning_spear', callName: 'Burning Spear', act: 2, name: 'Burning Spear', vibe: 'Wide bat, heavy off-beat rhythm.',
     style: 'default', width: 1.9, height: 1.1, reactionDelayMs: 200, maxSpeed: 5.3, predictionError: 0.64, missChance: 0.1,
   },
+  emmylou_harris: {
+    id: 'emmylou_harris', callName: 'Harris', act: 2, name: 'Emmylou Harris', vibe: 'Silver-bell harmony; twin duet bats gliding in close formation.',
+    style: 'duet', width: 0.85, height: 0.95, reactionDelayMs: 185, maxSpeed: 5.7, predictionError: 0.6, missChance: 0.1,
+  },
+  tammy_wynette: {
+    id: 'tammy_wynette', callName: 'Wynette', act: 2, name: 'Tammy Wynette', vibe: 'Stand-your-ground country poise; rock-steady centre court coverage.',
+    style: 'crown', width: 1.6, height: 1.1, reactionDelayMs: 180, maxSpeed: 5.6, predictionError: 0.56, missChance: 0.09, returnSpeedScale: 1.04,
+  },
+  shane_macgowan: {
+    id: 'shane_macgowan', callName: 'MacGowan', act: 2, name: 'Shane MacGowan', vibe: 'Wild reel rhythm; ragged sideways curve and fierce folk punch.',
+    style: 'reel', width: 1.55, height: 1.05, reactionDelayMs: 195, maxSpeed: 5.5, predictionError: 0.64, missChance: 0.11, spinBias: -1.5, returnSpeedScale: 1.05,
+  },
+  dr_john: {
+    id: 'dr_john', callName: 'Dr. John', act: 2, name: 'Dr. John', vibe: 'New Orleans stride piano; rolling syncopated spin off the keys.',
+    style: 'stride', width: 1.55, height: 1.05, reactionDelayMs: 185, maxSpeed: 5.75, predictionError: 0.59, missChance: 0.1, spinBias: 1.45,
+  },
+  brett_anderson: {
+    id: 'brett_anderson', callName: 'Anderson', act: 2, name: 'Brett Anderson', vibe: 'Theatrical Britpop flair; razor-fast lunges and sharp angled returns.',
+    style: 'glam', width: 1.2, height: 0.95, reactionDelayMs: 168, maxSpeed: 6.25, predictionError: 0.54, missChance: 0.09, returnSpeedScale: 1.05,
+  },
+  joan_armatrading: {
+    id: 'joan_armatrading', callName: 'Armatrading', act: 2, name: 'Joan Armatrading', vibe: 'Unsentimental acoustic precision; tight control and balanced spin.',
+    style: 'strings', width: 1.35, height: 1.05, reactionDelayMs: 172, maxSpeed: 6.0, predictionError: 0.52, missChance: 0.09, spinBias: 1.1,
+  },
+  laurie_anderson: {
+    id: 'laurie_anderson', callName: 'Laurie Anderson', act: 2, name: 'Laurie Anderson', vibe: 'Avant-garde tape-bow pulse; crisp geometric bat and mid-flight tempo ticks.',
+    style: 'avant', width: 1.3, height: 1.0, reactionDelayMs: 170, maxSpeed: 6.1, predictionError: 0.54, missChance: 0.09,
+  },
   bono: {
     id: 'bono', callName: 'Bono', act: 2, name: 'Bono', isBoss: true, vibe: 'Mini-boss: corner shades and a faint decoy shadow.',
     style: 'bono', width: 1.65, height: 1.15, reactionDelayMs: 155, maxSpeed: 6.5, predictionError: 0.52, missChance: 0.08,
@@ -926,8 +978,14 @@ export const OPPONENTS = {
   },
 };
 
-export const ACT1_POOL = ['sheona_white', 'visual_ministry', 'brodsky_quartet', 'evan_dando', 'courtney_pine'];
-export const ACT2_POOL = ['heather_small', 'tom_jones', 'gabrielle', 'huey_morgan', 'suzanne_vega', 'boyzone', 'burning_spear'];
+export const ACT1_POOL = [
+  'sheona_white', 'visual_ministry', 'brodsky_quartet', 'evan_dando', 'courtney_pine',
+  'skye_edwards', 'lesley_garrett', 'thomas_allen', 'robert_cray', 'ian_broudie', 'bbc_symphony',
+];
+export const ACT2_POOL = [
+  'heather_small', 'tom_jones', 'gabrielle', 'huey_morgan', 'suzanne_vega', 'boyzone', 'burning_spear',
+  'emmylou_harris', 'tammy_wynette', 'shane_macgowan', 'dr_john', 'brett_anderson', 'joan_armatrading', 'laurie_anderson',
+];
 
 export const PICKUPS = {
   bat_size: { id: 'bat_size', name: 'Widescreen Aperture', short: 'BAT+', desc: '+18% bat size (stackable).', maxStacks: 3 },
@@ -991,6 +1049,22 @@ export function computeOpponentFormation(paddle, style, elapsed, room = ROOM) {
       });
     }
     return keys;
+  }
+  if (style === 'orchestra') {
+    const gap = 1.55;
+    return [
+      { x: Math.max(-room.halfW + 0.45, paddle.x - gap), y: paddle.y + Math.sin(elapsed * 2.1 - 1.1) * 0.28, width: paddle.width, height: paddle.height },
+      { x: paddle.x, y: paddle.y + Math.sin(elapsed * 2.1) * 0.28, width: paddle.width, height: paddle.height },
+      { x: Math.min(room.halfW - 0.45, paddle.x + gap), y: paddle.y + Math.sin(elapsed * 2.1 + 1.1) * 0.28, width: paddle.width, height: paddle.height },
+    ];
+  }
+  if (style === 'duet') {
+    const gap = 0.72;
+    const sway = Math.sin(elapsed * 2.6) * 0.22;
+    return [
+      { x: Math.max(-room.halfW + 0.5, paddle.x - gap), y: paddle.y + sway, width: paddle.width, height: paddle.height },
+      { x: Math.min(room.halfW - 0.5, paddle.x + gap), y: paddle.y - sway, width: paddle.width, height: paddle.height },
+    ];
   }
   return null;
 }

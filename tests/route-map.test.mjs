@@ -1,10 +1,52 @@
 import assert from 'node:assert/strict';
-import { createRunState, pickOpponent, recordMatchResult, choosePickup } from '../logic.js';
+import { OPPONENTS, createRunState, pickOpponent, recordMatchResult, choosePickup } from '../logic.js';
 import { buildRouteMapModel, renderRouteMapSvg } from '../route-map.js';
 
 const run = createRunState({ seed: 'MAP-TEST-99' });
 
-// Verify non-mutating & full 9-stage progression across all run states
+// Verify every opponent has a compact short label in route-map (<= 12 chars)
+for (const [id, opp] of Object.entries(OPPONENTS)) {
+  const probeRun = createRunState({ seed: 'MAP-TEST-99' });
+  probeRun.status = 'choose_pickup';
+  probeRun.matchIndex = 0;
+  probeRun.currentOpponentId = id;
+  const probeModel = buildRouteMapModel(probeRun);
+  const label = probeModel.stages[0].branches[0].short;
+  assert.ok(label && label !== opp.name ? label.length <= 12 : label.length <= 12, `Short label for ${id} is compact (got "${label}")`);
+}
+
+// Verify non-mutating & full 9-stage progression across multiple seeds spanning expanded pools
+for (const seed of ['MAP-TEST-99', 'MAP-EXPAND-1', 'MAP-EXPAND-2']) {
+  const r = createRunState({ seed });
+  for (let i = 0; i < 9; i++) {
+    const before = JSON.stringify(r);
+    const model = buildRouteMapModel(r);
+    assert.equal(JSON.stringify(r), before, 'buildRouteMapModel never mutates run or consumes RNG');
+    assert.equal(model.stages.length, 9, 'Map always has 9 stages');
+    assert.equal(model.checkpoints.length, 8, 'Map has 8 inter-match pickup checkpoints');
+
+    assert.equal(model.stages[5].kind, 'miniboss');
+    assert.equal(model.stages[5].ids[0], 'bono');
+    assert.equal(model.stages[8].kind, 'boss');
+    assert.equal(model.stages[8].ids[0], 'lou_reed');
+
+    for (const vertical of [false, true]) {
+      const svg = renderRouteMapSvg(r, { vertical, interactive: r.status === 'choose_opponent' });
+      const nodeCount = (svg.match(/class="route-node/g) || []).length;
+      assert.equal(nodeCount, 9, `SVG renders 9 .route-node groups (vertical=${vertical}, step=${i})`);
+    }
+
+    if (r.status === 'choose_opponent') {
+      pickOpponent(r, r.offeredOpponents[0]);
+    }
+    recordMatchResult(r, { won: true, playerPointsScored: 4 });
+    if (r.status === 'choose_pickup') {
+      choosePickup(r, r.offeredPickups[0]);
+    }
+  }
+}
+
+// Original detailed assertions on primary seed
 for (let i = 0; i < 9; i++) {
   const before = JSON.stringify(run);
   const model = buildRouteMapModel(run);

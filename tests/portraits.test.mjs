@@ -10,7 +10,7 @@ function ok(cond, name) {
 }
 
 const ids = Object.keys(OPPONENTS);
-ok(ids.length === 16, `16 opponents defined (got ${ids.length})`);
+ok(ids.length === 29, `29 opponents defined (got ${ids.length})`);
 for (const id of ids) {
   const uri = OPPONENT_PORTRAITS[id];
   ok(typeof uri === 'string' && uri.startsWith('data:image/png;base64,'), `${id} has an embedded PNG portrait`);

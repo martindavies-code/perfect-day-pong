@@ -148,7 +148,7 @@ function playProductionSpecialMatch(oppId, seedStr) {
 }
 
 // 1. Multi-box formations actually reflect shots AND remain beatable
-for (const formationOpp of ['visual_ministry', 'brodsky_quartet', 'boyzone', 'elton_john']) {
+for (const formationOpp of ['visual_ministry', 'brodsky_quartet', 'bbc_symphony', 'emmylou_harris', 'boyzone', 'elton_john']) {
   let playerWins = 0;
   let totalFormationHits = 0;
   for (let i = 0; i < 4; i++) {

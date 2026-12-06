@@ -801,6 +801,7 @@ function launchServe() {
   m.ballTrail = [];
   m.stickyTimer = 0;
   m.hueyShiftedThisFlight = false;
+  m.laurieShiftedThisFlight = false;
   m.ai.wasApproaching = false;
   if (!m.ballQuat) m.ballQuat = createBallOrientation();
 
@@ -937,9 +938,22 @@ function getOpponentSpecialTag(m) {
   }
   if (id === 'bono') return { text: 'SHADES + DECOY ACTIVE', hot: true };
   if (id === 'courtney_pine') return { text: 'JAZZ SPIN BIAS', hot: false };
+  if (id === 'skye_edwards') return { text: 'TRIP-HOP SPIN', hot: false };
+  if (id === 'lesley_garrett') return { text: 'SOPRANO ARC', hot: false };
+  if (id === 'thomas_allen') return { text: 'BARITONE DRIVE', hot: false };
+  if (id === 'robert_cray') return { text: 'BLUES BEND SPIN', hot: false };
+  if (id === 'ian_broudie') return { text: 'INDIE-POP SNAP', hot: false };
   if (id === 'tom_jones') return { text: 'POWER SERVE +12%', hot: false };
   if (id === 'huey_morgan') return { text: 'MID-FLIGHT PACE SHIFT', hot: false };
   if (id === 'gabrielle') return { text: 'BEAT-RING PULSE', hot: false };
+  if (id === 'tammy_wynette') return { text: 'CENTRE STAGE POISE', hot: false };
+  if (id === 'shane_macgowan') return { text: 'WILD REEL CURVE', hot: false };
+  if (id === 'dr_john') return { text: 'BAYOU STRIDE SPIN', hot: false };
+  if (id === 'brett_anderson') return { text: 'BRITPOP LUNGE', hot: false };
+  if (id === 'joan_armatrading') return { text: 'ACOUSTIC PRECISION', hot: false };
+  if (id === 'laurie_anderson') return { text: 'TAPE-BOW PULSE', hot: false };
+  if (m.oppDef.style === 'orchestra') return { text: '3-SECTION ORCHESTRA', hot: false };
+  if (m.oppDef.style === 'duet') return { text: '2-BAT HARMONY', hot: false };
   if (m.oppDef.style === 'choir') return { text: '3-BAT CHOIR', hot: false };
   if (m.oppDef.style === 'quartet') return { text: '4-STRIP QUARTET', hot: false };
   if (m.oppDef.style === 'boyzone') return { text: '5-BAT FORMATION', hot: false };
@@ -2538,6 +2552,10 @@ function stepFixed(dt, inp) {
       m.hueyShiftedThisFlight = true;
       m.ball.vz *= m.rng() < 0.5 ? 0.84 : 1.16;
     }
+    if (m.oppDef.id === 'laurie_anderson' && m.ball.vz < 0 && m.ball.z < 7.5 && !m.laurieShiftedThisFlight) {
+      m.laurieShiftedThisFlight = true;
+      m.ball.vz *= m.rng() < 0.5 ? 0.90 : 1.12;
+    }
 
     const tempo = getTempoByIndex(m.tempoIndex);
     const playerServeTolerance = m.rallyHits === 0 && m.serveReturnBoostLeft
@@ -2571,6 +2589,7 @@ function stepFixed(dt, inp) {
         if (m.rallyHits > m.bestRally) m.bestRally = m.rallyHits;
         { const rc = commentary.onRally(m.rallyHits, commentNames(m)); if (rc) sayComment(m, rc, { queue: false }); }
         m.hueyShiftedThisFlight = false;
+        m.laurieShiftedThisFlight = false;
         if (tel) tel.hits[ev.side] += 1;
         if (ev.side === 'player') {
           const prevClickAt = m.timed.lastClickAt;
