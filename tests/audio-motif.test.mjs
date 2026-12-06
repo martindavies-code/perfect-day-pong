@@ -85,6 +85,44 @@ const { PERFECT_DAY_MOTIF } = await import('../perfectday.js');
   auditEng.destroy();
 }
 
+// Deuce + Act III full-loop audit: lead, bass, drums, and arps must stay driving (no drop-out)
+// AND triggerWarmPad triangles must stay strictly inside Bb major across all 16 bars.
+{
+  const deuceEng = createAudioEngine(() => settings);
+  assert.equal(await deuceEng.unlockFromGesture(), true);
+  started.length = 0;
+  deuceEng.setMotif(PERFECT_DAY_MOTIF);
+  deuceEng.setMatchState({ playing: true, bpm: 124, intensity: 1, deuce: true, act: 3 });
+  activeCtx.currentTime += 31.2;
+  await new Promise(r => setTimeout(r, 80));
+
+  const validBbKey = new Set([10, 0, 2, 3, 5, 7, 9]);
+  const noteNames = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const leadFreqs = new Set(PERFECT_DAY_MOTIF.notes.map(n => Math.round(midiToFreq(n.midi))));
+  const drumSweepFreqs = [310, 260, 240, 220, 185, 150];
+  const deucePulse = started.filter(s => s.type === 'pulse');
+  const leadMatches = deucePulse.filter(s => leadFreqs.has(Math.round(s.freq))).length;
+  assert.ok(leadMatches >= 25, `Perfect Day lead must stay active at Deuce (got ${leadMatches} lead hits)`);
+  assert.ok(deucePulse.length > 200, `Drums/bass/arps/lead must remain full at Deuce (got ${deucePulse.length} pulse events)`);
+
+  const badDeuceNotes = [];
+  for (const s of started) {
+    if (!s.freq || s.freq <= 0) continue;
+    if (s.type === 'triangle' && s.freq >= 145 && drumSweepFreqs.some(df => Math.abs(s.freq - df) <= 1.0)) {
+      continue;
+    }
+    if (s.type === 'pulse' || s.type === 'triangle') {
+      const rounded = Math.round(69 + 12 * Math.log2(s.freq / 440));
+      const pc = ((rounded % 12) + 12) % 12;
+      if (!validBbKey.has(pc)) {
+        badDeuceNotes.push({ type: s.type, freq: Math.round(s.freq * 10) / 10, note: noteNames[pc], t: Math.round(s.t * 100) / 100 });
+      }
+    }
+  }
+  assert.deepEqual(badDeuceNotes, [], `Deuce + Act III pad & voices must stay strictly in Bb major (found: ${JSON.stringify(badDeuceNotes.slice(0, 8))})`);
+  deuceEng.destroy();
+}
+
 // Removing the tune restores the built-in house track.
 eng.setMotif(null);
 assert.equal(eng.hasMotif(), false);

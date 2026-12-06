@@ -581,14 +581,14 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     }
   }
 
-  function triggerWarmPad(t, root, dur = 1.85) {
-    const intervals = [0, 4, 7, 11]; // warm lifted major-7th pad for Lou Phase 3 / Act III
+  function triggerWarmPad(t, root, dur = 1.85, third = 4) {
+    const intervals = [0, third, 7, 12]; // diatonic triad + octave pad respecting chord quality
     const filt = ctx.createBiquadFilter();
     filt.type = 'lowpass';
     filt.frequency.value = 1100;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.045, t + Math.min(0.25, dur * 0.2));
+    g.gain.linearRampToValueAtTime(0.036, t + Math.min(0.25, dur * 0.2));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     filt.connect(g);
     g.connect(musicBus);
@@ -978,38 +978,37 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     const bar = Math.floor(stepInLoop / 16);
     const section = chipSection(step);
     const hot = rallyHits >= 4 ? 1 : 0;
-    const layer = Math.min(3, Math.max(section, matchIntensity >= 2 ? 1 : 0) + (hot && section < 3 ? 1 : 0));
+    const baseLayer = Math.max(section, matchIntensity >= 2 ? 1 : 0);
+    const layer = Math.min(3, (isDeuceBreakdown ? Math.max(2, baseLayer + 1) : baseLayer) + (hot && section < 3 ? 1 : 0));
     const chord = chordAt(step);
     const rootBase = 36 + chord.root;
     const stepSec = 60 / bpm / 4;
     const maxDurToLoopEnd = Math.max(0.04, (loopLen - stepInLoop) * stepSec - 0.02);
 
     // 1. Drums: punchy 8-bit kick, snare, hats, tom fills & crash
-    if (!isDeuceBreakdown) {
-      const kickOn = layer === 0
-        ? (s16 % 4 === 0)
-        : (s16 === 0 || s16 === 4 || s16 === 8 || s16 === 10 || s16 === 12);
-      if (kickOn) chipKick(time, layer === 0 ? 0.34 : (layer >= 2 ? 0.46 : 0.41));
+    const kickOn = layer === 0
+      ? (s16 % 4 === 0)
+      : (s16 === 0 || s16 === 4 || s16 === 8 || s16 === 10 || s16 === 12);
+    if (kickOn) chipKick(time, layer === 0 ? 0.34 : (layer >= 2 ? 0.46 : 0.41));
 
-      if ((layer === 0 && bar >= 1 && (s16 === 4 || s16 === 12)) || (layer >= 1 && (s16 === 4 || s16 === 12))) {
-        chipSnare(time, layer === 0 ? 0.16 : (layer >= 2 ? 0.25 : 0.21));
+    if ((layer === 0 && bar >= 1 && (s16 === 4 || s16 === 12)) || (layer >= 1 && (s16 === 4 || s16 === 12))) {
+      chipSnare(time, layer === 0 ? 0.16 : (layer >= 2 ? 0.25 : 0.21));
+    }
+    // Classic 8-bit tom fills on bar 7 & bar 15
+    if ((bar === 7 || bar === 15) && s16 >= 12) {
+      const tomPitches = [[260, 140], [220, 115], [185, 92], [150, 72]][s16 - 12];
+      chipTom(time, tomPitches[0], tomPitches[1], 0.24);
+    }
+    // Rising snare roll on bar 11 before the LIFT anthem
+    if (bar === 11 && s16 >= 6) {
+      const dens = s16 >= 10 ? 1 : 2;
+      if (s16 % dens === 0) {
+        chipSnare(time, 0.14 + (s16 - 6) * 0.014);
       }
-      // Classic 8-bit tom fills on bar 7 & bar 15
-      if ((bar === 7 || bar === 15) && s16 >= 12) {
-        const tomPitches = [[260, 140], [220, 115], [185, 92], [150, 72]][s16 - 12];
-        chipTom(time, tomPitches[0], tomPitches[1], 0.24);
-      }
-      // Rising snare roll on bar 11 before the LIFT anthem
-      if (bar === 11 && s16 >= 6) {
-        const dens = s16 >= 10 ? 1 : 2;
-        if (s16 % dens === 0) {
-          chipSnare(time, 0.14 + (s16 - 6) * 0.014);
-        }
-      }
-      // Shimmering crash on bar 12 downbeat
-      if (bar === 12 && s16 === 0) {
-        chipNoise(time, { dur: Math.min(0.65, maxDurToLoopEnd), freq: 4800, type: 'highpass', gain: 0.14, long: true });
-      }
+    }
+    // Shimmering crash on bar 12 downbeat
+    if (bar === 12 && s16 === 0) {
+      chipNoise(time, { dur: Math.min(0.65, maxDurToLoopEnd), freq: 4800, type: 'highpass', gain: 0.14, long: true });
     }
 
     // Crisp hats
@@ -1026,23 +1025,21 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     }
 
     // 2. Pumping bass: 8th octave bounce in Intro, full 16th-note driving pattern from Groove on
-    if (!isDeuceBreakdown) {
-      if (layer === 0) {
-        if (s16 % 2 === 0) {
-          const up = s16 % 4 === 2;
-          chipBass(time, rootBase + (up ? 12 : 0), stepSec * 1.5, 0.19, !up);
-        }
-      } else {
-        const bassSteps = [0, 0, 12, 0, 0, 12, 7, 12, 0, 0, 12, 0, 7, 12, 7, 12];
-        const semi = bassSteps[s16];
-        const isRoot = semi === 0;
-        const bassGain = layer >= 2 ? 0.26 : 0.22;
-        chipBass(time, rootBase + semi, stepSec * 0.85, bassGain, isRoot || semi === 7);
+    if (layer === 0) {
+      if (s16 % 2 === 0) {
+        const up = s16 % 4 === 2;
+        chipBass(time, rootBase + (up ? 12 : 0), stepSec * 1.5, 0.19, !up);
       }
+    } else {
+      const bassSteps = [0, 0, 12, 0, 0, 12, 7, 12, 0, 0, 12, 0, 7, 12, 7, 12];
+      const semi = bassSteps[s16];
+      const isRoot = semi === 0;
+      const bassGain = layer >= 2 ? 0.26 : 0.22;
+      chipBass(time, rootBase + semi, stepSec * 0.85, bassGain, isRoot || semi === 7);
     }
 
     // 3. Chord arpeggiator: 16ths in Groove, blazing 32nds in Build & Lift
-    if (!isDeuceBreakdown && layer >= 1) {
+    if (layer >= 1) {
       chipFastArp(time, chord, stepSec, {
         fast32: layer >= 2,
         gain: layer >= 3 ? 0.12 : (layer >= 2 ? 0.105 : 0.085),
@@ -1052,7 +1049,7 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     }
 
     // 4. Counter-melody call-and-response riffs & Lift chord pulse during held chorus notes
-    if (!isDeuceBreakdown && layer >= 1) {
+    if (layer >= 1) {
       const midNote = COUNTER_RIFF_MID.get(stepInLoop);
       if (midNote) chipCounterNote(time, midNote, stepSec * 1.4, 0.09, 0.28);
       if (layer >= 2) {
@@ -1067,7 +1064,7 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
 
     // 5. Perfect Day Lead: punchy pulse with vibrato, slapback echo, stereo chorus & anthem harmony
     const note = motifByStep && motifByStep.get(stepInLoop);
-    if (note && !isDeuceBreakdown) {
+    if (note) {
       const leadGains = [0.22, 0.24, 0.27, 0.29];
       chipLead(time, note.midi, note.len, {
         duty: layer >= 3 ? 0.25 : 0.5,
@@ -1099,7 +1096,7 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     }
 
     if (s16 === 0 && (currentAct === 3 || isDeuceBreakdown)) {
-      triggerWarmPad(time, rootBase, Math.min(1.85, maxDurToLoopEnd));
+      triggerWarmPad(time, rootBase, Math.min(1.85, maxDurToLoopEnd), chord.third);
     }
     if (s16 === 15 && fillBarsRemaining > 0) fillBarsRemaining -= 1;
   }
@@ -1126,33 +1123,33 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     // With a loaded lead line, take the bass tonic from it and keep to root/fifth so the harmony cannot clash.
     if (motif) effectiveRoot = 36 + motif.tonicPitchClass;
 
-    if (!isDeuceBreakdown && s16 % 4 === 0) {
+    if (s16 % 4 === 0) {
       triggerKick(time);
     }
     if (s16 % 4 === 2) {
       triggerHat(time, true);
-    } else if (s16 % 2 === 1 && (matchIntensity >= 1 || rallyHits >= 2 || currentAct >= 2)) {
+    } else if (s16 % 2 === 1 && (matchIntensity >= 1 || rallyHits >= 2 || currentAct >= 2 || isDeuceBreakdown)) {
       triggerHat(time, false);
     }
 
     // Clap on 2 and 4 (and fill on point scored)
-    if (!isDeuceBreakdown && !isLouDark && (s16 === 4 || s16 === 12 || (fillBarsRemaining > 0 && s16 >= 12))) {
-      if (currentAct >= 2 || matchIntensity >= 1 || rallyHits >= 3 || fillBarsRemaining > 0) {
+    if (!isLouDark && (s16 === 4 || s16 === 12 || (fillBarsRemaining > 0 && s16 >= 12))) {
+      if (currentAct >= 2 || matchIntensity >= 1 || rallyHits >= 3 || fillBarsRemaining > 0 || isDeuceBreakdown) {
         triggerClap(time);
       }
     }
 
     const bassPattern = motif ? MOTIF_BASS_PATTERN : BASS_PATTERN;
-    if (!isDeuceBreakdown && bassPattern[s16] >= 0) {
+    if (bassPattern[s16] >= 0) {
       triggerBassOrArp(time, effectiveRoot + bassPattern[s16], false);
     }
 
-    if (!motif && (matchIntensity >= 1 || rallyHits >= 1) && ARP_PATTERN[s16] >= 0) {
+    if (!motif && (matchIntensity >= 1 || rallyHits >= 1 || isDeuceBreakdown) && ARP_PATTERN[s16] >= 0) {
       triggerBassOrArp(time, effectiveRoot + ARP_PATTERN[s16], true);
     }
 
     // Minor-7th chord stabs (Act II/III, or high rally)
-    if (!motif && !isDeuceBreakdown && !isLouDark && (currentAct >= 2 || rallyHits >= 4) && (s16 === 3 || s16 === 10)) {
+    if (!motif && !isLouDark && (currentAct >= 2 || rallyHits >= 4 || isDeuceBreakdown) && (s16 === 3 || s16 === 10)) {
       const detune = opponentId === 'david_bowie' ? 14 : 6;
       const bright = opponentId === 'elton_john' || isLouWarm;
       triggerChordStab(time, effectiveRoot, detune, bright);
@@ -1161,15 +1158,15 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     // Loaded lead line loops on the beat grid; longer rallies open the filter and add an octave layer.
     if (motifByStep) {
       const note = motifByStep.get(step % motif.length);
-      if (note && !isDeuceBreakdown) {
+      if (note) {
         triggerLead(time, note.midi, note.len);
-        if (rallyHits >= 4) triggerLead(time, note.midi, note.len, true);
+        if (rallyHits >= 4 || isDeuceBreakdown) triggerLead(time, note.midi, note.len, true);
       }
     }
 
     // Warm pad on Act III or Lou Phase 3 / Deuce breakdown
     if (s16 === 0 && (currentAct === 3 || isLouWarm || isDeuceBreakdown)) {
-      triggerWarmPad(time, effectiveRoot);
+      triggerWarmPad(time, effectiveRoot, 1.85, isLouWarm ? 4 : 3);
     }
 
     if (s16 === 15 && fillBarsRemaining > 0) {
@@ -1182,7 +1179,13 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     seqTimer = setInterval(() => {
       if (!ctx || ctx.state !== 'running') return;
       const stepSec = 60 / bpm / 4;
-      if (delayNode) delayNode.delayTime.value = stepSec * 3;
+      if (delayNode && Math.abs(delayNode.delayTime.value - stepSec * 3) > 0.001) {
+        if (typeof delayNode.delayTime.setTargetAtTime === 'function') {
+          delayNode.delayTime.setTargetAtTime(stepSec * 3, ctx.currentTime, 0.04);
+        } else {
+          delayNode.delayTime.value = stepSec * 3;
+        }
+      }
       const horizon = ctx.currentTime + 0.12;
       while (nextStepTime < horizon) {
         scheduleStep(currentStep, nextStepTime);

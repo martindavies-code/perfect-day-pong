@@ -1441,8 +1441,19 @@ function renderMechanicsHtml() {
 }
 function renderRouteHtml({ open = true, interactive = false } = {}) {
   const vertical = Boolean(narrowRouteMq?.matches);
+  const doneMatches = Math.min(9, (runState.matchIndex || 0) + (runState.status === 'choose_pickup' ? 1 : 0));
+  const nextIdx = Math.min(8, Math.max(0, runState.status === 'choose_pickup' ? (runState.matchIndex || 0) + 1 : (runState.matchIndex || 0)));
+  const actNum = nextIdx < 3 ? 1 : nextIdx < 6 ? 2 : 3;
+  const actRoman = actNum === 1 ? 'ACT I' : actNum === 2 ? 'ACT II' : 'ACT III';
   return `<details class="run-route"${open ? ' open' : ''}>
-    <summary>Your run route · ${esc(runState.seed)}</summary>
+    <summary>
+      <span>Run route</span>
+      <span class="route-summary-meta">
+        <span class="route-summary-act" data-act="${actNum}">${actRoman}</span>
+        <span class="route-summary-pill">${doneMatches}/9 cleared</span>
+        <span class="route-summary-seed">${esc(runState.seed)}</span>
+      </span>
+    </summary>
     <div class="route-map-wrap">${renderRouteMapSvg(runState, { vertical, interactive })}</div>
     <div class="route-legend" aria-label="Route map key">
       <span><i class="rl-dot past">${SVG_ICONS.check}</i> Beaten</span>
@@ -1452,7 +1463,6 @@ function renderRouteHtml({ open = true, interactive = false } = {}) {
       <span><i class="rl-dot boss">${SVG_ICONS.shades}</i> Bono</span>
       <span><i class="rl-dot final">${SVG_ICONS.crown}</i> Lou Reed</span>
     </div>
-    <p class="route-key">Seed ${esc(runState.seed)}</p>
   </details>`;
 }
 
