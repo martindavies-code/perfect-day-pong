@@ -17,24 +17,26 @@
   --rule: #4b5763;
   --rule-soft: rgba(244, 247, 252, 0.14);
   --accent: #1c95da;
-  --cta: #0081cc;
-  --cta-hover: #1a96dc;
+  --accent-text: #5ec2ff;
+  --cta: #006bb3;
+  --cta-hover: #005a99;
   --accent-2: #ffffff;
   --bbc-red: #e22319;
   --bbc-green: #01ae42;
   --act-accent: #1c95da;
 
-  /* Typography — system sans + tabular broadcast mono, strictly 6 sizes */
-  --font-sans: 'Helvetica Neue', 'Arial', system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
-  --mono: var(--font-mono);
+  /* Typography — upright neo-grotesque sans throughout (+ teleprinter mono for .vidiprinter) */
+  --font-sans: 'Helvetica Neue', 'Arial', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-ticker: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+  --font-mono: var(--font-sans);
+  --mono: var(--font-sans);
 
-  --fs-xs: 12px;                            /* 1. Mono badges, tags, micro-telemetry (>=12px floor) */
-  --fs-sm: 13px;                            /* 2. Mid-match HUD labels, controls, secondary copy */
-  --fs-md: 15px;                            /* 3. Body prose, standfirst, quotes */
-  --fs-lg: 18px;                            /* 4. Desktop player names, chyron, h3 */
-  --fs-xl: clamp(22px, 2.5vw, 28px);        /* 5. Overlay headings (h2), counters */
-  --fs-display: clamp(36px, 4.2vw, 52px);   /* 6. Wordmark (h1) & match scores */
+  --fs-xs: 0.75rem;                                    /* 1. Badges, tags, micro-telemetry (>=12px floor) */
+  --fs-sm: 0.8125rem;                                  /* 2. Mid-match HUD labels, controls, secondary copy */
+  --fs-md: 0.9375rem;                                  /* 3. Body prose, standfirst, quotes */
+  --fs-lg: 1.125rem;                                   /* 4. Desktop player names, chyron, h3 */
+  --fs-xl: clamp(1.375rem, 1rem + 1.2vw, 1.75rem);     /* 5. Overlay headings (h2), counters */
+  --fs-display: clamp(2.25rem, 1.5rem + 2.2vw, 3.25rem); /* 6. Wordmark (h1) & match scores */
 
   /* Spacing — 8px base scale + sub-grid tokens */
   --sp-0-25: 2px;
@@ -112,11 +114,14 @@ body {
     linear-gradient(180deg, #232a31 0%, var(--bg) 100%);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: var(--fs-md);
-  line-height: 1.45;
+  line-height: 1.5;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
+}
+
+body {
+  font-size: var(--fs-md);
 }
 
 .hidden,
@@ -5085,5 +5090,159 @@ body.in-match.touch-input #btn-reap.reap-hot {
   #hud-ignition-box[data-streak='2'],
   .onfire-badge {
     animation: none;
+  }
+}
+
+/* ==========================================================================
+   FULL TYPEFACE UNIFICATION & WCAG 2.2 AA ACCESSIBILITY AUDIT
+   Matches the crisp upright neo-grotesque from the topbar settings/controls
+   throughout menus, cards, HUDs, and route maps while preserving --font-mono
+   strictly for the .vidiprinter broadcast ticker and Gill Sans for bbc97.
+   ========================================================================== */
+:root {
+  --font-grand: var(--font-sans);
+}
+body[data-skin='bbc97'] {
+  --font-sans: 'Gill Sans', 'Gill Sans MT', 'Gill Sans Nova', Calibri, 'Trebuchet MS', sans-serif;
+  --font-mono: var(--font-sans);
+  --mono: var(--font-sans);
+  --font-grand: var(--font-sans);
+}
+.vidiprinter,
+.vidiprinter .vp-line {
+  font-family: var(--font-ticker);
+}
+
+.bbc-sport-word,
+.interstitial-box blockquote,
+#btn-reap,
+.title-card h1,
+.card h1,
+.card h2,
+.card h3,
+.card-header h1,
+.card-header h2,
+.score-val,
+#status-hud,
+.announcer-line,
+.hud-kicker,
+.hud-tag,
+.tempo-badge,
+.counter-lbl,
+.mech-head strong,
+.onfire-badge {
+  font-family: var(--font-sans);
+  font-style: normal;
+}
+
+/* Tabular figures align numeric scores, counters, BPM, and percentages cleanly */
+.score-val,
+.counter-val,
+.spec-val,
+.tempo-badge,
+.pill-bar,
+.fac-cat,
+.card-meta,
+.stat-strip,
+.mech-score-pill,
+select,
+.rm-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Replace heavy Arial Black weight 900 bloat with balanced UI grotesque weights */
+h1, h2, h3,
+.card h1,
+.card h2,
+.card h3,
+.card-header h1,
+.card-header h2,
+.choice-title,
+.announcer-line,
+#status-hud,
+.hud-kicker,
+.hud-tag,
+.tempo-badge,
+.counter-lbl,
+.mech-head strong,
+.onfire-badge {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.title-card h1,
+.title-card h1 > span,
+.bbc-blocks i,
+.bbc-blocks b,
+.score-val {
+  font-weight: 900;
+}
+
+/* WCAG 1.4.4 / 1.4.10 / 1.4.12 Readability: no all-caps prose blocks, balanced headings, pretty wrapping */
+.card {
+  overflow-wrap: break-word;
+}
+.card h1,
+.card h2,
+.card h3 {
+  text-wrap: balance;
+}
+.card p,
+.title-standfirst,
+.interstitial-box blockquote,
+.note-line {
+  max-width: 65ch;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.choice-card .choice-sub {
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
+/* WCAG 2.2 AA Contrast fixes (>= 4.5:1 text contrast on interactive controls, badges & labels) */
+body:not([data-skin='bbc97']) .btn-row button.primary,
+body:not([data-skin='bbc97']) button.primary {
+  background: var(--cta);
+}
+body:not([data-skin='bbc97']) .btn-row button.primary:hover:not(:disabled),
+body:not([data-skin='bbc97']) button.primary:hover:not(:disabled) {
+  background: var(--cta-hover);
+}
+.ladder-act[data-act='2'] i.done {
+  background: #007a2e;
+  outline-color: #7fe0a0;
+}
+.k-ctrl {
+  color: var(--accent-text);
+}
+.rm-act-label {
+  fill: var(--accent-text);
+}
+.route-legend,
+.ladder-legend {
+  color: #c6ced6;
+}
+
+/* WCAG 2.4.7 / 1.4.11 Focus Visible & Forced Colors Mode */
+button:focus-visible,
+summary:focus-visible,
+select:focus-visible,
+input:focus-visible,
+button.pad-focus,
+.mode-card.pad-focus,
+.choice-card.pad-focus,
+.pattern-btn.pad-focus {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+body:not([data-skin='bbc97']) button.primary:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid CanvasText !important;
+    outline-offset: 2px;
   }
 }

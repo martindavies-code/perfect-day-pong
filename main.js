@@ -1022,7 +1022,7 @@ function updateHud() {
     setHudVar(appEl, '--act-accent', actDef.accent);
     setHudText(catBadge, `${actDef.prefix}0${runState.matchIndex + 1}`);
     setHudStyle(catBadge, 'backgroundColor', actDef.accent);
-    setHudStyle(catBadge, 'color', '#ffffff');
+    setHudStyle(catBadge, 'color', actDef.id === 2 ? '#12161a' : '#ffffff');
     setHudStyle(catBadge, 'borderColor', actDef.accent);
     setHudText(topTitle, `${actDef.title} // MATCH ${Math.min(9, runState.matchIndex + 1)} OF 9`);
     setHudText(seedHud, `SEED: ${runState.seed}`);
