@@ -1,5 +1,16 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 6 December: Full Typeface Unification & WCAG 2.2 AA Audit (`feat/typeface-and-a11y-audit` -> `main`)
+- **Unified neo-grotesque typeface (`style.css`, `renderer.js`)**:
+  - Unified all menus, HUDs, buttons, select dropdowns, badges, route map labels, and canvas callouts (`REAP!`) onto the clean upright `--font-sans` neo-grotesque (`'Helvetica Neue', Arial, system-ui, -apple-system, 'Segoe UI', sans-serif`) from the topbar, with `font-variant-numeric: tabular-nums` on scores, counters, percentages, and telemetry. Preserved `--font-ticker` monospace strictly for the `.vidiprinter` ticker and Gill Sans for the unlockable `bbc97` skin.
+  - Eliminated stray italics across HUD/menu labels and replaced bloated `Arial Black` (`900`) weights with balanced `800` grotesque hierarchy (`900` kept for `.bbc-blocks` logo tiles and `.score-val`).
+- **Accessibility & WCAG 2.2 AA upgrades (`style.css`, `main.js`, `index.html`)**:
+  - Moved `font-size: var(--fs-md)` off `html` onto `body` and converted `--fs-xs`..`--fs-display` to `rem` / fluid `clamp(rem + vw)` tokens so `1rem` matches browser root scale and honors OS/browser text scaling (WCAG 1.4.4).
+  - Removed forced all-caps from multi-word `.choice-card .choice-sub` descriptions; added `text-wrap: balance` on card headings and `text-wrap: pretty; max-width: 65ch; line-height: 1.5;` on running prose.
+  - Upgraded primary CTA buttons (`#006bb3` / `#005a99`, `5.62:1` / `6.96:1`), Act II `#cat-badge` text (`#12161a` on `#01ae42`, `6.31:1`), Act II ladder done chip (`#007a2e`, `5.33:1`), and `--accent-text` (`#5ec2ff`, `>= 7.3:1`) to pass WCAG 2.2 AA text contrast.
+  - Restored explicit `:focus-visible` outlines (`2px solid #ffffff`) plus `@media (forced-colors: active)` fallback, and added `role="status" aria-live="polite" aria-atomic="true"` on `#announcer-hud`.
+- **Verified**: `npm test` (all 19 suites), `npm run test:ui` (`ui-progression.test.mjs` + `audit-polish.test.mjs` across all 5 viewports × 5 screens, `0` violations/errors), `npm run test:skins`, and headless Chrome typography/screenshot audit across Title, Settings, Opponent Select, and In-Match.
+
 ## 6 December: Post-loss Main Menu return & chiptune harmonic audit (`feat/loss-menu-and-chiptune-audit` -> `main`)
 - **Post-loss navigation (`main.js`)**:
   - Added **Return to Main Menu** (`#btn-lost-menu`) alongside `Replay <Opponent>` on the `match_lost_life` ("Licence Lapsed") overlay. Cancels lingering announcer speech, clears active match/run state, syncs audio off, returns to the title card, and keeps the local run snapshot intact so **Continue Run** resumes at 0–0 with remaining licences/pickups.

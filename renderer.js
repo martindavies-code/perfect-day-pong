@@ -896,7 +896,7 @@ export function createRenderer(canvas) {
       const bRadReap = Math.max(5.5, ball.radius * bpReap.scale);
       const rrReap = bRadReap * 1.42;
       ctx.save();
-      ctx.font = `900 ${Math.max(15, Math.round(bRadReap * 1.05))}px 'Arial Black', Impact, 'Helvetica Neue', sans-serif`;
+      ctx.font = `800 ${Math.max(15, Math.round(bRadReap * 1.05))}px 'Helvetica Neue', Arial, system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.lineWidth = 5;
