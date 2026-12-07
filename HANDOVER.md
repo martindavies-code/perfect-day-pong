@@ -1,5 +1,11 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 7 December: Route Map Slanted Bar Alignment & Act III Headliner Polish (`feat/route-node-bar-alignment` -> `main`)
+- **Collinear slanted bar geometry & Act III polish (`route-map.js`, `style.css`)**:
+  - Replaced manual bar offsets in `nodeShape` with shared `slantBandPts` / `nodeGeom` / `nodeRingPts` helpers so every `.rm-bar` is strictly collinear with the 17° diagonal sides of its slanted node tile (and flush at 0° in `bbc97`), and expanded `.rm-boss-aura` / `.rm-ring` boundaries to enclose both the tile and its bar cleanly without intersection.
+  - Aligned all mid-lane nameplates (`BONO`, `ELTON JOHN`, `BOWIE`, `LOU REED`) onto a shared baseline (`y = 171.5`) below the Act II/III boss auras, shifted `stageX` slightly left for cleaner right-border clearance, and styled Act III `headliner` nodes (`ELTON JOHN`, `BOWIE`) with subtle red border accents and `#d1362e` underline bars.
+- **Verified**: `node tests/route-map.test.mjs`, `npm run test:ui` (`ui-progression.test.mjs` + `audit-polish.test.mjs` across all 5 viewports × 5 screens, `0 violations, 0 errors`), `npm run test:skins`, and zoomed Chromium geometry audit (`barDrift: []`, `overlaps: []`, `shapeCollisions: []`).
+
 ## 6 December: Route Map Graphics Overhaul & Deuce Music Fix (`feat/route-map-visuals-and-deuce-music` -> `main`)
 - **Route map visual overhaul & layout fixes (`route-map.js`, `main.js`, `style.css`)**:
   - Rebuilt the route map SVG as a BBC Master Control / Factory Records broadcast schematic: blueprint grid chambers with gradient washes, dark studio header bars, slanted Act badges (`#0e151a` on `#01ae42` for Act II, removing the low-contrast cyan-stroke rule), live 3-pip Act progress indicators, recessed conduit tracks beneath animated active signal paths, metallic bevelled nodes with boss auras and studio nameplates sized by character width, solid vertical headers layered above inter-act cables, upgraded `<summary>` telemetry badges, and upright `bbc97` support.
