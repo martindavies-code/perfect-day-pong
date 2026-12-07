@@ -1,5 +1,23 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 7 December: Behaviour-Preserving `main.js` Modularisation & Unified `test:all` (`refactor/split-main` -> `main`)
+- **Split `main.js` (`2979` -> `121` lines) by screen/responsibility without changing gameplay, saves, `style.css` (`5608` lines untouched), or `cloud.js`**:
+  - [`ui-helpers.js`](ui-helpers.js) (`69` lines): `esc()`, `REDUCED_MOTION`, `SVG_ICONS`, `PICKUP_UI`, `narrationText()`, `scoreCallNames()`.
+  - [`hud.js`](hud.js) (`507` lines): cached HUD/topbar element lookups (`queryHudElements`), `createHudController` (`syncHudLayout`, speed/tempo/spin/fire/streak meters, `getOpponentSpecialTag`, `updateHud`).
+  - [`guide-widgets.js`](guide-widgets.js) (`202` lines): `renderCardHtml`, `GLOSSARY`, `renderGlossaryHtml`, `renderMechanicsHtml`, `bindRouteMediaQuery`, `renderRouteHtml`, `wireRouteMapInteractions`, `startTitleClock`/`stopTitleClock`, `vidiprinterText`.
+  - [`cloud-save-ui.js`](cloud-save-ui.js) (`324` lines): `persistSave`, `persistSettingsChange`, `persistRunSnapshot`, `getEffectiveSaveDoc`, `triggerDownload`, `handleCloudSyncResult`, `renderCloudBlockHtml`, `wireCloudButtons` (with `cloudBusy` double-click guard), `applySkin`, `skinPickerHtml`, `bindSkinPicker`, `renderSettingsBallPreview`, `renderConflictOverlay` (with `conflictBusy` guard).
+  - [`screens-menu.js`](screens-menu.js) (`456` lines): `renderTitleScreen`, `renderUpgradesScreen`, `renderSettingsScreen`.
+  - [`screens-run.js`](screens-run.js) (`245` lines): `renderChooseOpponentScreen`, `renderChoosePickupScreen`, `renderMatchLostLifeScreen`, `renderRunEndScreen`, `renderPausedScreen`.
+  - [`overlay-nav.js`](overlay-nav.js) (`128` lines): `createOverlayManager` (`renderOverlay` routing, keyboard/gamepad focus tracking & wrap navigation, `choiceLocked` reset).
+  - [`match-loop.js`](match-loop.js) (`1064` lines): `createMatchLoop` (telemetry, run start/resume/finish, match init, `launchServe`, audio sync, particles/embers/reap feedback, sticky ball release, fixed `120 Hz` step & `requestAnimationFrame` loop).
+  - [`controls-wiring.js`](controls-wiring.js) (`207` lines): `wireControls` (input/gamepad events, touch `#btn-reap`, fullscreen, topbar mute/settings/pause, `resize`/`pagehide`/`visibilitychange`).
+  - Kept `ROOM`, `screen`, `matchState`, `scoreAnnouncer`, `renderOverlay`, and `PERFECT_DAY_MOTIF` in [`main.js`](main.js) top-level module scope so all existing harness `window.__pdp` hooks work without altering game logic.
+- **Escaping hygiene**: Consistently wrapped all HTML interpolations for opponent, upgrade, pickup, difficulty, act, pattern, notice, status, banner, timestamp, and seed fields in `esc()`.
+- **Unified test wiring (`package.json`, `tests/run-all.mjs`, `tests/reap-rename.test.mjs`, `tests/module-boundaries.test.mjs`)**:
+  - Added `"test:all": "node tests/run-all.mjs"` running all 37 checks (20 Node logic/audio/sim/lint suites + 17 headless Chromium UI/touch/failure-path/module-boundary/voice/skin checks) with cross-platform Chrome discovery and Windows-safe process env passing. (Note: no CI workflow `.github/` exists in this repo.)
+  - Extended `tests/reap-rename.test.mjs` across `main.js` and all extracted UI modules; added `tests/module-boundaries.test.mjs` covering missing HUD nodes, double-click races, viewport resize, rapid overlay cycles, touch `#btn-reap` gating, and synthetic Gamepad navigation/pause/disconnect.
+- **Verified**: `npm run test:all` (all 37 checks passed, 0 failures), pixel-by-pixel before/after screenshot comparison across 7 states (`0 px` diff on 6/7 states; background blur jitter max channel delta `4/255` on `paused`), and adversarial boundary re-check (`0` browser errors).
+
 ## 7 December: David Bowie Portrait Redraw (`feat/redo-bowie-portrait` -> `main`)
 - **David Bowie 16-bit portrait (`portraits.js`)**:
   - Replaced `OPPONENT_PORTRAITS.david_bowie` (previously an off-model cartoon portrait with white round glasses, `5708` bytes) with a new AI-assisted 16-bit Mega Drive / Amiga style character-select bust portrait (`128x128` 40-colour indexed PNG, `6706` bytes) featuring Aladdin Sane / Earthling styling, swept copper-auburn/blonde hair, mismatched pupils, crimson-and-electric-blue lightning bolt, midnight-navy blazer, and indigo/violet arcade starfield.
