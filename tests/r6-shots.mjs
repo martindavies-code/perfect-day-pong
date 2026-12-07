@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
+import { applySilence } from './test-silence.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SHOTS = process.env.PDP_SCREENSHOT_DIR || '';
@@ -53,6 +54,7 @@ const VIEWS = {
 const V = VIEWS[MODE] || VIEWS.desktop;
 const touchMode = V.mobile;
 await send('Page.enable'); await send('Runtime.enable');
+await applySilence(send);
 await send('Emulation.setDeviceMetricsOverride', { width: V.w, height: V.h, deviceScaleFactor: V.dpr, mobile: V.mobile });
 if (touchMode) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 if (process.env.PDP_SKIN === 'bbc97') await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('pdp_save_v1', JSON.stringify({ stats: { louReedWins: 1, runsPlayed: 3, runsWon: 1 }, settings: { skin: 'bbc97' }, upgradeLevels: {}, totalEarned: 0 }));` });

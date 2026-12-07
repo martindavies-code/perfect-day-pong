@@ -28,6 +28,7 @@ const chromePath = findChrome();
 const baseEnv = chromePath ? { ...process.env, CHROME_PATH: chromePath } : { ...process.env };
 
 const STEPS = [
+  ['test-silence-guard.test.mjs', ['tests/test-silence-guard.test.mjs']],
   ['logic.test.js', ['tests/logic.test.js']],
   ['winpath.sim.mjs', ['tests/winpath.sim.mjs']],
   ['7-winpath.sim.mjs', ['tests/7-winpath.sim.mjs']],

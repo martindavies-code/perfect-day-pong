@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
+import { applySilence } from './test-silence.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SHOTS = process.env.PDP_SCREENSHOT_DIR || '';
@@ -46,6 +47,7 @@ const shotEl = async (name, sel) => { const r = await ev(`(() => { const e = doc
 const touchMode = MODE === 'touch';
 const W = touchMode ? 390 : 1280, H = touchMode ? 844 : 800;
 await send('Page.enable'); await send('Runtime.enable');
+await applySilence(send);
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: touchMode ? 2 : 1, mobile: touchMode });
 if (touchMode) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 // Record what the game asks the browser to speak. Only an online voice is offered, to prove the fallback.

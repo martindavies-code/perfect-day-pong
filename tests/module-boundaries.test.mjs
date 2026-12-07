@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
+import { applySilence } from './test-silence.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const MIME = {
@@ -117,6 +118,7 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Log.enable');
+  await applySilence(send);
 
   // Inject synthetic Gamepad API BEFORE page loads so input.js sees controllable pad
   await send('Page.addScriptToEvaluateOnNewDocument', {

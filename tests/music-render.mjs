@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
+import { applySilence } from './test-silence.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const out = process.argv[2] || path.join(os.tmpdir(), 'render.pcm');
 const query = process.argv[3] || '';
@@ -31,6 +32,7 @@ try {
   sock.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { const p = pend.get(m.id); pend.delete(m.id); m.error ? p.rej(new Error(m.error.message)) : p.res(m.result); } };
   const send = (method, params = {}) => new Promise((res, rej) => { const i = id++; pend.set(i, { res, rej }); sock.send(JSON.stringify({ id: i, method, params })); });
   await send('Page.enable'); await send('Runtime.enable');
+  await applySilence(send);
   await send('Page.navigate', { url: `${base}/tests/music-render.html?${query}` });
   let text = '';
   for (let i = 0; i < 240; i++) {

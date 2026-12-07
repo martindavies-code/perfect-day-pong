@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
+import { applySilence } from './test-silence.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SCREENSHOT_DIR = process.env.PDP_SCREENSHOT_DIR || '';
@@ -134,6 +135,7 @@ try {
   const cdp = await connectCdp(await getWsUrl(debugPort));
   await cdp.send('Page.enable');
   await cdp.send('Runtime.enable');
+  await applySilence((m, p) => cdp.send(m, p));
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true, screenOrientation: { type: 'landscapePrimary', angle: 90 } });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__moves = []; window.addEventListener('touchmove', (e) => window.__moves.push(e.defaultPrevented), { capture: false, passive: true });` });
