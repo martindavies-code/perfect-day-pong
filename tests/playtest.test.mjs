@@ -53,26 +53,27 @@ for (const [n, word] of [[1, 'Fifteen'], [2, 'Thirty']]) {
   assert.equal(getSpokenScoreCall(level), `${word} all.`);
   assert.doesNotMatch(getSpokenScoreCall(level), /\b15\. 15|30\. 30|Love\. Love|Fifteen\. Fifteen/);
 }
-assert.equal(getScoreCall({ ...createMatchScore(), playerPoints: 0, opponentPoints: 1 }, { player: 'Birt', opponent: 'Dando' }), 'Love, Birt. Fifteen, Dando.');
-assert.equal(getSpokenScoreCall({ ...createMatchScore(), playerPoints: 1, opponentPoints: 0 }), 'Fifteen, Birt. Love, Opponent.');
+assert.equal(getScoreCall({ ...createMatchScore(), playerPoints: 0, opponentPoints: 1 }, { player: 'Birt', opponent: 'Dando' }), 'Love, fifteen.');
+assert.equal(getSpokenScoreCall({ ...createMatchScore(), playerPoints: 1, opponentPoints: 0 }), 'Fifteen, love.');
+assert.equal(getSpokenScoreCall({ ...createMatchScore(), playerPoints: 3, opponentPoints: 1 }, { player: 'Birt', opponent: 'Dando' }), 'Forty, fifteen.');
 score = scorePoint(score, 'opponent'); score = scorePoint(score, 'opponent'); score = scorePoint(score, 'opponent');
-assert.match(getScoreCall(score), /Match point, Opponent/);
-assert.match(getSpokenScoreCall(score), /^Match point, Opponent\. Love, Birt\. Forty, Opponent\./, 'Urgent spoken match point comes first');
+assert.match(getScoreCall(score), /Love, forty\. Match point, Opponent\./);
+assert.equal(getSpokenScoreCall(score), 'Love, forty.', 'Spoken call keeps concise Birt-first score without match-point clutter');
 score = scorePoint(score, 'opponent');
 assert.equal(getScoreCall(score), 'Game, Opponent.');
 assert.match(getScoreCall({ ...createMatchScore({ quickDeuce: true }), playerPoints: 5, opponentPoints: 5, deuceCount: 3 }), /Deciding point/);
 
-// Calls name both players (Birt and the opponent's call name) on screen and in speech.
+// Calls name both players (Birt and the opponent's call name) on Advantage / Game, while numeric calls stay concise Birt-first.
 const names = { player: 'Birt', opponent: 'Dando' };
 const advP = { ...createMatchScore(), playerPoints: 4, opponentPoints: 3 };
 const advO = { ...createMatchScore(), playerPoints: 3, opponentPoints: 4 };
 assert.equal(getScoreCall(advP, names), 'Advantage, Birt. Match point, Birt.');
 assert.equal(getScoreCall(advO, names), 'Advantage, Dando. Match point, Dando.');
-assert.equal(getSpokenScoreCall(advP, names), 'Advantage, Birt. Match point, Birt.');
-assert.equal(getSpokenScoreCall(advO, names), 'Advantage, Dando. Match point, Dando.');
+assert.equal(getSpokenScoreCall(advP, names), 'Advantage, Birt.');
+assert.equal(getSpokenScoreCall(advO, names), 'Advantage, Dando.');
 assert.equal(getScoreCall(advP), 'Advantage, Birt. Match point, Birt.', 'Default player name falls back to Birt');
 assert.equal(getScoreCall({ ...createMatchScore(), playerPoints: 3, opponentPoints: 3 }, names), 'Deuce.', 'Deuce stays unnamed');
-assert.equal(getSpokenScoreCall({ ...createMatchScore(), playerPoints: 1, opponentPoints: 0 }, names), 'Fifteen, Birt. Love, Dando.');
+assert.equal(getSpokenScoreCall({ ...createMatchScore(), playerPoints: 1, opponentPoints: 0 }, names), 'Fifteen, love.');
 assert.match(getScoreCall(advP, { player: 'Birt', opponent: 'Brodsky Quartet' }), /^Advantage, Birt\./);
 assert.match(getScoreCall(advO, { player: 'Birt', opponent: 'Brodsky Quartet' }), /^Advantage, Brodsky Quartet\./, 'Group call names work');
 // Every opponent has a call name for the announcer.
@@ -165,9 +166,9 @@ console.log('Playtest controls, spin guide, scoring, route, local-only voice and
   const mpO = { ...createMatchScore(), playerPoints: 1, opponentPoints: 3 };
   assert.match(getScoreCall(mpO, dando), /Match point, Dando\.$/);
   assert.doesNotMatch(getScoreCall(mpO, dando), /opponent/i, 'No generic "opponent" in the on-screen match point call');
-  assert.match(getSpokenScoreCall(mpO, dando), /^Match point, Dando\. /, 'Spoken match point leads with the opponent surname');
-  assert.doesNotMatch(getSpokenScoreCall(mpO, dando), /opponent/i, 'No generic "opponent" in the spoken match point call');
-  assert.match(getSpokenScoreCall(mpO, { player: 'Birt', opponent: 'Brodsky Quartet' }), /^Match point, Brodsky Quartet\. /);
+  assert.equal(getSpokenScoreCall(mpO, dando), 'Fifteen, forty.', 'Spoken call stays crisp Birt-first numeric score');
+  const brodskyAdv = { ...createMatchScore(), playerPoints: 3, opponentPoints: 4 };
+  assert.equal(getSpokenScoreCall(brodskyAdv, { player: 'Birt', opponent: 'Brodsky Quartet' }), 'Advantage, Brodsky Quartet.');
   assert.equal(getScoreCall({ ...mpO, winner: 'opponent' }, dando), 'Game, Dando.');
   assert.equal(getScoreCall({ ...mpO, winner: 'player' }, dando), 'Game, Birt.');
 }
@@ -243,17 +244,15 @@ console.log('Playtest controls, spin guide, scoring, route, local-only voice and
 // Announcer always gives Birt's score first (HUD order), whoever is serving.
 {
   const nm = { player: 'Birt', opponent: 'Dando' };
+  const wordByPts = ['Love', 'Fifteen', 'Thirty', 'Forty'];
   for (const server of ['player', 'opponent']) {
     for (let p = 0; p <= 3; p++) {
       for (let o = 0; o <= 3; o++) {
         if (p === o) continue;
         const sc = { ...createMatchScore(), playerPoints: p, opponentPoints: o, server };
-        for (const call of [getScoreCall(sc, nm), getSpokenScoreCall(sc, nm)]) {
-          const body = call.replace(/^Match point, \w+\.\s*/, '').replace(/\s*Match point, \w+\.$/, '');
-          const [first, second] = body.split('. ');
-          assert.match(first, /, Birt$/, `server ${server} ${p}-${o}: Birt's score first in "${call}"`);
-          assert.match(second, /, Dando\.?$/, `server ${server} ${p}-${o}: Dando second in "${call}"`);
-        }
+        const expected = `${wordByPts[p]}, ${wordByPts[o].toLowerCase()}.`;
+        assert.equal(getSpokenScoreCall(sc, nm), expected, `server ${server} ${p}-${o}: spoken call is clean Birt-first`);
+        assert.ok(getScoreCall(sc, nm).startsWith(expected), `server ${server} ${p}-${o}: screen call starts with clean Birt-first score`);
         assert.match(getSpokenScoreCall(sc, nm), /^[A-Za-z ,.']+$/, 'spoken call is words only');
       }
     }

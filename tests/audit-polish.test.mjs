@@ -142,6 +142,7 @@ const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pdp-audit-polish-'));
 const debugPort = 9340 + Math.floor(Math.random() * 200);
 const chromeArgs = [
   '--headless=new',
+  '--mute-audio',
   '--disable-gpu',
   `--remote-debugging-port=${debugPort}`,
   `--user-data-dir=${userDataDir}`,

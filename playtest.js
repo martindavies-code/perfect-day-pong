@@ -26,8 +26,8 @@ export function applyMouseSample(pad, input, dt, room = ROOM) {
 
 const TENNIS_WORDS = { '0': 'Love', '15': 'Fifteen', '30': 'Thirty', '40': 'Forty' };
 
-// Score calls name both players in BBC Sport tennis umpire phrasing, e.g.
-// "Love, Birt. Fifteen, Dando.", "Advantage, Dando.", "Game, Birt.".
+// Score calls always state Birt's score first in crisp umpire phrasing, e.g.
+// "Forty, fifteen.", "Fifteen all.", "Advantage, Birt.", "Game, Birt.".
 export function getScoreCall(score, names = {}) {
   const player = names.player || 'Birt';
   const opponent = names.opponent || 'Opponent';
@@ -40,30 +40,27 @@ export function getScoreCall(score, names = {}) {
     ? fmt.announcerText.replace('viewer', player).replace('broadcast', opponent)
     : fmt.playerLabel === fmt.opponentLabel
       ? `${pWord} all.`
-      : `${pWord}, ${player}. ${oWord}, ${opponent}.`;
+      : `${pWord}, ${oWord.toLowerCase()}.`;
   if (isMatchWon(score.playerPoints + 1, score.opponentPoints, score.quickDeuce)) call += ` Match point, ${player}.`;
   if (isMatchWon(score.playerPoints, score.opponentPoints + 1, score.quickDeuce)) call += ` Match point, ${opponent}.`;
   return call;
 }
 
-// Keep the urgent part first so an immediate serve cannot hide match point.
-// Preserves player-first order matching the HUD scoreboard.
+// Crisp spoken score call: always Birt's score first ("Forty, fifteen."), without repeating names or match-point text.
 export function getSpokenScoreCall(score, names = {}) {
   const player = names.player || 'Birt';
   const opponent = names.opponent || 'Opponent';
   const fmt = formatTennisScore(score);
-  if (score.winner || fmt.isDeuce || fmt.isAdvantage) return getScoreCall(score, names);
+  if (score.winner) return score.winner === 'player' ? `Game, ${player}.` : `Game, ${opponent}.`;
+  if (fmt.isDecidingPoint) return 'Deuce. Deciding point.';
+  if (fmt.isDeuce || fmt.isAdvantage) {
+    return fmt.announcerText.replace('viewer', player).replace('broadcast', opponent);
+  }
   const pWord = TENNIS_WORDS[fmt.playerLabel] || fmt.playerLabel;
   const oWord = TENNIS_WORDS[fmt.opponentLabel] || fmt.opponentLabel;
-  const baseCall = fmt.playerLabel === fmt.opponentLabel
+  return fmt.playerLabel === fmt.opponentLabel
     ? `${pWord} all.`
-    : `${pWord}, ${player}. ${oWord}, ${opponent}.`;
-  const urgent = isMatchWon(score.playerPoints + 1, score.opponentPoints, score.quickDeuce)
-    ? `Match point, ${player}. `
-    : isMatchWon(score.playerPoints, score.opponentPoints + 1, score.quickDeuce)
-      ? `Match point, ${opponent}. `
-      : '';
-  return `${urgent}${baseCall}`;
+    : `${pWord}, ${oWord.toLowerCase()}.`;
 }
 
 export function getRunRoute(run) {

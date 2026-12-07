@@ -219,5 +219,30 @@ function fakeSpeechEnv() {
   ok(a.say('Four love.', { queue: true }) === true && spoken.length === 2, 'queued commentary line still speaks when allowed');
 }
 
+// --- Announcer FIFO ordering across busy cancel/settle window -----------------------
+{
+  const { spoken, env } = fakeSpeechEnv();
+  const settings = { announcerEnabled: true, masterVolume: 1, sfxVolume: 1 };
+  const a = createScoreAnnouncer(() => settings, () => false, env);
+  a.unlock();
+  env.speechSynthesis.speaking = true;
+  ok(a.say('Forty, fifteen.') === true, 'un-queued score call schedules after busy cancel');
+  ok(a.say('Match point to Birt!', { queue: true }) === true, 'queued commentary waits behind active cancel settle timer');
+  await new Promise((r) => setTimeout(r, 95));
+  env.speechSynthesis.speaking = false;
+  ok(
+    spoken.length === 2 && spoken[0] === 'Forty, fifteen.' && spoken[1] === 'Match point to Birt!',
+    `score then queued commentary speak in exact FIFO order (got ${JSON.stringify(spoken)})`
+  );
+  ok(
+    BANK.bossEntrance.every((line) => line.includes('{o}')),
+    'every bossEntrance line substitutes {o}'
+  );
+  ok(
+    Object.values(BANK).every((arr) => arr.length >= 4 && arr.every((l) => typeof l === 'string' && l.trim().length > 0)),
+    'all commentary banks are non-empty and valid'
+  );
+}
+
 if (failures > 0) { console.error(`${failures} commentary test(s) failed`); process.exit(1); }
 console.log('commentary tests passed');
