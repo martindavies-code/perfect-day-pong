@@ -17,6 +17,7 @@ import {
   createBall,
   createPaddle,
   stepBallPhysics,
+  createRunState,
   createDefaultSave,
   validateAndSanitizeSave,
 } from '../logic.js';
@@ -247,4 +248,23 @@ console.log('Ball pattern unlocks, save validation, spherical mesh & rigid-spher
   assert.equal(b.polygonCount, 32, 'Boing Ball has 32 red checks (8x8 board, half red)');
   assert.ok(b.sampleVerts.length > 0, 'Boing Ball mesh has vertices');
   console.log('Boing Ball default ok');
+}
+
+// Spatial mode sanitization (supports hrtf, speakers, atmos; defaults invalid to hrtf) and run committed stats fields.
+{
+  for (const mode of ['hrtf', 'speakers', 'atmos']) {
+    const doc = createDefaultSave('sp-' + mode);
+    doc.settings.spatialMode = mode;
+    const res = validateAndSanitizeSave(doc, { strict: true });
+    assert.equal(res.ok, true);
+    assert.equal(res.save.settings.spatialMode, mode, `spatialMode "${mode}" is preserved`);
+  }
+  const bad = createDefaultSave('sp-bad');
+  bad.settings.spatialMode = 'quadraphonic';
+  assert.equal(validateAndSanitizeSave(bad, { strict: true }).save.settings.spatialMode, 'hrtf');
+
+  const r = createRunState({ seed: 'COMMIT-FIELDS' });
+  assert.equal(r.committedMatchesWon, 0);
+  assert.equal(r.committedPointsScored, 0);
+  assert.equal(r.committedLouReedWin, false);
 }

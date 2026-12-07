@@ -54,6 +54,24 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
   let motifCursor = 0;
   let lfsrShortBuf = null;
   let lfsrLongBuf = null;
+  let activeOutputChannels = 2;
+  let atmosRoomInput = null;
+  let atmosWetGain = null;
+
+  function getSpatialMode() {
+    const m = getSettings?.()?.spatialMode;
+    return m === 'speakers' || m === 'atmos' ? m : 'hrtf';
+  }
+
+  function setNodeSpeakerChannels(node) {
+    if (!node) return;
+    try {
+      node.channelCountMode = 'max';
+      node.channelInterpretation = 'speakers';
+    } catch {
+      // ignore read-only channel metadata in mock/locked contexts
+    }
+  }
 
   const tracker = createVoiceTracker({ maxVoices: 24, minSurfaceIntervalMs: 40 });
   let nextVoiceId = 1;
@@ -76,6 +94,11 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
       musicBus = ctx.createGain();
       musicDuckGain = ctx.createGain();
       sfxBus = ctx.createGain();
+      setNodeSpeakerChannels(masterGain);
+      setNodeSpeakerChannels(limiter);
+      setNodeSpeakerChannels(musicBus);
+      setNodeSpeakerChannels(musicDuckGain);
+      setNodeSpeakerChannels(sfxBus);
 
       // Subtle Detroit house tape-style echo bus
       delayNode = ctx.createDelay(1.0);
@@ -90,6 +113,29 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
       delayFeedback.connect(delayNode);
       delayFilter.connect(musicBus);
 
+      // Dolby Atmos / Spatial Surround early-reflection room bus (silent unless 'atmos')
+      try {
+        atmosRoomInput = ctx.createGain();
+        atmosWetGain = ctx.createGain();
+        atmosWetGain.gain.value = 0.0001;
+        const dL = ctx.createDelay(0.1);
+        const dR = ctx.createDelay(0.1);
+        dL.delayTime.value = 0.011;
+        dR.delayTime.value = 0.017;
+        const roomLp = ctx.createBiquadFilter();
+        roomLp.type = 'lowpass';
+        roomLp.frequency.value = 3400;
+        atmosRoomInput.connect(dL);
+        atmosRoomInput.connect(dR);
+        dL.connect(roomLp);
+        dR.connect(roomLp);
+        roomLp.connect(atmosWetGain);
+        atmosWetGain.connect(sfxBus);
+      } catch {
+        atmosRoomInput = null;
+        atmosWetGain = null;
+      }
+
       musicBus.connect(musicDuckGain);
       musicDuckGain.connect(masterGain);
       sfxBus.connect(masterGain);
@@ -97,6 +143,7 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
       limiter.connect(ctx.destination);
 
       setListenerPosition(0, 0, ROOM.cameraZ);
+      applySpatialMode();
       initBallVoice();
       initChipNoiseBuffers();
       applyVolumes();
@@ -130,9 +177,142 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     }
   }
 
-  function createSpatialNode(useHrtf) {
+  function applySpatialMode() {
+    const mode = getSpatialMode();
+    if (!ctx) return;
+    const dest = ctx.destination;
+    const maxCh = typeof dest?.maxChannelCount === 'number' ? dest.maxChannelCount : 2;
+    let nextChannels = 2;
+    if (mode === 'atmos' && maxCh >= 6 && typeof ctx.createChannelMerger === 'function') {
+      nextChannels = maxCh >= 8 ? 8 : 6;
+      try {
+        dest.channelCountMode = 'explicit';
+        dest.channelInterpretation = 'speakers';
+        dest.channelCount = nextChannels;
+      } catch {
+        nextChannels = 2;
+      }
+    } else {
+      try {
+        if (dest) dest.channelCount = Math.min(2, maxCh || 2);
+      } catch {
+        // ignore read-only destination channelCount in offline/mock contexts
+      }
+    }
+    activeOutputChannels = nextChannels;
+    if (atmosWetGain) {
+      atmosWetGain.gain.setTargetAtTime(mode === 'atmos' ? 0.24 : 0.0001, ctx.currentTime, 0.03);
+    }
+    rebuildBallPannerIfNeeded();
+  }
+
+  function getSpatialStatus() {
+    const mode = getSpatialMode();
+    if (mode === 'atmos') {
+      if (ctx && activeOutputChannels >= 8) {
+        return 'Dolby Atmos / Spatial Surround active (7.1 discrete multichannel output + height cues).';
+      }
+      if (ctx && activeOutputChannels >= 6) {
+        return 'Dolby Atmos / Spatial Surround active (5.1 discrete multichannel output + height cues).';
+      }
+      return 'Dolby Atmos mode active (3D height & room spatialization; automatically uses 5.1/7.1 when exposed by your browser/OS).';
+    }
+    if (mode === 'speakers') {
+      return 'Stereo Speakers active — classic left/right equal-power stereo.';
+    }
+    return 'Headphones (HRTF) active — binaural 3D positioning for stereo headphones.';
+  }
+
+  function createSpatialNode(mode = getSpatialMode()) {
     if (!ctx) return null;
-    if (useHrtf && typeof ctx.createPanner === 'function') {
+    const modeKey = `${mode}:${activeOutputChannels}`;
+
+    if (mode === 'atmos' && activeOutputChannels >= 6 && typeof ctx.createChannelMerger === 'function') {
+      try {
+        const input = ctx.createGain();
+        const elevFilter = ctx.createBiquadFilter();
+        elevFilter.type = 'highshelf';
+        elevFilter.frequency.value = 7200;
+        elevFilter.gain.value = 0;
+
+        const lfeLp = ctx.createBiquadFilter();
+        lfeLp.type = 'lowpass';
+        lfeLp.frequency.value = 110;
+
+        const chNames = activeOutputChannels >= 8
+          ? ['fl', 'fr', 'c', 'lfe', 'sl', 'sr', 'bl', 'br']
+          : ['fl', 'fr', 'c', 'lfe', 'sl', 'sr'];
+        const gains = {};
+        const nodes = [input, elevFilter, lfeLp];
+        const merger = ctx.createChannelMerger(activeOutputChannels);
+        nodes.push(merger);
+
+        input.connect(elevFilter);
+        chNames.forEach((name, idx) => {
+          const g = ctx.createGain();
+          g.gain.value = 0;
+          gains[name] = g;
+          nodes.push(g);
+          if (name === 'lfe') {
+            elevFilter.connect(lfeLp);
+            lfeLp.connect(g);
+          } else {
+            elevFilter.connect(g);
+          }
+          g.connect(merger, 0, idx);
+        });
+
+        let roomSend = null;
+        if (atmosRoomInput) {
+          roomSend = ctx.createGain();
+          roomSend.gain.value = 0.18;
+          elevFilter.connect(roomSend);
+          roomSend.connect(atmosRoomInput);
+          nodes.push(roomSend);
+        }
+
+        return {
+          kind: 'atmos-multi',
+          modeKey,
+          node: input,
+          outNode: merger,
+          elevFilter,
+          gains,
+          nodes,
+        };
+      } catch {
+        // fall through to HRTF / binaural
+      }
+    }
+
+    if (mode === 'atmos' && typeof ctx.createPanner === 'function') {
+      try {
+        const elevFilter = ctx.createBiquadFilter();
+        elevFilter.type = 'highshelf';
+        elevFilter.frequency.value = 7200;
+        elevFilter.gain.value = 0;
+        const p = ctx.createPanner();
+        p.panningModel = 'HRTF';
+        p.distanceModel = 'inverse';
+        p.refDistance = 3.0;
+        p.maxDistance = 30;
+        p.rolloffFactor = 0.95;
+        elevFilter.connect(p);
+        const nodes = [elevFilter, p];
+        if (atmosRoomInput) {
+          const roomSend = ctx.createGain();
+          roomSend.gain.value = 0.22;
+          elevFilter.connect(roomSend);
+          roomSend.connect(atmosRoomInput);
+          nodes.push(roomSend);
+        }
+        return { kind: 'atmos-binaural', modeKey, node: elevFilter, outNode: p, elevFilter, panner: p, nodes };
+      } catch {
+        // fall through
+      }
+    }
+
+    if (mode !== 'speakers' && typeof ctx.createPanner === 'function') {
       try {
         const p = ctx.createPanner();
         p.panningModel = 'HRTF';
@@ -140,33 +320,69 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
         p.refDistance = 2.6;
         p.maxDistance = 28;
         p.rolloffFactor = 1.15;
-        return { kind: 'hrtf', node: p };
+        return { kind: 'hrtf', modeKey, node: p, outNode: p, nodes: [p] };
       } catch {
         // fall through
       }
     }
+
     const sp = ctx.createStereoPanner();
     const dg = ctx.createGain();
     sp.connect(dg);
-    return { kind: 'stereo', node: sp, gainNode: dg };
+    return { kind: 'stereo', modeKey, node: sp, outNode: dg, gainNode: dg, nodes: [sp, dg] };
+  }
+
+  function setSpatialParam(audioParam, val, t, immediate) {
+    if (immediate) audioParam.setValueAtTime(val, t);
+    else audioParam.setTargetAtTime(val, t, 0.015);
   }
 
   function positionSpatialNode(spatial, x, y, z, immediate = false) {
     if (!ctx || !spatial) return;
     const ac = gameToAudioCoords(x, y, z);
     const t = ctx.currentTime;
-    if (spatial.kind === 'hrtf') {
+    if (spatial.kind === 'atmos-multi') {
+      const nx = Math.max(-1, Math.min(1, ac.x / ROOM.halfW));
+      const ny = Math.max(-1, Math.min(1, ac.y / ROOM.halfH));
+      const nz = Math.max(0, Math.min(1, z / ROOM.depth));
+      const dist = Math.hypot(ac.x, ac.y, ac.z - (-ROOM.cameraZ));
+      const distG = computeDistanceGain(dist);
+      const left = Math.max(0, (1 - nx) * 0.5);
+      const right = Math.max(0, (1 + nx) * 0.5);
+      const centerAmt = Math.max(0, 1 - Math.abs(nx) * 1.45);
+      const frontAmt = Math.min(1, nz * 1.15);
+      const sideAmt = Math.max(0.15, 1 - Math.abs(nz - 0.35) * 1.6);
+      const backAmt = Math.max(0, 1 - nz * 1.55);
+
+      const g = spatial.gains;
+      setSpatialParam(g.fl.gain, distG * left * frontAmt, t, immediate);
+      setSpatialParam(g.fr.gain, distG * right * frontAmt, t, immediate);
+      setSpatialParam(g.c.gain, distG * centerAmt * frontAmt * 0.7, t, immediate);
+      setSpatialParam(g.lfe.gain, distG * 0.35, t, immediate);
+      setSpatialParam(g.sl.gain, distG * left * sideAmt * 0.85, t, immediate);
+      setSpatialParam(g.sr.gain, distG * right * sideAmt * 0.85, t, immediate);
+      if (g.bl && g.br) {
+        setSpatialParam(g.bl.gain, distG * left * backAmt * 0.85, t, immediate);
+        setSpatialParam(g.br.gain, distG * right * backAmt * 0.85, t, immediate);
+      }
+      setSpatialParam(spatial.elevFilter.gain, ny * 3.5 + 1.0, t, immediate);
+    } else if (spatial.kind === 'atmos-binaural') {
+      const ny = Math.max(-1, Math.min(1, ac.y / ROOM.halfH));
+      setSpatialParam(spatial.elevFilter.gain, ny * 3.5 + 1.0, t, immediate);
+      const p = spatial.panner;
+      if (p.positionX) {
+        setSpatialParam(p.positionX, ac.x, t, immediate);
+        setSpatialParam(p.positionY, ac.y, t, immediate);
+        setSpatialParam(p.positionZ, ac.z, t, immediate);
+      } else if (p.setPosition) {
+        p.setPosition(ac.x, ac.y, ac.z);
+      }
+    } else if (spatial.kind === 'hrtf') {
       const p = spatial.node;
       if (p.positionX) {
-        if (immediate) {
-          p.positionX.setValueAtTime(ac.x, t);
-          p.positionY.setValueAtTime(ac.y, t);
-          p.positionZ.setValueAtTime(ac.z, t);
-        } else {
-          p.positionX.setTargetAtTime(ac.x, t, 0.015);
-          p.positionY.setTargetAtTime(ac.y, t, 0.015);
-          p.positionZ.setTargetAtTime(ac.z, t, 0.015);
-        }
+        setSpatialParam(p.positionX, ac.x, t, immediate);
+        setSpatialParam(p.positionY, ac.y, t, immediate);
+        setSpatialParam(p.positionZ, ac.z, t, immediate);
       } else if (p.setPosition) {
         p.setPosition(ac.x, ac.y, ac.z);
       }
@@ -174,19 +390,20 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
       const pan = Math.max(-1, Math.min(1, ac.x / ROOM.halfW));
       const dist = Math.hypot(ac.x, ac.y, ac.z - (-ROOM.cameraZ));
       const g = computeDistanceGain(dist);
-      if (immediate) {
-        spatial.node.pan.setValueAtTime(pan, t);
-        spatial.gainNode.gain.setValueAtTime(g, t);
-      } else {
-        spatial.node.pan.setTargetAtTime(pan, t, 0.015);
-        spatial.gainNode.gain.setTargetAtTime(g, t, 0.015);
-      }
+      setSpatialParam(spatial.node.pan, pan, t, immediate);
+      setSpatialParam(spatial.gainNode.gain, g, t, immediate);
+    }
+  }
+
+  function disconnectSpatial(spatial) {
+    if (!spatial) return;
+    for (const n of spatial.nodes || [spatial.node, spatial.gainNode]) {
+      try { if (n) n.disconnect(); } catch { /* ignore */ }
     }
   }
 
   function initBallVoice() {
     if (!ctx) return;
-    const useHrtf = getSettings?.().spatialMode !== 'speakers';
     ballOsc = ctx.createOscillator();
     ballOsc.type = 'triangle';
     ballOsc.frequency.value = 180;
@@ -203,41 +420,29 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     ballGain = ctx.createGain();
     ballGain.gain.value = 0.0001;
 
-    ballPanner = createSpatialNode(useHrtf);
+    ballPanner = createSpatialNode(getSpatialMode());
     ballOsc.connect(hp);
     hp.connect(ballFilter);
     ballFilter.connect(ballGain);
 
-    if (ballPanner.kind === 'hrtf') {
-      ballGain.connect(ballPanner.node);
-      ballPanner.node.connect(sfxBus);
-    } else {
-      ballGain.connect(ballPanner.node);
-      ballPanner.gainNode.connect(sfxBus);
-    }
+    ballGain.connect(ballPanner.node);
+    (ballPanner.outNode || ballPanner.node).connect(sfxBus);
     ballOsc.start();
   }
 
   function rebuildBallPannerIfNeeded() {
     if (!ctx || !ballGain) return;
-    const wantHrtf = getSettings?.().spatialMode !== 'speakers';
-    const isHrtf = ballPanner?.kind === 'hrtf';
-    if (wantHrtf !== isHrtf) {
+    const wantKey = `${getSpatialMode()}:${activeOutputChannels}`;
+    if (ballPanner?.modeKey !== wantKey) {
       try {
         ballGain.disconnect();
-        if (ballPanner?.gainNode) ballPanner.gainNode.disconnect();
-        if (ballPanner?.node) ballPanner.node.disconnect();
       } catch {
         // ignore
       }
-      ballPanner = createSpatialNode(wantHrtf);
-      if (ballPanner.kind === 'hrtf') {
-        ballGain.connect(ballPanner.node);
-        ballPanner.node.connect(sfxBus);
-      } else {
-        ballGain.connect(ballPanner.node);
-        ballPanner.gainNode.connect(sfxBus);
-      }
+      disconnectSpatial(ballPanner);
+      ballPanner = createSpatialNode(getSpatialMode());
+      ballGain.connect(ballPanner.node);
+      (ballPanner.outNode || ballPanner.node).connect(sfxBus);
     }
   }
 
@@ -307,8 +512,7 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     const stolen = tracker.registerVoice(voice);
     if (stolen) stolen.cleanup();
 
-    const useHrtf = getSettings?.().spatialMode !== 'speakers';
-    const spatial = spatialPos ? createSpatialNode(useHrtf) : null;
+    const spatial = spatialPos ? createSpatialNode(getSpatialMode()) : null;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
 
@@ -317,13 +521,8 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
       const dist = Math.hypot(spatialPos.x, spatialPos.y, spatialPos.z - ROOM.cameraZ);
       filter.frequency.value = Math.max(900, 7200 - dist * 260);
       filter.connect(spatial.node);
-      if (spatial.kind === 'hrtf') {
-        spatial.node.connect(sfxBus);
-        nodesToClean.push(spatial.node);
-      } else {
-        spatial.gainNode.connect(sfxBus);
-        nodesToClean.push(spatial.node, spatial.gainNode);
-      }
+      (spatial.outNode || spatial.node).connect(sfxBus);
+      for (const n of spatial.nodes || [spatial.node]) nodesToClean.push(n);
     } else {
       filter.frequency.value = 8000;
       filter.connect(sfxBus);
@@ -1267,6 +1466,8 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     },
     isMuted: () => muted,
     applyVolumes,
+    applySpatialMode,
+    getSpatialStatus,
     setMatchState: ({
       playing,
       bpm: nextBpm,

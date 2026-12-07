@@ -123,6 +123,40 @@ const { PERFECT_DAY_MOTIF } = await import('../perfectday.js');
   deuceEng.destroy();
 }
 
+// Dolby Atmos spatial mode tests (2ch binaural+elevation fallback & 8ch 7.1 multichannel routing)
+{
+  const s2 = { masterVolume: 1, musicVolume: 1, sfxVolume: 1, spatialMode: 'atmos' };
+  const e2 = createAudioEngine(() => s2);
+  assert.equal(await e2.unlockFromGesture(), true);
+  e2.applySpatialMode();
+  assert.match(e2.getSpatialStatus(), /Dolby Atmos/, '2ch Atmos reports spatial height/room mode');
+  e2.updateBallVoice({ x: 1.5, y: 1.8, z: 6, vx: 4, vy: 2, vz: -12 }, true);
+  e2.playImpact({ type: 'paddle', side: 'player', x: -1, y: 1.2, z: 0.2 });
+  e2.destroy();
+
+  const s8 = { masterVolume: 1, musicVolume: 1, sfxVolume: 1, spatialMode: 'atmos' };
+  let multiCtx = null;
+  const e8 = createAudioEngine(() => s8, {
+    contextFactory: () => {
+      multiCtx = new FakeCtx();
+      multiCtx.destination = { ...node('dest'), maxChannelCount: 8, channelCount: 2, channelCountMode: 'max', channelInterpretation: 'speakers' };
+      multiCtx.createChannelMerger = (ch) => ({ ...node('merger'), numberOfInputs: ch });
+      return multiCtx;
+    },
+  });
+  assert.equal(await e8.unlockFromGesture(), true);
+  e8.applySpatialMode();
+  assert.equal(multiCtx.destination.channelCount, 8, '8ch Atmos upgrades destination to 8 discrete channels');
+  assert.match(e8.getSpatialStatus(), /7\.1/, '8ch Atmos reports 7.1 discrete multichannel status');
+  e8.updateBallVoice({ x: -2.0, y: 1.5, z: 3.0, vx: -5, vy: 1, vz: -14 }, true);
+  e8.playImpact({ type: 'wall', surface: 'left', x: -3.9, y: 1.0, z: 5.0 });
+  s8.spatialMode = 'speakers';
+  e8.applySpatialMode();
+  assert.equal(multiCtx.destination.channelCount, 2, 'Switching back to speakers restores 2-channel stereo output');
+  assert.match(e8.getSpatialStatus(), /Stereo Speakers/);
+  e8.destroy();
+}
+
 // Removing the tune restores the built-in house track.
 eng.setMotif(null);
 assert.equal(eng.hasMotif(), false);

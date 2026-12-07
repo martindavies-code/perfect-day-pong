@@ -1,5 +1,15 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 7 December: Live Mid-Run Stats & Dolby Atmos Spatial Mode (`feat/midrun-stats-and-atmos` -> `main`)
+- **Live mid-run career stats & unlocks (`logic.js`, `main.js`, `tests/ball-patterns.test.mjs`)**:
+  - Added `committedMatchesWon`, `committedPointsScored`, and `committedLouReedWin` tracking on `runState` so `finishMatch()` commits match wins, points, and Lou Reed victories into `saveDoc.stats` immediately without double-counting at run end.
+  - Added `getEffectiveSaveDoc()` combining `saveDoc` with any legacy uncommitted `runState` deltas and live in-match points; used across Settings (`#settings-career-stats` `.stat-strip`, ball pattern unlock cards/progress, skin picker, ball preview) and the live HUD/renderer so unlocks update mid-run and mid-match.
+- **Dolby Atmos / Spatial Surround (`audio.js`, `main.js`, `logic.js`, `tests/audio-motif.test.mjs`)**:
+  - Added `spatialMode: 'atmos'` alongside `'hrtf'` (Headphones HRTF) and `'speakers'` (Stereo Speakers), persisted and sanitized in `validateAndSanitizeSave`.
+  - When the browser/OS exposes multichannel output (`maxChannelCount >= 6`), `applySpatialMode()` configures explicit 5.1 / 7.1 `ChannelMergerNode` speaker beds (`fl/fr/c/lfe/sl/sr` + `bl/br`), front-to-surround depth panning, LFE routing, high-shelf elevation filtering (`-2.5 dB` floor to `+4.5 dB` ceiling), and a subtle early-reflection room bus; falls back cleanly to height-enhanced HRTF binaural spatialization on 2-channel setups.
+  - Exposed live `#spatial-status` readout in Settings (`audio.getSpatialStatus()`).
+- **Verified**: `npm test` (all 19 suites including `tests/ball-patterns.test.mjs` and `tests/audio-motif.test.mjs` 2ch/8ch Atmos tests), `npm run test:ui` (`ui-progression.test.mjs` + `audit-polish.test.mjs`, `0 violations, 0 errors`), `npm run test:skins`, and Chromium mid-run Settings verification (`MATCHES WON: 4`, `POINTS: 18`, unlocked `Continuity Globe`, live `7.1 discrete multichannel output`).
+
 ## 7 December: Route Map Slanted Bar Alignment & Act III Headliner Polish (`feat/route-node-bar-alignment` -> `main`)
 - **Collinear slanted bar geometry, Act III polish & legend cleanup (`route-map.js`, `main.js`, `style.css`)**:
   - Replaced manual bar offsets in `nodeShape` with shared `slantBandPts` / `nodeGeom` / `nodeRingPts` helpers so every `.rm-bar` is strictly collinear with the 17° diagonal sides of its slanted node tile (and flush at 0° in `bbc97`), and expanded `.rm-boss-aura` / `.rm-ring` boundaries to enclose both the tile and its bar cleanly without intersection.
