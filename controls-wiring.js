@@ -102,8 +102,12 @@ export function wireControls(ctx, els, { overlayMgr, matchLoop, syncHudLayout, u
               tel.timed.deltasMs.push(Math.round((m.elapsed - prevContactAt) * 1000));
             }
           }
-          m.announcer = res.firedUp ? 'HE\'S ON FIRE!' : 'Reap! Faster return!';
-          if (res.firedUp) diagLog('match', 'on fire activated', `streak ${m.timed.streak}`);
+          m.onFire = isOnFire(m.timed, m.elapsed);
+          if (res.firedUp) {
+            matchLoop.handleOnFireActivation(m);
+          } else {
+            m.announcer = 'Reap! Faster return!';
+          }
           matchLoop.triggerReapFeedback(m, m.ball.x, m.ball.y, ROOM.playerZ, res);
           if (res.late) {
             // Accepted late click: the contact already happened, so boost the

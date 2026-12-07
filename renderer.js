@@ -76,53 +76,71 @@ let skinUpright = false;
 export function setRenderSkin(skin) { skinUpright = skin === 'bbc97'; }
 
 export function createRenderer(canvas) {
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false });
   let width = 1280;
   let height = 720;
   let dpr = 1;
+  let cachedCourtFrame = courtFrame(width, height);
 
   let vignetteCanvas = null;
   let backdropCanvas = null;
   let backdropKey = '';
   let backWallCanvas = null;
   let backWallKey = '';
+  let roomCanvas = null;
+  let roomKey = '';
   let lastScaledW = 0;
   let lastScaledH = 0;
+  let lastRenderState = null;
+  let resizing = false;
   const ballMat3 = new Float32Array(9);
+  const trailPts = [];
 
   function resize() {
-    const rect = canvas.getBoundingClientRect();
-    const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
-    const nextW = Math.max(320, Math.floor(rect.width));
-    const nextH = Math.max(240, Math.floor(rect.height));
-    const sw = Math.floor(nextW * nextDpr);
-    const sh = Math.floor(nextH * nextDpr);
-    if (nextW === width && nextH === height && nextDpr === dpr && sw === lastScaledW && sh === lastScaledH) {
-      return;
+    if (resizing) return;
+    resizing = true;
+    try {
+      const rect = canvas.getBoundingClientRect();
+      const nextW = Math.max(320, Math.floor(rect.width));
+      const nextH = Math.max(240, Math.floor(rect.height));
+      const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const maxAreaDpr = Math.sqrt(4_000_000 / Math.max(1, nextW * nextH));
+      const nextDpr = Math.max(1, Math.min(rawDpr, maxAreaDpr));
+      const sw = Math.floor(nextW * nextDpr);
+      const sh = Math.floor(nextH * nextDpr);
+      if (nextW === width && nextH === height && nextDpr === dpr && sw === lastScaledW && sh === lastScaledH) {
+        return;
+      }
+      dpr = nextDpr;
+      width = nextW;
+      height = nextH;
+      cachedCourtFrame = courtFrame(width, height);
+      lastScaledW = sw;
+      lastScaledH = sh;
+      canvas.width = sw;
+      canvas.height = sh;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      vignetteCanvas = null;
+      backdropCanvas = null;
+      backWallCanvas = null;
+      roomCanvas = null;
+      roomKey = '';
+      if (lastRenderState) renderMatch(lastRenderState);
+    } finally {
+      resizing = false;
     }
-    dpr = nextDpr;
-    width = nextW;
-    height = nextH;
-    lastScaledW = sw;
-    lastScaledH = sh;
-    canvas.width = sw;
-    canvas.height = sh;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    vignetteCanvas = null;
-    backdropCanvas = null;
-    backWallCanvas = null;
   }
 
   // Cached 1997 BBC Sport studio cyclorama: deep midnight navy overhead,
   // Grandstand royal cobalt horizon behind the court, crisp scanlines and a
   // subtle act-accent studio wash (zero orange or sunset purple).
-  function drawBackdrop(accent, isWarmPhase) {
+  function drawBackdrop(targetCtx, accent, isWarmPhase) {
     const key = `${width}x${height}:${accent}:${isWarmPhase ? 'w' : 'c'}`;
     if (!backdropCanvas || backdropKey !== key) {
       const bc = document.createElement('canvas');
       bc.width = width;
       bc.height = height;
-      const bctx = bc.getContext('2d');
+      const bctx = bc.getContext('2d', { alpha: false });
       const g = bctx.createLinearGradient(0, 0, 0, height);
       if (isWarmPhase) {
         g.addColorStop(0, '#1b2127');
@@ -162,7 +180,7 @@ export function createRenderer(canvas) {
       backdropCanvas = bc;
       backdropKey = key;
     }
-    ctx.drawImage(backdropCanvas, 0, 0, width, height);
+    targetCtx.drawImage(backdropCanvas, 0, 0, width, height);
   }
 
   function hexA(hex, alpha) {
@@ -173,7 +191,7 @@ export function createRenderer(canvas) {
   }
 
   // Cached edge vignette: built once per resize, drawn under ball, bats and HUD.
-  function drawVignette() {
+  function drawVignette(targetCtx) {
     if (!vignetteCanvas) {
       const vc = document.createElement('canvas');
       vc.width = width;
@@ -189,7 +207,7 @@ export function createRenderer(canvas) {
       vctx.fillRect(0, 0, width, height);
       vignetteCanvas = vc;
     }
-    ctx.drawImage(vignetteCanvas, 0, 0, width, height);
+    targetCtx.drawImage(vignetteCanvas, 0, 0, width, height);
   }
 
   // Perspective camera behind player bat looking down +z
@@ -197,7 +215,7 @@ export function createRenderer(canvas) {
     const dz = Math.max(0.45, z - ROOM.cameraZ);
     // Bounded fit: the near plane (z=0, largest projection) always fits the
     // viewport with an outer margin, so corner shots stay fully visible.
-    const cf = courtFrame(width, height);
+    const cf = cachedCourtFrame;
     const camDist = 0 - ROOM.cameraZ;
     const sx = width * 0.5 + (x - shakeX) * ((cf.scaleX * camDist) / dz);
     const sy = height * 0.5 - (y - shakeY) * ((cf.scaleY * camDist) / dz);
@@ -206,13 +224,13 @@ export function createRenderer(canvas) {
   }
 
   // Speedball 2 / Mega Drive look: opaque stepped colour, hard outlines, no soft glow.
-  function quad(p, q, r, t, fill, stroke, lw = 1) {
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.lineTo(r.x, r.y); ctx.lineTo(t.x, t.y);
-    ctx.closePath();
-    ctx.fill();
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  function quad(targetCtx, p, q, r, t, fill, stroke, lw = 1) {
+    targetCtx.fillStyle = fill;
+    targetCtx.beginPath();
+    targetCtx.moveTo(p.x, p.y); targetCtx.lineTo(q.x, q.y); targetCtx.lineTo(r.x, r.y); targetCtx.lineTo(t.x, t.y);
+    targetCtx.closePath();
+    targetCtx.fill();
+    if (stroke) { targetCtx.strokeStyle = stroke; targetCtx.lineWidth = lw; targetCtx.stroke(); }
   }
   function lerpP(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
   // Chunky bevelled slab used for both bats (light top-left, dark bottom-right, black outline).
@@ -230,16 +248,136 @@ export function createRenderer(canvas) {
     ctx.fillRect(bx + bw - b, by, b, bh);
   }
 
-  function drawLine3D(x1, y1, z1, x2, y2, z2, shakeX, shakeY) {
+  function drawLine3D(targetCtx, x1, y1, z1, x2, y2, z2, shakeX, shakeY) {
     const p1 = project(x1, y1, z1, shakeX, shakeY);
     const p2 = project(x2, y2, z2, shakeX, shakeY);
-    ctx.beginPath();
-    ctx.moveTo(p1.x, p1.y);
-    ctx.lineTo(p2.x, p2.y);
-    ctx.stroke();
+    targetCtx.beginPath();
+    targetCtx.moveTo(p1.x, p1.y);
+    targetCtx.lineTo(p2.x, p2.y);
+    targetCtx.stroke();
+  }
+
+  const STRIPS_BBC88 = [[0.62, 0.66, '#0081cc'], [0.67, 0.71, '#e22319'], [0.72, 0.76, '#01ae42']];
+  const STRIPS_BBC97 = [[0.62, 0.68, '#f7f7f7']];
+
+  function renderStaticRoom(targetCtx, sx, sy, theme, isWarmPhase, wallTheme) {
+    const hw = ROOM.halfW;
+    const hh = ROOM.halfH;
+    const d = ROOM.depth;
+
+    drawBackdrop(targetCtx, theme.accent, isWarmPhase);
+
+    const fl1 = project(-hw, -hh, d, sx, sy);
+    const fr1 = project(hw, -hh, d, sx, sy);
+    const tr1 = project(hw, hh, d, sx, sy);
+    const tl1 = project(-hw, hh, d, sx, sy);
+
+    // Floor: opaque Speedball-style chevron slabs, alternating cobalt bands in depth.
+    const NS = 16;
+    for (let i = 0; i < NS; i++) {
+      const t0 = i / NS, t1 = (i + 1) / NS;
+      const pa = project(-hw, -hh, d * t0, sx, sy), pb = project(hw, -hh, d * t0, sx, sy);
+      const pc = project(hw, -hh, d * t1, sx, sy), pd = project(-hw, -hh, d * t1, sx, sy);
+      const even = i % 2 === 0;
+      quad(targetCtx, pa, pb, pc, pd, isWarmPhase ? (even ? '#39424b' : '#303941') : (even ? '#323c46' : '#2a333c'), null);
+      if (even) {
+        const m0 = project(-hw * 0.06, -hh, d * t0, sx, sy), m1 = project(hw * 0.06, -hh, d * t0, sx, sy);
+        const m2 = project(hw * 0.06, -hh, d * t1, sx, sy), m3 = project(-hw * 0.06, -hh, d * t1, sx, sy);
+        quad(targetCtx, m0, m1, m2, m3, 'rgba(247,247,247,0.5)', null);
+      }
+    }
+    // Steel kerb strips along each floor edge (accent coloured)
+    for (const sgn of [-1, 1]) {
+      const e0 = project(sgn * hw, -hh, 0, sx, sy), e1 = project(sgn * hw, -hh, d, sx, sy);
+      const i0 = project(sgn * hw * 0.9, -hh, 0, sx, sy), i1 = project(sgn * hw * 0.9, -hh, d, sx, sy);
+      quad(targetCtx, e0, e1, i1, i0, theme.accent || '#1c95da', '#12161a', 2);
+    }
+
+    // Back wall plane: cached 6x4 acoustic studio wall aligned with room ribs
+    drawBackWall(targetCtx, tl1, tr1, fl1, fr1, theme.accent, isWarmPhase, wallTheme);
+
+    // Side walls + ceiling: opaque riveted steel panels with hazard kick-rail.
+    const strips = skinUpright ? STRIPS_BBC97 : STRIPS_BBC88;
+    for (let i = 0; i < NS; i++) {
+      const t0 = i / NS, t1 = (i + 1) / NS, even = i % 2 === 0;
+      for (const sgn of [-1, 1]) {
+        const w0b = project(sgn * hw, -hh, d * t0, sx, sy), w1b = project(sgn * hw, -hh, d * t1, sx, sy);
+        const w1t = project(sgn * hw, hh, d * t1, sx, sy), w0t = project(sgn * hw, hh, d * t0, sx, sy);
+        quad(targetCtx, w0b, w1b, w1t, w0t, even ? '#3d4852' : '#353f49', '#161b20', 1);
+        // hazard kick-rail (bottom 14%)
+        const k0 = lerpP(w0b, w0t, 0.14), k1 = lerpP(w1b, w1t, 0.14);
+        quad(targetCtx, w0b, w1b, k1, k0, even ? (theme.accent || '#1c95da') : '#1b2025', null);
+        // the three bars of the slanted logo, running along the wall: blue, red, green
+        for (let si = 0; si < strips.length; si++) {
+          const [a0, a1, col] = strips[si];
+          quad(targetCtx, lerpP(w0b, w0t, a0), lerpP(w1b, w1t, a0), lerpP(w1b, w1t, a1), lerpP(w0b, w0t, a1), col, null);
+        }
+      }
+      const c0a = project(-hw, hh, d * t0, sx, sy), c0b = project(hw, hh, d * t0, sx, sy);
+      const c1b = project(hw, hh, d * t1, sx, sy), c1a = project(-hw, hh, d * t1, sx, sy);
+      quad(targetCtx, c0a, c0b, c1b, c1a, even ? '#2b343d' : '#242c34', null);
+      if (even) {
+        // floodlight bar down the ceiling centre
+        const f0 = project(-hw * 0.18, hh, d * t0, sx, sy), f1 = project(hw * 0.18, hh, d * t0, sx, sy);
+        const f2 = project(hw * 0.18, hh, d * t1, sx, sy), f3 = project(-hw * 0.18, hh, d * t1, sx, sy);
+        quad(targetCtx, f0, f1, f2, f3, '#f7f7f7', null);
+      }
+    }
+
+    // Broadcast court floor: subtle accent edge guide lines
+    {
+      const edgeAlpha = isWarmPhase ? 0.22 : 0.30;
+      targetCtx.save();
+      targetCtx.strokeStyle = theme.accent;
+      targetCtx.globalAlpha = edgeAlpha;
+      targetCtx.lineWidth = 2.5;
+      drawLine3D(targetCtx, -hw * 0.985, -hh, 0, -hw * 0.985, -hh, d, sx, sy);
+      drawLine3D(targetCtx, hw * 0.985, -hh, 0, hw * 0.985, -hh, d, sx, sy);
+      targetCtx.globalAlpha = edgeAlpha * 0.7;
+      targetCtx.lineWidth = 1.4;
+      for (let cz = 1; cz < 8; cz++) {
+        const z = (d * cz) / 8;
+        drawLine3D(targetCtx, -hw * 0.985, -hh, z, -hw * 0.9, -hh, z, sx, sy);
+        drawLine3D(targetCtx, hw * 0.985, -hh, z, hw * 0.9, -hh, z, sx, sy);
+      }
+      targetCtx.restore();
+    }
+
+    // Converging Grid Lines with depth fog
+    const slices = 8;
+    for (let i = 0; i <= slices; i++) {
+      const z = (d * i) / slices;
+      const fogAlpha = 0.1 + (1 - i / slices) * 0.3;
+      targetCtx.strokeStyle = `rgba(5, 6, 15, ${fogAlpha.toFixed(3)})`;
+      targetCtx.lineWidth = i === 0 ? 3 : 1.5;
+      const a = project(-hw, -hh, z, sx, sy);
+      const b = project(hw, -hh, z, sx, sy);
+      const c = project(hw, hh, z, sx, sy);
+      const e = project(-hw, hh, z, sx, sy);
+      targetCtx.beginPath();
+      targetCtx.moveTo(a.x, a.y);
+      targetCtx.lineTo(b.x, b.y);
+      targetCtx.lineTo(c.x, c.y);
+      targetCtx.lineTo(e.x, e.y);
+      targetCtx.closePath();
+      targetCtx.stroke();
+    }
+
+    // Longitudinal ribs on floor and ceiling
+    targetCtx.lineWidth = 1;
+    const cols = 6;
+    for (let c = 0; c <= cols; c++) {
+      const x = -hw + (ROOM.width * c) / cols;
+      targetCtx.strokeStyle = c === 0 || c === cols ? 'rgba(5,6,15,0.7)' : 'rgba(5,6,15,0.22)';
+      drawLine3D(targetCtx, x, -hh, 0, x, -hh, d, sx, sy); // floor
+      drawLine3D(targetCtx, x, hh, 0, x, hh, d, sx, sy);   // ceiling
+    }
+
+    drawVignette(targetCtx);
   }
 
   function renderMatch(state) {
+    lastRenderState = state;
     const {
       ball,
       playerPaddle,
@@ -269,145 +407,32 @@ export function createRenderer(canvas) {
     const sx = shake.x || 0;
     const sy = shake.y || 0;
 
-    // Backdrop: 1997 BBC Sport midnight-cobalt cyclorama
-    drawBackdrop(theme.accent, isWarmPhase);
-
     const hw = ROOM.halfW;
     const hh = ROOM.halfH;
     const d = ROOM.depth;
+    const wallTheme = oppDef?.id === 'lou_reed' ? 'lou' : `act${oppDef?.act || 1}`;
 
-    // 1. Room back wall fill & subtle floor tint for depth contrast
+    if (sx === 0 && sy === 0) {
+      const rKey = `${lastScaledW}x${lastScaledH}:${dpr}:${theme.accent}:${isWarmPhase ? 'w' : 'c'}:${wallTheme}:${skinUpright ? 'u' : 's'}`;
+      if (!roomCanvas || roomKey !== rKey) {
+        const rc = roomCanvas || document.createElement('canvas');
+        rc.width = lastScaledW;
+        rc.height = lastScaledH;
+        const rctx = rc.getContext('2d', { alpha: false });
+        rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderStaticRoom(rctx, 0, 0, theme, isWarmPhase, wallTheme);
+        roomCanvas = rc;
+        roomKey = rKey;
+      }
+      ctx.drawImage(roomCanvas, 0, 0, width, height);
+    } else {
+      renderStaticRoom(ctx, sx, sy, theme, isWarmPhase, wallTheme);
+    }
+
     const fl0 = project(-hw, -hh, 0, sx, sy);
     const fr0 = project(hw, -hh, 0, sx, sy);
     const tr0 = project(hw, hh, 0, sx, sy);
     const tl0 = project(-hw, hh, 0, sx, sy);
-
-    const fl1 = project(-hw, -hh, d, sx, sy);
-    const fr1 = project(hw, -hh, d, sx, sy);
-    const tr1 = project(hw, hh, d, sx, sy);
-    const tl1 = project(-hw, hh, d, sx, sy);
-
-    // Floor: opaque Speedball-style chevron slabs, alternating cobalt bands in depth.
-    const NS = 16;
-    for (let i = 0; i < NS; i++) {
-      const t0 = i / NS, t1 = (i + 1) / NS;
-      const A = lerpP(fl0, fl1, t0), B = lerpP(fr0, fr1, t0);
-      const C = lerpP(fr0, fr1, t1), D = lerpP(fl0, fl1, t1);
-      // perspective-correct slice positions along z
-      const za = project(0, -hh, d * t0, sx, sy), zb = project(0, -hh, d * t1, sx, sy);
-      const pa = project(-hw, -hh, d * t0, sx, sy), pb = project(hw, -hh, d * t0, sx, sy);
-      const pc = project(hw, -hh, d * t1, sx, sy), pd = project(-hw, -hh, d * t1, sx, sy);
-      void A; void B; void C; void D; void za; void zb;
-      const even = i % 2 === 0;
-      quad(pa, pb, pc, pd, isWarmPhase ? (even ? '#39424b' : '#303941') : (even ? '#323c46' : '#2a333c'), null);
-      // centre lane stripe
-      const m0 = project(-hw * 0.06, -hh, d * t0, sx, sy), m1 = project(hw * 0.06, -hh, d * t0, sx, sy);
-      const m2 = project(hw * 0.06, -hh, d * t1, sx, sy), m3 = project(-hw * 0.06, -hh, d * t1, sx, sy);
-      if (even) quad(m0, m1, m2, m3, 'rgba(247,247,247,0.5)', null);
-    }
-    // Steel kerb strips along each floor edge (accent coloured)
-    for (const sgn of [-1, 1]) {
-      const e0 = project(sgn * hw, -hh, 0, sx, sy), e1 = project(sgn * hw, -hh, d, sx, sy);
-      const i0 = project(sgn * hw * 0.9, -hh, 0, sx, sy), i1 = project(sgn * hw * 0.9, -hh, d, sx, sy);
-      quad(e0, e1, i1, i0, theme.accent || '#1c95da', '#12161a', 2);
-    }
-
-    // Back wall plane: cached 6x4 acoustic studio wall aligned with room ribs
-    drawBackWall(tl1, tr1, fl1, fr1, theme.accent, isWarmPhase, oppDef?.id === 'lou_reed' ? 'lou' : `act${oppDef?.act || 1}`);
-
-    // Side walls and ceiling: cool BBC Sport cobalt tonal planes
-    const wallFill = (p, q, r, s, color) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(q.x, q.y);
-      ctx.lineTo(r.x, r.y);
-      ctx.lineTo(s.x, s.y);
-      ctx.closePath();
-      ctx.fill();
-    };
-    // Side walls + ceiling: opaque riveted steel panels with hazard kick-rail.
-    for (let i = 0; i < NS; i++) {
-      const t0 = i / NS, t1 = (i + 1) / NS, even = i % 2 === 0;
-      for (const sgn of [-1, 1]) {
-        const w0b = project(sgn * hw, -hh, d * t0, sx, sy), w1b = project(sgn * hw, -hh, d * t1, sx, sy);
-        const w1t = project(sgn * hw, hh, d * t1, sx, sy), w0t = project(sgn * hw, hh, d * t0, sx, sy);
-        quad(w0b, w1b, w1t, w0t, even ? '#3d4852' : '#353f49', '#161b20', 1);
-        // hazard kick-rail (bottom 14%)
-        const k0 = lerpP(w0b, w0t, 0.14), k1 = lerpP(w1b, w1t, 0.14);
-        quad(w0b, w1b, k1, k0, even ? (theme.accent || '#1c95da') : '#1b2025', null);
-        // accent light strip at 70% height
-        // the three bars of the slanted logo, running along the wall: blue, red, green
-        (skinUpright ? [[0.62, 0.68, '#f7f7f7']] : [[0.62, 0.66, '#0081cc'], [0.67, 0.71, '#e22319'], [0.72, 0.76, '#01ae42']]).forEach(([a0, a1, col]) => {
-          quad(lerpP(w0b, w0t, a0), lerpP(w1b, w1t, a0), lerpP(w1b, w1t, a1), lerpP(w0b, w0t, a1), col, null);
-        });
-      }
-      const c0a = project(-hw, hh, d * t0, sx, sy), c0b = project(hw, hh, d * t0, sx, sy);
-      const c1b = project(hw, hh, d * t1, sx, sy), c1a = project(-hw, hh, d * t1, sx, sy);
-      quad(c0a, c0b, c1b, c1a, even ? '#2b343d' : '#242c34', null);
-      // floodlight bar down the ceiling centre
-      const f0 = project(-hw * 0.18, hh, d * t0, sx, sy), f1 = project(hw * 0.18, hh, d * t0, sx, sy);
-      const f2 = project(hw * 0.18, hh, d * t1, sx, sy), f3 = project(-hw * 0.18, hh, d * t1, sx, sy);
-      if (even) quad(f0, f1, f2, f3, '#f7f7f7', null);
-    }
-
-    // 1c. Broadcast court floor: subtle accent edge guide lines + soft specular sheen.
-    {
-      const edgeAlpha = isWarmPhase ? 0.22 : 0.30;
-      ctx.save();
-      ctx.strokeStyle = theme.accent;
-      ctx.globalAlpha = edgeAlpha;
-      ctx.lineWidth = 2.5;
-      drawLine3D(-hw * 0.985, -hh, 0, -hw * 0.985, -hh, d, sx, sy);
-      drawLine3D(hw * 0.985, -hh, 0, hw * 0.985, -hh, d, sx, sy);
-      ctx.globalAlpha = edgeAlpha * 0.7;
-      ctx.lineWidth = 1.4;
-      for (let cz = 1; cz < 8; cz++) {
-        const z = (d * cz) / 8;
-        drawLine3D(-hw * 0.985, -hh, z, -hw * 0.9, -hh, z, sx, sy);
-        drawLine3D(hw * 0.985, -hh, z, hw * 0.9, -hh, z, sx, sy);
-      }
-      ctx.restore();
-    }
-
-    // 2. Converging Grid Lines with depth fog
-    const slices = 8;
-    for (let i = 0; i <= slices; i++) {
-      const z = (d * i) / slices;
-      const fogAlpha = 0.1 + (1 - i / slices) * 0.3;
-      ctx.strokeStyle = `rgba(5, 6, 15, ${fogAlpha.toFixed(3)})`;
-      ctx.lineWidth = i === 0 ? 3 : 1.5;
-      const a = project(-hw, -hh, z, sx, sy);
-      const b = project(hw, -hh, z, sx, sy);
-      const c = project(hw, hh, z, sx, sy);
-      const e = project(-hw, hh, z, sx, sy);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.lineTo(c.x, c.y);
-      ctx.lineTo(e.x, e.y);
-      ctx.closePath();
-      ctx.stroke();
-    }
-
-    // Longitudinal ribs on floor, ceiling and walls
-    ctx.lineWidth = 1;
-    const cols = 6;
-    for (let c = 0; c <= cols; c++) {
-      const x = -hw + (ROOM.width * c) / cols;
-      ctx.strokeStyle = c === 0 || c === cols ? 'rgba(5,6,15,0.7)' : 'rgba(5,6,15,0.22)';
-      drawLine3D(x, -hh, 0, x, -hh, d, sx, sy); // floor
-      drawLine3D(x, hh, 0, x, hh, d, sx, sy);   // ceiling
-    }
-    const rows = 4;
-    for (let r = 1; r < rows; r++) {
-      const y = -hh + (ROOM.height * r) / rows;
-      ctx.strokeStyle = 'rgba(5,6,15,0.0)';
-      drawLine3D(-hw, y, 0, -hw, y, d, sx, sy);
-      drawLine3D(hw, y, 0, hw, y, d, sx, sy);
-    }
-
-    drawVignette();
 
     // Walls stay clean and static during normal play; any wall animation is
     // reserved for opponent power-ups (e.g. Bowie's gravity flip).
@@ -556,18 +581,26 @@ export function createRenderer(canvas) {
 
       // Perspective-tapered 3D motion trail & blazing ON FIRE comet tail.
       if (ballTrail.length > 0) {
-        const pts = ballTrail.map((pt) => project(pt.x, pt.y, pt.z, sx, sy));
-        pts.push(bp);
+        const ptLen = ballTrail.length + 1;
+        while (trailPts.length < ptLen) trailPts.push({ x: 0, y: 0 });
+        for (let i = 0; i < ballTrail.length; i++) {
+          const pt = ballTrail[i];
+          const pr = project(pt.x, pt.y, pt.z, sx, sy);
+          trailPts[i].x = pr.x;
+          trailPts[i].y = pr.y;
+        }
+        trailPts[ptLen - 1].x = bp.x;
+        trailPts[ptLen - 1].y = bp.y;
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         const el = state.elapsed || 0;
         if (onFire) {
-          for (let i = 0; i < pts.length - 1; i++) {
-            const frac = (i + 1) / (pts.length - 1);
+          for (let i = 0; i < ptLen - 1; i++) {
+            const frac = (i + 1) / (ptLen - 1);
             const jitter = reducedMotion ? 0 : Math.sin(el * 28 + i * 1.9) * (bRad * 0.12 * (1 - frac * 0.4));
-            const p0 = pts[i];
-            const p1 = pts[i + 1];
+            const p0 = trailPts[i];
+            const p1 = trailPts[i + 1];
             // 1. Outer crimson-orange flame envelope
             ctx.strokeStyle = frac > 0.5 ? '#ff5500' : '#e22319';
             ctx.globalAlpha = 0.14 + frac * 0.56;
@@ -596,10 +629,10 @@ export function createRenderer(canvas) {
         } else {
           const outerCol = highSpin ? '#2ce0ff' : '#5db4e8';
           const coreCol = highSpin ? '#fff099' : '#e8f7ff';
-          for (let i = 0; i < pts.length - 1; i++) {
-            const frac = (i + 1) / (pts.length - 1);
-            const p0 = pts[i];
-            const p1 = pts[i + 1];
+          for (let i = 0; i < ptLen - 1; i++) {
+            const frac = (i + 1) / (ptLen - 1);
+            const p0 = trailPts[i];
+            const p1 = trailPts[i + 1];
             ctx.strokeStyle = outerCol;
             ctx.globalAlpha = 0.06 + frac * 0.36;
             ctx.lineWidth = Math.max(2, bRad * (0.16 + frac * 0.62));
@@ -617,12 +650,12 @@ export function createRenderer(canvas) {
             ctx.stroke();
           }
           // Crisp spherical cadence dots near the ball for immediate speed/curve read
-          for (let i = Math.max(0, pts.length - 5); i < pts.length - 1; i++) {
-            const frac = (i + 1) / (pts.length - 1);
+          for (let i = Math.max(0, ptLen - 5); i < ptLen - 1; i++) {
+            const frac = (i + 1) / (ptLen - 1);
             ctx.fillStyle = coreCol;
             ctx.globalAlpha = 0.25 + frac * 0.35;
             ctx.beginPath();
-            ctx.arc(pts[i].x, pts[i].y, Math.max(1.8, bRad * 0.14 * frac), 0, Math.PI * 2);
+            ctx.arc(trailPts[i].x, trailPts[i].y, Math.max(1.8, bRad * 0.14 * frac), 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -757,28 +790,30 @@ export function createRenderer(canvas) {
       && (ball.z - ROOM.playerZ) / -ball.vz <= TIMED_STRIKE_WINDOW);
 
     // 8. Particles (diamond/glowing embers for fire, crisp pixels for impacts)
-    for (const pt of particles) {
-      const pp = project(pt.x, pt.y, pt.z, sx, sy);
+    if (particles.length > 0) {
       ctx.save();
-      const sz = Math.max(2, pt.size * pp.scale);
-      if (pt.kind === 'ember') {
-        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life * 1.15));
-        ctx.fillStyle = pt.color || '#ff7b00';
-        ctx.beginPath();
-        ctx.moveTo(pp.x, pp.y - sz * 0.8);
-        ctx.lineTo(pp.x + sz * 0.65, pp.y);
-        ctx.lineTo(pp.x, pp.y + sz * 0.8);
-        ctx.lineTo(pp.x - sz * 0.65, pp.y);
-        ctx.closePath();
-        ctx.fill();
-        if (pt.life > 0.45) {
-          ctx.fillStyle = '#fff8d6';
-          ctx.fillRect(pp.x - sz * 0.22, pp.y - sz * 0.22, Math.max(1.5, sz * 0.44), Math.max(1.5, sz * 0.44));
+      for (const pt of particles) {
+        const pp = project(pt.x, pt.y, pt.z, sx, sy);
+        const sz = Math.max(2, pt.size * pp.scale);
+        if (pt.kind === 'ember') {
+          ctx.globalAlpha = Math.max(0, Math.min(1, pt.life * 1.15));
+          ctx.fillStyle = pt.color || '#ff7b00';
+          ctx.beginPath();
+          ctx.moveTo(pp.x, pp.y - sz * 0.8);
+          ctx.lineTo(pp.x + sz * 0.65, pp.y);
+          ctx.lineTo(pp.x, pp.y + sz * 0.8);
+          ctx.lineTo(pp.x - sz * 0.65, pp.y);
+          ctx.closePath();
+          ctx.fill();
+          if (pt.life > 0.45) {
+            ctx.fillStyle = '#fff8d6';
+            ctx.fillRect(pp.x - sz * 0.22, pp.y - sz * 0.22, Math.max(1.5, sz * 0.44), Math.max(1.5, sz * 0.44));
+          }
+        } else {
+          ctx.fillStyle = pt.color || theme.accent;
+          ctx.globalAlpha = Math.max(0, pt.life);
+          ctx.fillRect(pp.x - sz * 0.5, pp.y - sz * 0.5, sz, sz);
         }
-      } else {
-        ctx.fillStyle = pt.color || theme.accent;
-        ctx.globalAlpha = Math.max(0, pt.life);
-        ctx.fillRect(pp.x - sz * 0.5, pp.y - sz * 0.5, sz, sz);
       }
       ctx.restore();
     }
@@ -927,7 +962,7 @@ export function createRenderer(canvas) {
   // Architectural 6x4 acoustic-baffle studio wall cached per resize + act theme.
   // Aligns cleanly with the tunnel's 6 longitudinal ribs and 4 horizontal ribs,
   // etched with a faint 1997 BBC Sport orbital-globe calibration emblem.
-  function drawBackWall(tl, tr, fl, fr, accent, isWarmPhase, wallTheme = 'act1') {
+  function drawBackWall(targetCtx, tl, tr, fl, fr, accent, isWarmPhase, wallTheme = 'act1') {
     const bw = tr.x - tl.x;
     const bh = fl.y - tl.y;
     if (bw <= 2 || bh <= 2) return;
@@ -947,16 +982,16 @@ export function createRenderer(canvas) {
       backWallKey = key;
     }
 
-    ctx.drawImage(backWallCanvas, tl.x, tl.y, bw, bh);
-    ctx.strokeStyle = 'rgba(244,247,252,0.58)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(fl.x, fl.y);
-    ctx.lineTo(fr.x, fr.y);
-    ctx.lineTo(tr.x, tr.y);
-    ctx.lineTo(tl.x, tl.y);
-    ctx.closePath();
-    ctx.stroke();
+    targetCtx.drawImage(backWallCanvas, tl.x, tl.y, bw, bh);
+    targetCtx.strokeStyle = 'rgba(244,247,252,0.58)';
+    targetCtx.lineWidth = 2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(fl.x, fl.y);
+    targetCtx.lineTo(fr.x, fr.y);
+    targetCtx.lineTo(tr.x, tr.y);
+    targetCtx.lineTo(tl.x, tl.y);
+    targetCtx.closePath();
+    targetCtx.stroke();
   }
 
   function drawOpponentBat(paddle, boxes, style = 'default', theme, sx, sy, elapsed = 0, scorePoints = 0) {

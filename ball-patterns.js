@@ -667,6 +667,47 @@ function drawFrontPolyline(ctx, cx, cy, bRad, line, mat3) {
   ctx.stroke();
 }
 
+const BALL_SHADE_SIZE = 128;
+let ballShadeNormal = null;
+let ballShadeFire = null;
+
+function getBallShadeSprite(onFire) {
+  if (typeof document === 'undefined') return null;
+  if (onFire && ballShadeFire) return ballShadeFire;
+  if (!onFire && ballShadeNormal) return ballShadeNormal;
+
+  const sc = document.createElement('canvas');
+  sc.width = BALL_SHADE_SIZE;
+  sc.height = BALL_SHADE_SIZE;
+  const sctx = sc.getContext('2d');
+  if (!sctx) return null;
+
+  const half = BALL_SHADE_SIZE * 0.5;
+  const spec = sctx.createRadialGradient(
+    half - half * 0.36, half - half * 0.36, half * 0.05,
+    half - half * 0.16, half - half * 0.16, half * 0.92
+  );
+  spec.addColorStop(0, 'rgba(255,255,255,0.44)');
+  spec.addColorStop(0.45, 'rgba(255,255,255,0.12)');
+  spec.addColorStop(1, 'rgba(255,255,255,0)');
+  sctx.fillStyle = spec;
+  sctx.fillRect(0, 0, BALL_SHADE_SIZE, BALL_SHADE_SIZE);
+
+  const limb = sctx.createRadialGradient(
+    half - half * 0.25, half - half * 0.25, half * 0.42,
+    half, half, half
+  );
+  limb.addColorStop(0, 'rgba(0,0,0,0)');
+  limb.addColorStop(0.74, onFire ? 'rgba(225,29,72,0.18)' : 'rgba(6,16,36,0.14)');
+  limb.addColorStop(1, onFire ? 'rgba(225,29,72,0.44)' : 'rgba(6,16,36,0.36)');
+  sctx.fillStyle = limb;
+  sctx.fillRect(0, 0, BALL_SHADE_SIZE, BALL_SHADE_SIZE);
+
+  if (onFire) ballShadeFire = sc;
+  else ballShadeNormal = sc;
+  return sc;
+}
+
 export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patternId = DEFAULT_BALL_PATTERN, { accent = '#2ea8ff', onFire = false } = {}) {
   const m = mat3 || DEFAULT_MAT3;
   const id = BALL_PATTERNS[patternId] ? patternId : DEFAULT_BALL_PATTERN;
@@ -794,25 +835,30 @@ export function drawPatternedBall(ctx, cx, cy, bRad, mat3 = DEFAULT_MAT3, patter
   }
 
   // 3. 3D spherical lighting overlay (specular up-left + subtle crescent shade)
-  const spec = ctx.createRadialGradient(
-    cx - bRad * 0.36, cy - bRad * 0.36, bRad * 0.05,
-    cx - bRad * 0.16, cy - bRad * 0.16, bRad * 0.92
-  );
-  spec.addColorStop(0, 'rgba(255,255,255,0.44)');
-  spec.addColorStop(0.45, 'rgba(255,255,255,0.12)');
-  spec.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = spec;
-  ctx.fillRect(cx - bRad - 1, cy - bRad - 1, bRad * 2 + 2, bRad * 2 + 2);
+  const shadeSprite = getBallShadeSprite(onFire);
+  if (shadeSprite) {
+    ctx.drawImage(shadeSprite, cx - bRad, cy - bRad, bRad * 2, bRad * 2);
+  } else {
+    const spec = ctx.createRadialGradient(
+      cx - bRad * 0.36, cy - bRad * 0.36, bRad * 0.05,
+      cx - bRad * 0.16, cy - bRad * 0.16, bRad * 0.92
+    );
+    spec.addColorStop(0, 'rgba(255,255,255,0.44)');
+    spec.addColorStop(0.45, 'rgba(255,255,255,0.12)');
+    spec.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = spec;
+    ctx.fillRect(cx - bRad - 1, cy - bRad - 1, bRad * 2 + 2, bRad * 2 + 2);
 
-  const limb = ctx.createRadialGradient(
-    cx - bRad * 0.25, cy - bRad * 0.25, bRad * 0.42,
-    cx, cy, bRad
-  );
-  limb.addColorStop(0, 'rgba(0,0,0,0)');
-  limb.addColorStop(0.74, onFire ? 'rgba(225,29,72,0.18)' : 'rgba(6,16,36,0.14)');
-  limb.addColorStop(1, onFire ? 'rgba(225,29,72,0.44)' : 'rgba(6,16,36,0.36)');
-  ctx.fillStyle = limb;
-  ctx.fillRect(cx - bRad - 1, cy - bRad - 1, bRad * 2 + 2, bRad * 2 + 2);
+    const limb = ctx.createRadialGradient(
+      cx - bRad * 0.25, cy - bRad * 0.25, bRad * 0.42,
+      cx, cy, bRad
+    );
+    limb.addColorStop(0, 'rgba(0,0,0,0)');
+    limb.addColorStop(0.74, onFire ? 'rgba(225,29,72,0.18)' : 'rgba(6,16,36,0.14)');
+    limb.addColorStop(1, onFire ? 'rgba(225,29,72,0.44)' : 'rgba(6,16,36,0.36)');
+    ctx.fillStyle = limb;
+    ctx.fillRect(cx - bRad - 1, cy - bRad - 1, bRad * 2 + 2, bRad * 2 + 2);
+  }
 
   ctx.restore();
 

@@ -1,7 +1,8 @@
 // Drives the real audio engine against a recording fake Web Audio API (no sound, no network).
 import assert from 'node:assert/strict';
 const started = []; // { type, freq, t }
-function param(rec) { return new Proxy({ value: 0 }, { get(t, k) { if (k === 'value') return t.value; return (...a) => { if (k === 'setValueAtTime' && rec) rec.freq = a[0]; return param(null); }; }, set(t, k, v) { t[k] = v; return true; } }); }
+let setTargetCount = 0;
+function param(rec) { return new Proxy({ value: 0 }, { get(t, k) { if (k === 'value') return t.value; return (...a) => { if (k === 'setValueAtTime' && rec) rec.freq = a[0]; if (k === 'setTargetAtTime') setTargetCount += 1; return param(null); }; }, set(t, k, v) { t[k] = v; return true; } }); }
 function node(kind) {
   const rec = kind === 'osc' ? { freq: 0, type: '' } : null;
   const target = { connect() { return this; }, disconnect() {}, start(t) { if (rec) started.push({ type: rec.type, freq: rec.freq, t }); }, stop() {}, setPosition() {}, setOrientation() {}, setPeriodicWave() { if (rec) rec.type = 'pulse'; } };
@@ -155,6 +156,30 @@ const { PERFECT_DAY_MOTIF } = await import('../perfectday.js');
   assert.equal(multiCtx.destination.channelCount, 2, 'Switching back to speakers restores 2-channel stereo output');
   assert.match(e8.getSpatialStatus(), /Stereo Speakers/);
   e8.destroy();
+}
+
+// Ball voice idle & ducking deduplication check
+{
+  const eIdle = createAudioEngine(() => settings);
+  assert.equal(await eIdle.unlockFromGesture(), true);
+  eIdle.updateBallVoice({ x: 0, y: 0, z: 8, vx: 0, vy: 0, vz: 0 }, false);
+  const afterInitIdle = setTargetCount;
+  for (let i = 0; i < 30; i++) {
+    eIdle.updateBallVoice({ x: 0, y: 0, z: 8, vx: 0, vy: 0, vz: 0 }, false);
+  }
+  assert.equal(setTargetCount, afterInitIdle, 'Repeated inactive updateBallVoice calls schedule 0 extra setTargetAtTime events');
+
+  eIdle.updateBallVoice({ x: 0, y: 0, z: 2, vx: 0, vy: 0, vz: -12 }, true);
+  const afterFirstDuck = setTargetCount;
+  eIdle.updateBallVoice({ x: 0, y: 0, z: 2, vx: 0, vy: 0, vz: -12 }, true);
+  const deltaPerActiveFrame = setTargetCount - afterFirstDuck;
+  eIdle.updateBallVoice({ x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: -12 }, true);
+  assert.equal(setTargetCount - (afterFirstDuck + deltaPerActiveFrame), deltaPerActiveFrame, 'Active duck state is not re-scheduled on unchanged frames');
+  eIdle.updateBallVoice({ x: 0, y: 0, z: 8, vx: 0, vy: 0, vz: 0 }, false);
+  const afterReturnIdle = setTargetCount;
+  eIdle.updateBallVoice({ x: 0, y: 0, z: 8, vx: 0, vy: 0, vz: 0 }, false);
+  assert.equal(setTargetCount, afterReturnIdle, 'Becoming inactive schedules ramp once, then goes silent');
+  eIdle.destroy();
 }
 
 // Removing the tune restores the built-in house track.

@@ -30,6 +30,7 @@ export function queryHudElements() {
     scoreRowPlayerEl: document.getElementById('score-row-player'),
     scoreRowOppEl: document.getElementById('score-row-opp'),
     oppNameHud: document.getElementById('opp-name-hud'),
+    srvPlayerEl: document.getElementById('srv-player'),
     hudRulesTag: document.getElementById('hud-rules-tag'),
     hudOppRole: document.getElementById('hud-opp-role'),
     hudOppPortrait: document.getElementById('hud-opp-portrait'),
@@ -86,6 +87,17 @@ export function createHudController(ctx, els) {
   let spinHudLastKey = '';
   let lastHudLayoutKey = '';
   let streakShown = -1;
+  let lastTouchInputClass = null;
+  let lastReapHotClass = null;
+  let lastLivesKey = '';
+  let lastLadderKey = '';
+  let lastPickupsKey = '';
+  let lastScoreKey = '';
+  let lastDossierKey = '';
+  let lastSpecKey = '';
+  const coarseMql = typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)') : null;
+  let isCoarsePointer = Boolean(coarseMql && coarseMql.matches);
+  coarseMql?.addEventListener?.('change', (e) => { isCoarsePointer = Boolean(e.matches); });
 
   // Stable HUD values must not rebuild DOM on the animation hot path.
   const hudCache = new WeakMap();
@@ -278,7 +290,7 @@ export function createHudController(ctx, els) {
     return null;
   }
 
-  function updateHud() {
+  function updateHud(preResolvedBallPattern) {
     const { runState, matchState, saveDoc, audio, input } = ctx;
     const muted = audio.isMuted();
     const locked = !audio.isRunning() && !muted;
@@ -305,69 +317,88 @@ export function createHudController(ctx, els) {
       setHudText(els.topTitle, `${actDef.title} // MATCH ${Math.min(9, runState.matchIndex + 1)} OF 9`);
       setHudText(els.seedHud, `SEED: ${runState.seed}`);
 
-      let icons = '';
-      for (let i = 0; i < runState.maxLives; i++) {
-        icons += `<span class="licence-icon ${i < runState.lives ? '' : 'lost'}" title="TV Licence fee">${SVG_ICONS.licence}</span>`;
+      const livesKey = `run:${runState.lives}/${runState.maxLives}`;
+      if (livesKey !== lastLivesKey) {
+        lastLivesKey = livesKey;
+        let icons = '';
+        for (let i = 0; i < runState.maxLives; i++) {
+          icons += `<span class="licence-icon ${i < runState.lives ? '' : 'lost'}" title="TV Licence fee">${SVG_ICONS.licence}</span>`;
+        }
+        setHudAttr(els.livesHud, 'aria-label', `${runState.lives} of ${runState.maxLives} TV Licences remaining`);
+        setHudHtml(els.livesHud, `<span class="lives-lbl">LICENCE FEES</span>${icons}`);
       }
-      setHudAttr(els.livesHud, 'aria-label', `${runState.lives} of ${runState.maxLives} TV Licences remaining`);
-      setHudHtml(els.livesHud, `<span class="lives-lbl">LICENCE FEES</span>${icons}`);
 
-      const eff = getEffectivePickups(runState);
-      const activeEntries = Object.entries(eff).filter(([, count]) => count > 0);
-      setHudText(
-        els.hudRigCount,
-        activeEntries.length > 0
-          ? (isCompactRail ? `${activeEntries.length} ON` : `${activeEntries.length} ACTIVE`)
-          : (isCompactRail ? 'STD' : 'STANDARD')
-      );
-      if (activeEntries.length === 0) {
-        setHudHtml(els.pickupsHud, '<div class="pickup-empty hud-rail-only">NO MODULES FITTED</div>');
-      } else {
-        setHudHtml(els.pickupsHud, activeEntries.map(([id, count]) => {
-          const def = PICKUPS[id];
-          const ui = PICKUP_UI[id] || { stat: 'ACTIVE', svg: '' };
-          const short = def?.short || id;
-          const name = (def?.name || id).toUpperCase();
-          let state = count > 1 ? 'stacked' : 'active';
-          let badge = count > 1 ? `×${count}` : 'ON';
-          let badgeKind = count > 1 ? 'info' : 'on';
-          if (id === 'second_chance' && matchState) {
-            state = matchState.secondChanceLeft > 0 ? 'ready' : 'used';
-            badge = matchState.secondChanceLeft > 0 ? 'READY' : 'USED';
-            badgeKind = 'info';
-          } else if (id === 'sticky_bat' && matchState) {
-            state = matchState.stickyTimer > 0 ? 'hot' : 'ready';
-            badge = matchState.stickyTimer > 0 ? 'HOLD' : 'ARMED';
-            badgeKind = 'info';
-          }
-          return `<div class="pickup-chip" data-pickup="${esc(id)}" data-state="${state}"><span class="pk-ico" aria-hidden="true">${ui.svg}</span><span class="pk-body"><span class="pk-short">${esc(short)}${count > 1 ? 'x' + count : ''}</span><span class="pk-name">${esc(name)}</span><span class="pk-stat">${esc(ui.stat)}</span></span><span class="pk-badge" data-badge="${badgeKind}">${badge}</span></div>`;
-        }).join(''));
+      const rawPickups = runState.pickups;
+      let pickupSig = '';
+      if (rawPickups) {
+        for (const k in rawPickups) {
+          if (rawPickups[k] > 0) pickupSig += `${k}:${rawPickups[k]},`;
+        }
+      }
+      const pickupsKey = `${runState.matchIndex}|${runState.borrowedPickupId || ''}|${isCompactRail ? 1 : 0}|${matchState ? matchState.secondChanceLeft : -1}|${matchState && matchState.stickyTimer > 0 ? 1 : 0}|${pickupSig}`;
+      if (pickupsKey !== lastPickupsKey) {
+        lastPickupsKey = pickupsKey;
+        const eff = getEffectivePickups(runState);
+        const activeEntries = Object.entries(eff).filter(([, count]) => count > 0);
+        setHudText(
+          els.hudRigCount,
+          activeEntries.length > 0
+            ? (isCompactRail ? `${activeEntries.length} ON` : `${activeEntries.length} ACTIVE`)
+            : (isCompactRail ? 'STD' : 'STANDARD')
+        );
+        if (activeEntries.length === 0) {
+          setHudHtml(els.pickupsHud, '<div class="pickup-empty hud-rail-only">NO MODULES FITTED</div>');
+        } else {
+          setHudHtml(els.pickupsHud, activeEntries.map(([id, count]) => {
+            const def = PICKUPS[id];
+            const ui = PICKUP_UI[id] || { stat: 'ACTIVE', svg: '' };
+            const short = def?.short || id;
+            const name = (def?.name || id).toUpperCase();
+            let state = count > 1 ? 'stacked' : 'active';
+            let badge = count > 1 ? `×${count}` : 'ON';
+            let badgeKind = count > 1 ? 'info' : 'on';
+            if (id === 'second_chance' && matchState) {
+              state = matchState.secondChanceLeft > 0 ? 'ready' : 'used';
+              badge = matchState.secondChanceLeft > 0 ? 'READY' : 'USED';
+              badgeKind = 'info';
+            } else if (id === 'sticky_bat' && matchState) {
+              state = matchState.stickyTimer > 0 ? 'hot' : 'ready';
+              badge = matchState.stickyTimer > 0 ? 'HOLD' : 'ARMED';
+              badgeKind = 'info';
+            }
+            return `<div class="pickup-chip" data-pickup="${esc(id)}" data-state="${state}"><span class="pk-ico" aria-hidden="true">${ui.svg}</span><span class="pk-body"><span class="pk-short">${esc(short)}${count > 1 ? 'x' + count : ''}</span><span class="pk-name">${esc(name)}</span><span class="pk-stat">${esc(ui.stat)}</span></span><span class="pk-badge" data-badge="${badgeKind}">${badge}</span></div>`;
+          }).join(''));
+        }
       }
 
       const curMatch = Math.min(8, Math.max(0, runState.matchIndex | 0));
       setHudText(els.hudMatchNum, `M${curMatch + 1} / 9`);
       if (els.hudLadder) {
-        let ladderHtml = '';
-        for (let g = 0; g < 3; g++) {
-          ladderHtml += `<span class="ladder-act" data-act="${g + 1}">`;
-          for (let k = 0; k < 3; k++) {
-            const idx = g * 3 + k;
-            const cls = idx < curMatch ? 'done' : idx === curMatch ? 'now' : 'todo';
-            const boss = idx === 5 || idx === 8 ? ' boss' : '';
-            const inner = idx < curMatch
-              ? SVG_ICONS.check
-              : idx === curMatch && idx !== 5 && idx !== 8
-                ? '<b class="lad-now" aria-hidden="true"></b>'
-              : idx === 5
-                ? SVG_ICONS.shades
-                : idx === 8
-                  ? SVG_ICONS.crown
-                  : '';
-            ladderHtml += `<i class="${cls}${boss}" title="${idx === 5 ? 'Match 6: Bono, Act II boss' : idx === 8 ? 'Match 9: Lou Reed, final boss' : idx < curMatch ? `Match ${idx + 1}: won` : idx === curMatch ? `Match ${idx + 1}: playing now` : `Match ${idx + 1}: to come`}">${inner}</i>`;
+        const ladderKey = `run:${curMatch}`;
+        if (ladderKey !== lastLadderKey) {
+          lastLadderKey = ladderKey;
+          let ladderHtml = '';
+          for (let g = 0; g < 3; g++) {
+            ladderHtml += `<span class="ladder-act" data-act="${g + 1}">`;
+            for (let k = 0; k < 3; k++) {
+              const idx = g * 3 + k;
+              const cls = idx < curMatch ? 'done' : idx === curMatch ? 'now' : 'todo';
+              const boss = idx === 5 || idx === 8 ? ' boss' : '';
+              const inner = idx < curMatch
+                ? SVG_ICONS.check
+                : idx === curMatch && idx !== 5 && idx !== 8
+                  ? '<b class="lad-now" aria-hidden="true"></b>'
+                : idx === 5
+                  ? SVG_ICONS.shades
+                  : idx === 8
+                    ? SVG_ICONS.crown
+                    : '';
+              ladderHtml += `<i class="${cls}${boss}" title="${idx === 5 ? 'Match 6: Bono, Act II boss' : idx === 8 ? 'Match 9: Lou Reed, final boss' : idx < curMatch ? `Match ${idx + 1}: won` : idx === curMatch ? `Match ${idx + 1}: playing now` : `Match ${idx + 1}: to come`}">${inner}</i>`;
+            }
+            ladderHtml += '</span>';
           }
-          ladderHtml += '</span>';
+          setHudHtml(els.hudLadder, ladderHtml);
         }
-        setHudHtml(els.hudLadder, ladderHtml);
       }
     } else {
       setHudVar(els.appEl, '--act-accent', '#1c95da');
@@ -376,93 +407,115 @@ export function createHudController(ctx, els) {
       setHudStyle(els.catBadge, 'color', '');
       setHudStyle(els.catBadge, 'borderColor', '');
       setHudText(els.topTitle, 'BBC / ROOM TEN');
-      setHudAttr(els.livesHud, 'aria-label', `Fee points: ${computeUnspentPoints(saveDoc)}`);
-      setHudHtml(els.livesHud, `FEE PTS: ${computeUnspentPoints(saveDoc)}`);
+      const unspent = computeUnspentPoints(saveDoc);
+      const livesKey = `idle:${unspent}`;
+      if (livesKey !== lastLivesKey) {
+        lastLivesKey = livesKey;
+        setHudAttr(els.livesHud, 'aria-label', `Fee points: ${unspent}`);
+        setHudHtml(els.livesHud, `FEE PTS: ${unspent}`);
+      }
       setHudText(els.hudRigCount, isCompactRail ? 'STD' : 'STANDARD');
-      setHudHtml(els.pickupsHud, '');
+      if (lastPickupsKey !== 'idle') {
+        lastPickupsKey = 'idle';
+        setHudHtml(els.pickupsHud, '');
+      }
+      lastLadderKey = '';
       setHudText(els.seedHud, 'SEED: -');
     }
 
     if (matchState) {
       const m = matchState;
-      const fmt = formatTennisScore(m.score);
-      const playerServing = m.score.server === 'player';
-      setHudText(els.scorePlayerEl, fmt.playerLabel || '-');
-      setHudText(els.scoreOppEl, fmt.opponentLabel || '-');
-      setHudAttr(els.scoreRowPlayerEl, 'data-serving', playerServing ? 'true' : 'false');
-      setHudAttr(els.scoreRowOppEl, 'data-serving', playerServing ? 'false' : 'true');
-      setHudHtml(els.oppNameHud, `${esc(m.oppDef.name.toUpperCase())} ${!playerServing ? '<span id="srv-opp" class="srv-mark">*</span>' : ''}`);
-      setHudText(document.getElementById('srv-player'), playerServing ? '*' : '');
-      setHudText(els.hudRulesTag, m.score.quickDeuce ? (isCompactRail ? 'QUICK' : 'QUICK DEUCE') : (isCompactRail ? 'WIN +2' : 'WIN BY 2'));
+      const scoreKey = `${m.score.playerPoints}|${m.score.opponentPoints}|${m.score.server}|${m.score.deuceCount}|${m.score.quickDeuce ? 1 : 0}|${m.score.winner || ''}|${m.oppDef.id}|${isCompactRail ? 1 : 0}`;
+      if (scoreKey !== lastScoreKey) {
+        lastScoreKey = scoreKey;
+        const fmt = formatTennisScore(m.score);
+        const playerServing = m.score.server === 'player';
+        setHudText(els.scorePlayerEl, fmt.playerLabel || '-');
+        setHudText(els.scoreOppEl, fmt.opponentLabel || '-');
+        setHudAttr(els.scoreRowPlayerEl, 'data-serving', playerServing ? 'true' : 'false');
+        setHudAttr(els.scoreRowOppEl, 'data-serving', playerServing ? 'false' : 'true');
+        setHudHtml(els.oppNameHud, `${esc(m.oppDef.name.toUpperCase())} ${!playerServing ? '<span id="srv-opp" class="srv-mark">*</span>' : ''}`);
+        setHudText(els.srvPlayerEl || document.getElementById('srv-player'), playerServing ? '*' : '');
+        setHudText(els.hudRulesTag, m.score.quickDeuce ? (isCompactRail ? 'QUICK' : 'QUICK DEUCE') : (isCompactRail ? 'WIN +2' : 'WIN BY 2'));
 
-      const callNames = scoreCallNames(m);
-      const scoreCall = getScoreCall(m.score, callNames);
-      const isMatchPt = /Match point/.test(scoreCall);
-      const isPlayerMp = isMatchPt && scoreCall.includes(`Match point, ${callNames.player}`);
-      const statusTone = isMatchPt
-        ? (isPlayerMp ? 'gold' : 'alert')
-        : (fmt.isDeuce || fmt.isAdvantage || fmt.isDecidingPoint)
-          ? 'gold'
-          : 'normal';
-      const statusText = isMatchPt
-        ? (isPlayerMp ? `MATCH POINT: ${callNames.player.toUpperCase()}` : `MATCH POINT: ${callNames.opponent.toUpperCase()}`)
-        : statusTone === 'normal' ? '' : fmt.statusText;
-      setHudText(els.statusHud, statusText);
-      setHudAttr(els.hudStatusBox, 'data-tone', statusTone);
+        const callNames = scoreCallNames(m);
+        const scoreCall = getScoreCall(m.score, callNames);
+        const isMatchPt = /Match point/.test(scoreCall);
+        const isPlayerMp = isMatchPt && scoreCall.includes(`Match point, ${callNames.player}`);
+        const statusTone = isMatchPt
+          ? (isPlayerMp ? 'gold' : 'alert')
+          : (fmt.isDeuce || fmt.isAdvantage || fmt.isDecidingPoint)
+            ? 'gold'
+            : 'normal';
+        const statusText = isMatchPt
+          ? (isPlayerMp ? `MATCH POINT: ${callNames.player.toUpperCase()}` : `MATCH POINT: ${callNames.opponent.toUpperCase()}`)
+          : statusTone === 'normal' ? '' : fmt.statusText;
+        setHudText(els.statusHud, statusText);
+        setHudAttr(els.hudStatusBox, 'data-tone', statusTone);
+      }
 
       const tempo = getTempoByIndex(m.tempoIndex);
       setHudText(els.tempoHud, `${tempo.label} // ${tempo.bpm} BPM`);
       updateTempoPips(m);
       setHudText(els.announcerHud, narrationText(m.announcer));
 
-      const romanAct = ['I', 'II', 'III'][(m.oppDef.act || 1) - 1] || 'I';
-      const roleLabel = m.oppDef.id === 'lou_reed'
-        ? (isCompactRail ? 'FINALE' : 'FINALE BOSS')
-        : m.oppDef.isBoss
-          ? 'BOSS'
-          : `ACT ${romanAct}`;
-      setHudText(els.hudOppRole, roleLabel);
-      setHudAttr(els.hudOppRole, 'data-boss', m.oppDef.isBoss ? 'true' : 'false');
-      const portraitSrc = OPPONENT_PORTRAITS[m.oppDef.id] || '';
-      if (els.hudOppPortrait && portraitSrc) {
-        setHudAttr(els.hudOppPortrait, 'src', portraitSrc);
-        setHudAttr(els.hudOppPortrait, 'alt', `Pixel-art portrait of ${m.oppDef.name}`);
-      }
-      setHudText(els.hudOppVibe, m.oppDef.vibe || '');
-      const spec = getOpponentSpecialTag(m);
-      if (els.hudOppSpecial) {
-        writeHud(els.hudOppSpecial, 'hidden', !spec);
-        if (spec) {
-          setHudText(els.hudOppSpecial, spec.text);
-          setHudAttr(els.hudOppSpecial, 'data-hot', spec.hot ? 'true' : 'false');
+      const louPhase = m.oppDef.id === 'lou_reed' ? getLouReedPhase(m.score).phase : 0;
+      const dossierKey = `${m.oppDef.id}|${isCompactRail ? 1 : 0}|${m.bowieGravityShifted ? 1 : 0}|${louPhase}`;
+      if (dossierKey !== lastDossierKey) {
+        lastDossierKey = dossierKey;
+        const romanAct = ['I', 'II', 'III'][(m.oppDef.act || 1) - 1] || 'I';
+        const roleLabel = m.oppDef.id === 'lou_reed'
+          ? (isCompactRail ? 'FINALE' : 'FINALE BOSS')
+          : m.oppDef.isBoss
+            ? 'BOSS'
+            : `ACT ${romanAct}`;
+        setHudText(els.hudOppRole, roleLabel);
+        setHudAttr(els.hudOppRole, 'data-boss', m.oppDef.isBoss ? 'true' : 'false');
+        const portraitSrc = OPPONENT_PORTRAITS[m.oppDef.id] || '';
+        if (els.hudOppPortrait && portraitSrc) {
+          setHudAttr(els.hudOppPortrait, 'src', portraitSrc);
+          setHudAttr(els.hudOppPortrait, 'alt', `Pixel-art portrait of ${m.oppDef.name}`);
+        }
+        setHudText(els.hudOppVibe, m.oppDef.vibe || '');
+        const spec = getOpponentSpecialTag(m);
+        if (els.hudOppSpecial) {
+          writeHud(els.hudOppSpecial, 'hidden', !spec);
+          if (spec) {
+            setHudText(els.hudOppSpecial, spec.text);
+            setHudAttr(els.hudOppSpecial, 'data-hot', spec.hot ? 'true' : 'false');
+          }
         }
       }
 
-      const patId = resolveActiveBallPattern(ctx.getEffectiveSaveDoc());
-      const shortPatMap = {
-        boing: 'BOING',
-        tango78: 'TANGO',
-        telstar70: 'CLASSIC',
-        testcard: 'TEST',
-        globe97: 'GLOBE',
-        starman: 'BOLT',
-        charter_gold: 'GOLD',
-      };
-      setHudText(els.hudBallTag, isCompactRail ? (shortPatMap[patId] || 'BOING') : (BALL_PATTERNS[patId]?.name || 'BOING BALL').toUpperCase());
-      const widthPct = Math.round(((m.playerPaddle?.width || 1.55) / 1.55) * 100);
-      const speedPct = Math.round((m.playerSpeedMult || 1) * 100);
-      const spinPct = Math.round((m.spinMultiplier || 1) * 100);
-      const sightPct = Math.round((m.shadowBoost || 1) * 100);
-      const fillBar = (barEl, valEl, pct) => {
-        const clamped = Math.max(25, Math.min(100, Math.round((pct / 185) * 100)));
-        setHudStyle(barEl, 'width', `${clamped}%`);
-        setHudAttr(barEl, 'data-boost', pct > 100 ? 'true' : 'false');
-        setHudText(valEl, `${pct}%`);
-      };
-      fillBar(els.specBarWidth, els.specValWidth, widthPct);
-      fillBar(els.specBarSpeed, els.specValSpeed, speedPct);
-      fillBar(els.specBarSpin, els.specValSpin, spinPct);
-      fillBar(els.specBarSight, els.specValSight, sightPct);
+      const patId = preResolvedBallPattern || resolveActiveBallPattern(ctx.getEffectiveSaveDoc());
+      const specKey = `${patId}|${isCompactRail ? 1 : 0}|${m.playerPaddle?.width || 1.55}|${m.playerSpeedMult || 1}|${m.spinMultiplier || 1}|${m.shadowBoost || 1}`;
+      if (specKey !== lastSpecKey) {
+        lastSpecKey = specKey;
+        const shortPatMap = {
+          boing: 'BOING',
+          tango78: 'TANGO',
+          telstar70: 'CLASSIC',
+          testcard: 'TEST',
+          globe97: 'GLOBE',
+          starman: 'BOLT',
+          charter_gold: 'GOLD',
+        };
+        setHudText(els.hudBallTag, isCompactRail ? (shortPatMap[patId] || 'BOING') : (BALL_PATTERNS[patId]?.name || 'BOING BALL').toUpperCase());
+        const widthPct = Math.round(((m.playerPaddle?.width || 1.55) / 1.55) * 100);
+        const speedPct = Math.round((m.playerSpeedMult || 1) * 100);
+        const spinPct = Math.round((m.spinMultiplier || 1) * 100);
+        const sightPct = Math.round((m.shadowBoost || 1) * 100);
+        const fillBar = (barEl, valEl, pct) => {
+          const clamped = Math.max(25, Math.min(100, Math.round((pct / 185) * 100)));
+          setHudStyle(barEl, 'width', `${clamped}%`);
+          setHudAttr(barEl, 'data-boost', pct > 100 ? 'true' : 'false');
+          setHudText(valEl, `${pct}%`);
+        };
+        fillBar(els.specBarWidth, els.specValWidth, widthPct);
+        fillBar(els.specBarSpeed, els.specValSpeed, speedPct);
+        fillBar(els.specBarSpin, els.specValSpin, spinPct);
+        fillBar(els.specBarSight, els.specValSight, sightPct);
+      }
 
       setHudText(els.hudModeTag, isCompactRail ? (m.mode?.plain || 'REGULAR') : `${m.mode?.plain || 'REGULAR'} MODE`);
       setHudText(els.hudRallyVal, String(m.rallyHits | 0).padStart(2, '0'));
@@ -477,15 +530,29 @@ export function createHudController(ctx, els) {
         && (b.z - ROOM.playerZ) / -b.vz <= TIMED_STRIKE_WINDOW + 0.1;
       if (els.hudIgnitionBox) setHudAttr(els.hudIgnitionBox, 'data-reap-ready', reapReadyNow ? 'true' : 'false');
       const reapPad = els.btnReap || document.getElementById('btn-reap');
-      if (reapPad) {
+      const wantReapHot = Boolean(reapReadyNow);
+      if (reapPad && wantReapHot !== lastReapHotClass) {
+        lastReapHotClass = wantReapHot;
         // REAP pad lights gold while a click would count (same window as the ball ring).
-        reapPad.classList.toggle('reap-hot', !!reapReadyNow);
+        reapPad.classList.toggle('reap-hot', wantReapHot);
+      }
+    } else {
+      lastScoreKey = '';
+      lastDossierKey = '';
+      lastSpecKey = '';
+      const reapPad = els.btnReap || document.getElementById('btn-reap');
+      if (reapPad && lastReapHotClass !== false) {
+        lastReapHotClass = false;
+        reapPad.classList.remove('reap-hot');
       }
     }
 
     const method = input.getLastInputMethod();
-    const isCoarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    document.body.classList.toggle('touch-input', method === 'touch' || isCoarsePointer);
+    const wantTouchClass = method === 'touch' || isCoarsePointer;
+    if (wantTouchClass !== lastTouchInputClass) {
+      lastTouchInputClass = wantTouchClass;
+      document.body.classList.toggle('touch-input', wantTouchClass);
+    }
     if (method === 'gamepad') {
       setHudText(els.controlsHint, 'PAD: STICK/D-PAD MOVE · A: SERVE · START: PAUSE');
     } else if (method === 'touch' || (method === 'mouse' && isCoarsePointer)) {
