@@ -119,20 +119,39 @@ function slantRectPts(x, y, w, h) {
     [x + w - s / 2, y + h], [x - s / 2, y + h],
   ].map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
 }
-function blockPts(x, y, r, grow = 0) {
-  const h = (r + grow) * 1.62, w = (r + grow) * 1.5, s = h * slantNow();
+function slantBandPts(x, y, w, yTop, yBot) {
+  const slope = slantNow();
+  const dxTop = (y - yTop) * slope;
+  const dxBot = (y - yBot) * slope;
   return [
-    [x - w / 2 + s / 2, y - h / 2], [x + w / 2 + s / 2, y - h / 2],
-    [x + w / 2 - s / 2, y + h / 2], [x - w / 2 - s / 2, y + h / 2],
+    [x - w / 2 + dxTop, yTop],
+    [x + w / 2 + dxTop, yTop],
+    [x + w / 2 + dxBot, yBot],
+    [x - w / 2 + dxBot, yBot],
   ].map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
 }
-function nodeShape(x, y, r, kind) {
+function nodeGeom(x, y, r, kind) {
   const grow = kind === 'miniboss' ? 2 : 0;
-  const barW = (r + grow) * 1.5, barY = y + (r + grow) * 0.81 + 2.4, s = 3.5 * slantNow();
-  const bevel = kind === 'boss' || kind === 'miniboss' ? blockPts(x, y, r, grow - 2.2) : blockPts(x, y, r, grow - 2);
-  return `<polygon points="${blockPts(x, y, r, grow)}" class="rm-shape" filter="url(#rm-shadow)"/>`
-    + `<polygon points="${bevel}" class="rm-bevel"/>`
-    + `<polygon points="${(x - barW / 2 + s + 1.5).toFixed(1)},${barY.toFixed(1)} ${(x + barW / 2 + 1.5).toFixed(1)},${barY.toFixed(1)} ${(x + barW / 2 - s + 1.5).toFixed(1)},${(barY + 3.5).toFixed(1)} ${(x - barW / 2 + 1.5).toFixed(1)},${(barY + 3.5).toFixed(1)}" class="rm-bar"/>`;
+  const effR = r + grow;
+  const w = effR * 1.5;
+  const halfH = effR * 0.81;
+  const gap = 2.6;
+  const barH = 3.6;
+  const barTop = y + halfH + gap;
+  const barBot = barTop + barH;
+  return { effR, w, halfH, barTop, barBot };
+}
+function nodeShape(x, y, r, kind) {
+  const { effR, w, halfH, barTop, barBot } = nodeGeom(x, y, r, kind);
+  const bevelW = (effR - 2.1) * 1.5;
+  const bevelH = (effR - 2.1) * 0.81;
+  return `<polygon points="${slantBandPts(x, y, w, y - halfH, y + halfH)}" class="rm-shape" filter="url(#rm-shadow)"/>`
+    + `<polygon points="${slantBandPts(x, y, bevelW, y - bevelH, y + bevelH)}" class="rm-bevel"/>`
+    + `<polygon points="${slantBandPts(x, y, w, barTop, barBot)}" class="rm-bar"/>`;
+}
+function nodeRingPts(x, y, r, kind, padX = 7, padTop = 4, padBot = 3) {
+  const { w, halfH, barBot } = nodeGeom(x, y, r, kind);
+  return slantBandPts(x, y, w + padX, y - halfH - padTop, barBot + padBot);
 }
 function renderActPips(stages, act, xRight, yMid, col) {
   const actStages = stages.filter((s) => s.act === act);
@@ -289,8 +308,8 @@ export function buildRouteMapModel(run) {
 }
 
 function laneCoordH(lane) {
-  if (lane === 'top') return 84;
-  if (lane === 'bot') return 176;
+  if (lane === 'top') return 82;
+  if (lane === 'bot') return 172;
   return 130;
 }
 
@@ -350,7 +369,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
   if (!vertical) {
     const vbW = 780;
     const vbH = 252;
-    const stageX = [48, 133, 218, 306, 391, 476, 570, 650, 730];
+    const stageX = [48, 133, 218, 306, 391, 476, 568, 648, 726];
 
     const actBands = [
       { act: 1, badge: 'ACT I', title: 'WARM-UP', x0: 8, x1: 258, col: actAccents[0], badgeFill: '#006bb3', badgeInk: '#ffffff' },
@@ -433,7 +452,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         const y = laneCoordH(br.lane);
         const r = st.kind === 'boss' ? 20 : st.kind === 'miniboss' ? 16 : st.kind === 'headliner' ? 14 : 13;
         const canPick = interactive && br.offered && br.oppId;
-        const labelY = br.lane === 'top' ? y - r - 12 : y + r + 17;
+        const labelY = br.lane === 'top' ? 56 : br.lane === 'mid' ? 171.5 : 207;
         const pw = nameplateWidth(br.short, 12);
         const hitCls = [
           'rm-node-item',
@@ -442,6 +461,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
           br.mystery ? 'mystery' : '',
           st.kind === 'boss' ? 'boss finale' : '',
           st.kind === 'miniboss' ? 'miniboss' : '',
+          st.kind === 'headliner' ? 'headliner' : '',
           canPick ? 'clickable' : '',
         ].filter(Boolean).join(' ');
         const oppAttr = br.oppId ? ` data-route-opp="${escAttr(br.oppId)}"` : '';
@@ -471,11 +491,11 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         return `
           <g class="${hitCls}"${oppAttr}${roleAttrs}>
             ${titleEl}
-            ${(st.kind === 'boss' || st.kind === 'miniboss') ? `<polygon points="${blockPts(x, y, r, 6)}" class="rm-boss-aura ${st.kind}"/>` : ''}
-            ${br.offered || (st.current && !br.mystery) ? `<polygon points="${blockPts(x, y, r, 4.5)}" class="rm-ring"/>` : ''}
+            ${(st.kind === 'boss' || st.kind === 'miniboss') ? `<polygon points="${nodeRingPts(x, y, r, st.kind, 8, 4.5, 3.5)}" class="rm-boss-aura ${st.kind}"/>` : ''}
+            ${br.offered || (st.current && !br.mystery) ? `<polygon points="${nodeRingPts(x, y, r, st.kind, 7, 4, 3)}" class="rm-ring"/>` : ''}
             ${shape}
             ${innerTxt}
-            ${br.mystery ? '' : `<rect x="${(x - pw / 2).toFixed(1)}" y="${(labelY - 11.5).toFixed(1)}" width="${pw}" height="15" rx="2.5" class="rm-name-bg"/><text x="${x}" y="${labelY}" text-anchor="middle" class="rm-name">${escAttr(br.short)}</text>`}
+            ${br.mystery ? '' : `<rect x="${(x - pw / 2).toFixed(1)}" y="${(labelY - 12).toFixed(1)}" width="${pw}" height="16" rx="2.5" class="rm-name-bg"/><text x="${x}" y="${labelY}" text-anchor="middle" class="rm-name">${escAttr(br.short)}</text>`}
           </g>
         `;
       }).join('');
@@ -588,6 +608,7 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
         br.mystery ? 'mystery' : '',
         st.kind === 'boss' ? 'boss finale' : '',
         st.kind === 'miniboss' ? 'miniboss' : '',
+        st.kind === 'headliner' ? 'headliner' : '',
         canPick ? 'clickable' : '',
       ].filter(Boolean).join(' ');
       const oppAttr = br.oppId ? ` data-route-opp="${escAttr(br.oppId)}"` : '';
@@ -615,13 +636,14 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
             : `<text x="${x}" y="${y + 4.5}" text-anchor="middle" class="rm-num">${st.matchNum}</text>`;
 
       let lblX = x;
-      let lblY = y + r + 17;
+      let lblY = y + 34;
       let anchor = 'middle';
       const pw = nameplateWidth(br.short, 14);
       let bgX = lblX - pw / 2;
       if (br.lane === 'mid') {
         // Anchor left of the spine where 150px+ of wide-open corridor space avoids right-edge clipping
-        lblX = x - r - 12;
+        const g = nodeGeom(x, y, r, st.kind);
+        lblX = x - g.effR - 14;
         lblY = y + 5;
         anchor = 'end';
         bgX = lblX - pw + 7;
@@ -630,11 +652,11 @@ export function renderRouteMapSvg(run, { vertical = false, interactive = false }
       return `
         <g class="${hitCls}"${oppAttr}${roleAttrs}>
           ${titleEl}
-          ${(st.kind === 'boss' || st.kind === 'miniboss') ? `<polygon points="${blockPts(x, y, r, 6)}" class="rm-boss-aura ${st.kind}"/>` : ''}
-          ${br.offered || (st.current && !br.mystery) ? `<polygon points="${blockPts(x, y, r, 4.5)}" class="rm-ring"/>` : ''}
+          ${(st.kind === 'boss' || st.kind === 'miniboss') ? `<polygon points="${nodeRingPts(x, y, r, st.kind, 8, 4.5, 3.5)}" class="rm-boss-aura ${st.kind}"/>` : ''}
+          ${br.offered || (st.current && !br.mystery) ? `<polygon points="${nodeRingPts(x, y, r, st.kind, 7, 4, 3)}" class="rm-ring"/>` : ''}
           ${shape}
           ${innerTxt}
-          ${br.mystery ? '' : `<rect x="${bgX.toFixed(1)}" y="${(lblY - 13).toFixed(1)}" width="${pw}" height="17" rx="2.5" class="rm-name-bg"/><text x="${lblX}" y="${lblY}" text-anchor="${anchor}" class="rm-name">${escAttr(br.short)}</text>`}
+          ${br.mystery ? '' : `<rect x="${bgX.toFixed(1)}" y="${(lblY - 13.5).toFixed(1)}" width="${pw}" height="18" rx="2.5" class="rm-name-bg"/><text x="${lblX}" y="${lblY}" text-anchor="${anchor}" class="rm-name">${escAttr(br.short)}</text>`}
         </g>
       `;
     }).join('');
