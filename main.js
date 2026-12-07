@@ -665,7 +665,11 @@ function scoreCallNames(m) {
 function startNewRun() {
   flushMatchTelemetry('abandoned');
   newlyUnlockedPatterns = [];
+  const initUnlocked = getUnlockedBallPatternIds(saveDoc);
+  const initRebrand = isRebrandUnlocked(saveDoc);
   runState = createRunState({ upgradeLevels: saveDoc.upgradeLevels });
+  runState.initialUnlockedPatterns = initUnlocked;
+  runState.hadRebrandAtStart = initRebrand;
   prevActSeen = 1;
   charterReviewBanner = '';
   lastInterstitial = pickInterstitialCard(mulberry32(hashSeed(runState.seed)));
@@ -1162,7 +1166,7 @@ function updateHud() {
       }
     }
 
-    const patId = resolveActiveBallPattern(saveDoc);
+    const patId = resolveActiveBallPattern(getEffectiveSaveDoc());
     const shortPatMap = {
       boing: 'BOING',
       tango78: 'TANGO',
@@ -1223,12 +1227,51 @@ function updateHud() {
   }
 }
 
+function getEffectiveSaveDoc() {
+  const uncommWins = runState ? Math.max(0, (runState.matchesWon || 0) - (runState.committedMatchesWon || 0)) : 0;
+  const uncommPts = runState ? Math.max(0, (runState.pointsScored || 0) - (runState.committedPointsScored || 0)) : 0;
+  const uncommLou = (runState && runState.beatLouReed && !runState.committedLouReedWin) ? 1 : 0;
+  const livePts = (matchState && matchState.phase !== 'done') ? (matchState.score?.playerPoints || 0) : 0;
+  if (!uncommWins && !uncommPts && !uncommLou && !livePts) return saveDoc;
+  return {
+    ...saveDoc,
+    stats: {
+      ...saveDoc.stats,
+      matchesWon: (saveDoc.stats.matchesWon || 0) + uncommWins,
+      pointsScored: (saveDoc.stats.pointsScored || 0) + uncommPts + livePts,
+      louReedWins: (saveDoc.stats.louReedWins || 0) + uncommLou,
+    },
+  };
+}
+
 function finishMatch(won) {
   if (!runState || !matchState) return;
   const pts = matchState.score.playerPoints;
   const prevMatchIdx = runState.matchIndex;
   audio.triggerStinger(won ? 'win' : 'loss');
+  const beforeUnlocked = new Set(getUnlockedBallPatternIds(saveDoc));
+  const hadRebrand = isRebrandUnlocked(saveDoc);
   recordMatchResult(runState, { won, playerPointsScored: pts });
+
+  // Commit newly earned match stats immediately so mid-run Settings/unlocks reflect live career totals
+  const deltaWins = Math.max(0, (runState.matchesWon || 0) - (runState.committedMatchesWon || 0));
+  const deltaPts = Math.max(0, (runState.pointsScored || 0) - (runState.committedPointsScored || 0));
+  const deltaLou = (runState.beatLouReed && !runState.committedLouReedWin) ? 1 : 0;
+  if (deltaWins || deltaPts || deltaLou) {
+    saveDoc.stats.matchesWon += deltaWins;
+    saveDoc.stats.pointsScored += deltaPts;
+    saveDoc.stats.louReedWins += deltaLou;
+    runState.committedMatchesWon = runState.matchesWon || 0;
+    runState.committedPointsScored = runState.pointsScored || 0;
+    runState.committedLouReedWin = Boolean(runState.beatLouReed);
+    if (runState.status !== 'won' && runState.status !== 'lost') {
+      saveDoc.revision += 1;
+      saveDoc.updatedAt = new Date().toISOString();
+      persistSave();
+      cloud.scheduleDebouncedSync(() => saveDoc, handleCloudSyncResult);
+    }
+  }
+
   flushMatchTelemetry(won ? 'won' : 'lost');
   persistRunSnapshot();
   lastInterstitial = pickInterstitialCard(matchState.rng, runState.matchIndex);
@@ -1242,20 +1285,17 @@ function finishMatch(won) {
   }
 
   if (runState.status === 'won' || runState.status === 'lost') {
-    const beforeUnlocked = new Set(getUnlockedBallPatternIds(saveDoc));
-    const hadRebrand = isRebrandUnlocked(saveDoc);
+    const startUnlocked = runState.initialUnlockedPatterns ? new Set(runState.initialUnlockedPatterns) : beforeUnlocked;
+    const startRebrand = runState.hadRebrandAtStart !== undefined ? runState.hadRebrandAtStart : hadRebrand;
     const earned = computeRunFeePoints(runState);
     saveDoc.totalEarned += earned;
     saveDoc.revision += 1;
     saveDoc.updatedAt = new Date().toISOString();
     saveDoc.stats.runsPlayed += 1;
     if (runState.status === 'won') saveDoc.stats.runsWon += 1;
-    if (runState.beatLouReed) saveDoc.stats.louReedWins += 1;
-    saveDoc.stats.matchesWon += runState.matchesWon;
-    saveDoc.stats.pointsScored += runState.pointsScored;
     const afterUnlocked = getUnlockedBallPatternIds(saveDoc);
     newlyUnlockedPatterns = afterUnlocked
-      .filter((id) => !beforeUnlocked.has(id))
+      .filter((id) => !startUnlocked.has(id))
       .map((id) => BALL_PATTERNS[id].name);
     persistSave();
     cloud.scheduleDebouncedSync(() => saveDoc, handleCloudSyncResult);
@@ -1269,7 +1309,7 @@ function finishMatch(won) {
       borrowedTimeBonus: runState.borrowedTimeBonus,
       seed: runState.seed,
       unlockedPatterns: [...newlyUnlockedPatterns],
-      unlockedSkin: !hadRebrand && isRebrandUnlocked(saveDoc),
+      unlockedSkin: !startRebrand && isRebrandUnlocked(saveDoc),
     };
     diagLog('run', 'end', {
       won: lastRunSummary.won,
@@ -1526,7 +1566,7 @@ function startTitleClock() {
 // The default look is the 1988 to 1997 slanted blocks. Beating Lou Reed completes the rebrand and
 // unlocks the upright 1997 look; once unlocked it can be chosen from the title card or Settings.
 function applySkin() {
-  const skin = resolveSkin(saveDoc);
+  const skin = resolveSkin(getEffectiveSaveDoc());
   document.body.dataset.skin = skin;
   setRenderSkin(skin);
   setRouteSkin(skin);
@@ -1535,9 +1575,9 @@ function applySkin() {
   return skin;
 }
 
-function skinPickerHtml(idPrefix) {
-  const unlocked = isRebrandUnlocked(saveDoc);
-  const active = resolveSkin(saveDoc);
+function skinPickerHtml(idPrefix, doc = saveDoc) {
+  const unlocked = isRebrandUnlocked(doc);
+  const active = resolveSkin(doc);
   const cards = Object.values(SKINS).map((sk) => {
     const locked = sk.id === 'bbc97' && !unlocked;
     const sub = locked
@@ -1661,7 +1701,7 @@ function renderOverlay() {
         <div class="interstitial-box">${renderCardHtml(lastInterstitial)}</div>
         ${renderCloudBlockHtml()}
         <p class="note-line">Pair a Bluetooth controller with your device first, then press any button so the browser sees it.</p>
-        <p class="note-line">Headphones recommended for true 3D HRTF spatial ball &amp; impact cues.</p>
+        <p class="note-line">Headphones (HRTF) or Dolby Atmos / Spatial Surround recommended for 3D spatial ball &amp; impact cues.</p>
         ${renderMechanicsHtml()}${renderGlossaryHtml()}
       </div>
     `;
@@ -2038,11 +2078,12 @@ function renderOverlay() {
     };
   } else if (screen === 'settings') {
     const st = saveDoc.settings;
+    const effSave = getEffectiveSaveDoc();
     const dc = diagCounts();
-    const activePatternId = resolveActiveBallPattern(saveDoc);
+    const activePatternId = resolveActiveBallPattern(effSave);
     const activePatternDef = BALL_PATTERNS[activePatternId];
     const patternButtonsHtml = BALL_PATTERN_LIST.map((p) => {
-      const prog = getBallPatternProgress(p.id, saveDoc);
+      const prog = getBallPatternProgress(p.id, effSave);
       const active = p.id === activePatternId;
       return `
         <button type="button" class="pattern-btn ${active ? 'active' : ''} ${prog.unlocked ? '' : 'locked'}" data-pattern="${p.id}" ${prog.unlocked ? '' : 'disabled'} aria-pressed="${active}">
@@ -2060,6 +2101,12 @@ function renderOverlay() {
           </div>
           <span class="card-meta">ROOM TEN</span>
         </div>
+        <div class="stat-strip" id="settings-career-stats">
+          <span>RUNS: ${effSave.stats.runsPlayed}</span>
+          <span>MATCHES WON: ${effSave.stats.matchesWon}</span>
+          <span>POINTS: ${effSave.stats.pointsScored}</span>
+          <span>LOU REED BEATEN: ${effSave.stats.louReedWins}</span>
+        </div>
         <div class="setting-row">
           <label for="set-sens">Mouse Sensitivity (<span id="val-sens">${st.mouseSensitivity.toFixed(2)}</span>)</label>
           <input id="set-sens" type="range" min="0.4" max="2.2" step="0.05" value="${st.mouseSensitivity}" />
@@ -2068,9 +2115,11 @@ function renderOverlay() {
           <label for="set-spatial">Spatial Audio</label>
           <select id="set-spatial">
             <option value="hrtf" ${st.spatialMode === 'hrtf' ? 'selected' : ''}>Headphones (HRTF)</option>
-            <option value="speakers" ${st.spatialMode === 'speakers' ? 'selected' : ''}>Speakers (Stereo)</option>
+            <option value="speakers" ${st.spatialMode === 'speakers' ? 'selected' : ''}>Stereo Speakers</option>
+            <option value="atmos" ${st.spatialMode === 'atmos' ? 'selected' : ''}>Dolby Atmos / Spatial Surround</option>
           </select>
         </div>
+        <p class="note-line" id="spatial-status">${esc(audio.getSpatialStatus())}</p>
         <div class="setting-row">
           <label for="set-announcer">Robotic score voice and commentary</label>
           <input id="set-announcer" type="checkbox" ${st.announcerEnabled !== false ? 'checked' : ''} />
@@ -2108,7 +2157,7 @@ function renderOverlay() {
         <div class="pattern-section skin-section">
           <div class="pattern-title">BBC Look</div>
           <div class="choice-sub">The 1988 slanted look is the default. Beating Lou Reed completes the rebrand and unlocks the 1997 look for future runs.</div>
-          ${skinPickerHtml('set-skin')}
+          ${skinPickerHtml('set-skin', effSave)}
         </div>
         ${renderCloudBlockHtml()}
         <p class="note-line">On-device telemetry ready to export: ${dc.matches} match${dc.matches === 1 ? '' : 'es'}, ${dc.recent} recent event${dc.recent === 1 ? '' : 's'}, ${dc.errors} error${dc.errors === 1 ? '' : 's'} (nothing uploaded).</p>
@@ -2156,6 +2205,9 @@ function renderOverlay() {
     };
     document.getElementById('set-spatial').onchange = (e) => {
       st.spatialMode = e.target.value;
+      audio.applySpatialMode();
+      const spEl = document.getElementById('spatial-status');
+      if (spEl) spEl.textContent = audio.getSpatialStatus();
       persistSettingsChange();
     };
     document.getElementById('set-announcer').onchange = (e) => {
@@ -2837,7 +2889,7 @@ function renderSettingsBallPreview(dt) {
   quatToMat3(settingsPreviewQuat, settingsPreviewMat3);
   pctx.clearRect(0, 0, pv.width, pv.height);
   const accent = (runState ? ACTS[Math.min(2, Math.floor(runState.matchIndex / 3))]?.accent : null) || '#1c95da';
-  drawPatternedBall(pctx, pv.width * 0.5, pv.height * 0.5, pv.width * 0.4, settingsPreviewMat3, resolveActiveBallPattern(saveDoc), {
+  drawPatternedBall(pctx, pv.width * 0.5, pv.height * 0.5, pv.width * 0.4, settingsPreviewMat3, resolveActiveBallPattern(getEffectiveSaveDoc()), {
     accent,
     onFire: false,
   });
@@ -2868,7 +2920,7 @@ function frameBody(now) {
     ? `PAD: CONNECTED (${inp.padId.slice(0, 22)})`
     : 'PAD: NOT DETECTED');
 
-  const activePattern = resolveActiveBallPattern(saveDoc);
+  const activePattern = resolveActiveBallPattern(getEffectiveSaveDoc());
 
   if (screen === 'playing' && matchState) {
     const tel = matchState.telemetry;
