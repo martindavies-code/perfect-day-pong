@@ -1,5 +1,10 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 7 December: David Bowie Portrait Redraw (`feat/redo-bowie-portrait` -> `main`)
+- **David Bowie 16-bit portrait (`portraits.js`)**:
+  - Replaced `OPPONENT_PORTRAITS.david_bowie` (previously an off-model cartoon portrait with white round glasses, `5708` bytes) with a new AI-assisted 16-bit Mega Drive / Amiga style character-select bust portrait (`128x128` 40-colour indexed PNG, `6706` bytes) featuring Aladdin Sane / Earthling styling, swept copper-auburn/blonde hair, mismatched pupils, crimson-and-electric-blue lightning bolt, midnight-navy blazer, and indigo/violet arcade starfield.
+- **Verified**: `node tests/portraits.test.mjs` (`29` opponents passed), `npm run test:ui` (`0 violations, 0 errors`), `npm run test:skins` (`skins ok`), and muted headless Chromium (`--mute-audio`) in-game Match HUD check (`128x128`, `0` errors).
+
 ## 7 December: Crisp Umpire Voiceover, 90s UK TV Commentary & Silent Tests (`feat/voiceover-commentary-and-quiet-tests` -> `main`)
 - **Score voiceover & announcer queue (`playtest.js`, `announcer.js`, `main.js`, `tests/playtest.test.mjs`)**:
   - Updated `getScoreCall` and `getSpokenScoreCall` so numeric scores always read concisely **Birt-first** in classic umpire phrasing (`"Forty, fifteen."`, `"Fifteen, love."`, `"Thirty all."`) without repeating names or duplicating `"Match point"` on voice.
