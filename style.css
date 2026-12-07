@@ -5566,31 +5566,7 @@ body:not([data-skin='bbc97']) button.primary:hover:not(:disabled) {
   letter-spacing: 0.06em;
 }
 
-.route-legend {
-  gap: var(--sp-0-75) var(--sp-1);
-  margin-top: var(--sp-1);
-}
-.route-legend span {
-  padding: 4px 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius);
-  color: #e2e9f0;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.rl-dot {
-  border-radius: 2px;
-}
-
-/* Upright 1997 BBC Rebrand skin keeps crisp geometric boxes + Gill Sans */
-body[data-skin='bbc97'] .rl-dot {
-  transform: none;
-}
-body[data-skin='bbc97'] .rl-dot svg {
-  transform: none;
-}
+/* Upright 1997 BBC Rebrand skin keeps crisp Gill Sans typography */
 body[data-skin='bbc97'] .rm-act-badge-txt,
 body[data-skin='bbc97'] .rm-act-label,
 body[data-skin='bbc97'] .rm-name,
