@@ -1455,14 +1455,6 @@ function renderRouteHtml({ open = true, interactive = false } = {}) {
       </span>
     </summary>
     <div class="route-map-wrap">${renderRouteMapSvg(runState, { vertical, interactive })}</div>
-    <div class="route-legend" aria-label="Route map key">
-      <span><i class="rl-dot past">${SVG_ICONS.check}</i> Beaten</span>
-      <span><i class="rl-dot current"></i> Pick next</span>
-      <span><i class="rl-dot pool">${SVG_ICONS.split}</i> Unknown</span>
-      <span><i class="rl-gem">${SVG_ICONS.gem}</i> Pickup</span>
-      <span><i class="rl-dot boss">${SVG_ICONS.shades}</i> Bono</span>
-      <span><i class="rl-dot final">${SVG_ICONS.crown}</i> Lou Reed</span>
-    </div>
   </details>`;
 }
 
