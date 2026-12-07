@@ -1,0 +1,385 @@
+/* ==========================================================================
+   ROUND 6 - SLANTED BBC BLOCKS IDENTITY
+   Shapes and palette taken from the late-1980s slanted block logo: 17 degree parallelograms,
+   charcoal blocks with white italic caps, and a blue / red / green bar underneath. A stylised
+   look drawn from scratch with CSS, not the logo artwork. Behaviour and layout are unchanged.
+   ========================================================================== */
+:root {
+  --bbc-blue: #0081cc;
+  --bbc-red: #e22319;
+  --bbc-green: #01ae42;
+  --charcoal: #1c232b;
+  --paper: #f4f6f8;
+  --slant: 14deg;
+  --tri: linear-gradient(90deg, var(--bbc-blue), var(--bbc-blue) 33.33%, var(--bbc-red) 33.33%, var(--bbc-red) 66.66%, var(--bbc-green) 66.66%);
+  --tri-rule: linear-gradient(90deg, var(--bbc-blue), var(--bbc-blue) 33.33%, var(--bbc-red) 33.33%, var(--bbc-red) 66.66%, var(--bbc-green) 66.66%);
+  --accent-2: #f4f6f8;
+  --act-accent: var(--bbc-blue);
+  --shadow-card: 0 18px 40px rgba(0, 0, 0, 0.5);
+  --shadow-btn: none;
+  --focus-ring: var(--stroke-md) solid #ffffff;
+}
+
+body {
+  background: linear-gradient(180deg, #2a323a 0%, #1b2127 100%);
+}
+
+/* Top bar: charcoal with a continuous flush RGB rule */
+#topbar {
+  background: #232a31;
+  border-bottom: 0;
+  position: relative;
+  padding-bottom: calc(var(--sp-1) + 2px);
+}
+#topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--tri-rule);
+}
+
+/* The logo lockup: three 14deg slanted tiles, upright bold caps inside, detached RGB bars below */
+.bbc-ident {
+  background: none;
+  border: 0;
+  padding: 0 var(--sp-0-5) 0 0;
+}
+.bbc-blocks {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  gap: 6px;
+  padding-bottom: 8px !important;
+}
+.bbc-blocks i,
+.bbc-blocks b {
+  position: relative;
+  overflow: visible;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: var(--icon-md);
+  padding: 0;
+  background: var(--paper);
+  color: var(--charcoal);
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0;
+  transform: skewX(calc(var(--slant) * -1));
+  box-shadow: none;
+}
+.bbc-blocks::after {
+  display: none !important;
+}
+.bbc-kicker-mark .bbc-blocks {
+  gap: 7px;
+  padding-bottom: 10px !important;
+}
+.bbc-kicker-mark .bbc-blocks i,
+.bbc-kicker-mark .bbc-blocks b {
+  width: 38px;
+  height: 30px;
+  padding: 0;
+  font-size: 17px;
+  box-shadow: none;
+  background: var(--paper);
+  color: var(--charcoal);
+}
+.sleeve-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.sleeve-meta.bbc-kicker-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.room-ten-word {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: #dce3ea;
+}
+
+/* Crisp architectural studio geometry for utility tags, pills and buttons (no mismatched skew clips) */
+.fac-cat,
+.pill-bar,
+.hud-tag,
+button,
+.card-meta,
+.mech-score-pill {
+  clip-path: none;
+  border-radius: 0;
+}
+.fac-cat {
+  background: #1b2229;
+  color: var(--paper);
+  border: 1px solid rgba(244, 246, 248, 0.35);
+  border-left: 3px solid var(--bbc-blue);
+  padding: 4px 9px;
+}
+.fac-cat.alert {
+  background: var(--bbc-red);
+  border-color: var(--bbc-red);
+  border-left-color: #ffffff;
+  color: #ffffff;
+}
+.pill-bar {
+  background: #2f3842;
+  border: 1px solid rgba(244, 246, 248, 0.16);
+  border-bottom: 2px solid #5b6772;
+  padding: 4px 10px;
+}
+body[data-audio-locked='true'] #audio-status {
+  border-bottom-color: var(--bbc-red);
+  color: #ffffff;
+}
+.hud-tag {
+  background: #3d4852;
+  color: #ffffff;
+  border: 1px solid rgba(244, 246, 248, 0.16);
+  padding: 2px 8px;
+}
+.hud-tag[data-boss='true'] {
+  background: var(--bbc-red);
+  border-color: #ff8a80;
+  color: #ffffff;
+}
+
+button {
+  background: #35404b;
+  color: #ffffff;
+  border: 1px solid rgba(244, 246, 248, 0.18);
+  border-bottom: 3px solid #5b6772;
+  padding: var(--sp-1) var(--sp-2);
+  font-style: normal;
+  font-weight: 800;
+}
+button.small {
+  padding: var(--sp-0-5) var(--sp-1-5);
+}
+button:hover:not(:disabled) {
+  background: #465360;
+  border-color: #ffffff;
+}
+button:focus-visible {
+  outline: none;
+  background: #ffffff;
+  color: var(--charcoal);
+  border-bottom-color: var(--bbc-red);
+}
+button.primary {
+  background: var(--bbc-blue);
+  border-color: rgba(255, 255, 255, 0.25);
+  border-bottom-color: #ffffff;
+  color: #ffffff;
+}
+button.primary:hover:not(:disabled) {
+  background: #1a96dc;
+  border-color: #ffffff;
+}
+button.primary:focus-visible {
+  background: #ffffff;
+  color: var(--bbc-blue);
+  border-bottom-color: var(--bbc-blue);
+}
+button.danger {
+  background: #35404b;
+  border-bottom-color: var(--bbc-red);
+  color: #ffd9d5;
+}
+button.danger:hover:not(:disabled) {
+  background: var(--bbc-red);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+button.small.topbar-btn {
+  --sl: 0px;
+}
+
+/* Cards: charcoal sheet, continuous RGB rule along top */
+.card {
+  background: #2a323a;
+  border: 1px solid rgba(244, 246, 248, 0.14);
+  border-radius: 0;
+  box-shadow: var(--shadow-card);
+  padding-top: calc(var(--sp-3) + 4px);
+}
+.card::before {
+  height: 4px;
+  background: var(--tri-rule);
+}
+.card h1,
+.card h2,
+.card h3 {
+  font-style: normal;
+}
+.card h2 {
+  border-bottom: 0;
+  position: relative;
+  padding-bottom: calc(var(--sp-1-5) + 5px);
+}
+.card h2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 96px;
+  height: 3px;
+  background: var(--tri-rule);
+}
+.card .card-header h2::after {
+  display: none;
+}
+.card-header {
+  border-bottom: 0;
+  position: relative;
+  padding-bottom: calc(var(--sp-1-5) + 4px);
+}
+.card-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 96px;
+  height: 3px;
+  background: var(--tri-rule);
+}
+.card-meta {
+  background: #3d4852;
+  color: #ffffff;
+  border: 1px solid rgba(244, 246, 248, 0.16);
+  padding: 3px 10px;
+}
+.card-meta.gold {
+  background: var(--paper);
+  color: var(--charcoal);
+}
+
+/* Title: each word is its own upright-lettered 14deg-slanted block with detached RGB bar underneath */
+.title-card h1 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 12px;
+  padding-bottom: 14px;
+  position: relative;
+  margin-bottom: var(--sp-1-5);
+  text-shadow: none;
+  line-height: 1;
+}
+.title-card h1 > span {
+  position: relative;
+  overflow: visible;
+  display: inline-block;
+  padding: 0.16em 0.42em 0.14em;
+  background: var(--paper);
+  color: var(--charcoal);
+  -webkit-text-fill-color: var(--charcoal);
+  transform: skewX(calc(var(--slant) * -1));
+  margin: 0;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.32);
+}
+.title-card h1::after {
+  display: none;
+}
+.lead-you {
+  background: var(--charcoal);
+  color: #ffffff;
+  border: 1px solid rgba(244, 246, 248, 0.45);
+  box-shadow: none;
+  transform: skewX(calc(var(--slant) * -1));
+  display: inline-block;
+  font-style: normal;
+  font-weight: 800;
+  padding: 2px 10px;
+}
+
+/* Difficulty cards, stat strip, opponent cards */
+.stat-strip {
+  background: transparent;
+  border: 0;
+  gap: 8px;
+}
+.stat-strip > div,
+.stat-strip > span {
+  clip-path: none;
+  background: #313b45;
+  border: 1px solid rgba(244, 246, 248, 0.12);
+  border-bottom: 2px solid #5b6772;
+  padding: 6px 12px;
+}
+.mode-card,
+.choice-card {
+  clip-path: none;
+  background: #313b45;
+  border: 1px solid rgba(244, 246, 248, 0.14);
+  border-radius: 0;
+  border-bottom: 3px solid #4b5763;
+  padding: var(--sp-1-5) var(--sp-2);
+}
+.mode-card {
+  font-style: normal;
+}
+.mode-card.sel,
+.mode-card.selected {
+  background: #3b4754;
+  border-color: rgba(244, 246, 248, 0.32);
+  border-bottom-color: var(--bbc-blue);
+  box-shadow: none;
+}
+.mode-card.sel .mode-check,
+.mode-card.selected .mode-check {
+  background: var(--bbc-blue);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+.mode-check {
+  border: 2px solid #5b6772;
+  background: #232a31;
+  border-radius: 0;
+  transform: none;
+}
+.mode-card.sel .mode-check svg,
+.mode-card.selected .mode-check svg {
+  transform: none;
+}
+.choice-card:hover:not(:disabled),
+.choice-card.route-linked {
+  background: #3b4754;
+  border-color: rgba(244, 246, 248, 0.32);
+  border-bottom-color: var(--act-accent);
+}
+.choice-card .opp-portrait,
+.choice-card .choice-ico,
+.birt-portrait,
+.tx-clock {
+  border-radius: 0;
+  border: 2px solid #5b6772;
+}
+.choice-card .choice-cta {
+  color: #ffffff;
+  border-top-color: rgba(255, 255, 255, 0.2);
+}
+.ident-frame .birt-portrait,
+.ident-frame .tx-clock {
+  border-color: #f7f7f7;
+}
+.ident-cap {
+  font-style: normal;
+  font-weight: 800;
+}
+

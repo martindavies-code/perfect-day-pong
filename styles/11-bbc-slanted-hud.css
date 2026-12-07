@@ -1,0 +1,528 @@
+/* HUD: modules headed by a crisp block and a continuous three-bar rule */
+.score-block {
+  background: rgba(35, 42, 49, 0.94);
+  border: 0;
+  border-top: 0;
+  border-radius: 0;
+  position: relative;
+}
+.score-block::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: var(--tri-rule);
+}
+#hud-left,
+#hud-overlay[data-hud-layout='rail'] #hud-left {
+  border-top-color: transparent;
+}
+.hud-module-head {
+  border-bottom: 3px solid;
+  border-image: var(--tri-rule) 1;
+  color: #ffffff;
+  font-style: normal;
+}
+.score-row {
+  clip-path: none;
+  background: #313b45;
+  padding: 3px 6px;
+  gap: 8px;
+}
+.score-row[data-serving='true'] {
+  background: #465360;
+  border-left: 0;
+  box-shadow: inset 3px 0 0 var(--bbc-green);
+}
+.score-row[data-serving='true'] .serve-lamp {
+  background: var(--bbc-green);
+  box-shadow: none;
+}
+.score-val {
+  color: #ffffff;
+  font-style: normal;
+}
+.counter-box,
+.spec-track,
+.spec-track i,
+.ladder-act i,
+.streak-pips i,
+.spin-arrows i,
+.speed-gauge i,
+.pickup-chip,
+.dossier-portrait-frame,
+.hud-opp-portrait {
+  border-radius: 0;
+}
+.spec-track i {
+  background: var(--bbc-blue);
+}
+.spec-track i[data-boost='true'] {
+  background: var(--bbc-green);
+}
+#hud-bottom .pill-bar,
+#controls-hint {
+  border-radius: 0;
+}
+.announcer-line {
+  font-style: normal;
+}
+
+/* Run ladder: one colour per act, matching the three bars */
+.ladder-act[data-act='1'] i.done {
+  background: var(--bbc-blue);
+  outline-color: #7fc4ee;
+  color: #fff;
+}
+.ladder-act[data-act='2'] i.done {
+  background: var(--bbc-green);
+  outline-color: #7fe0a0;
+  color: #fff;
+}
+.ladder-act[data-act='3'] i.done {
+  background: var(--bbc-red);
+  outline-color: #ff8a80;
+  color: #fff;
+}
+.ladder-act i.now {
+  background: #ffffff;
+  color: var(--charcoal);
+  box-shadow: none;
+  outline-color: #ffffff;
+}
+
+/* Settings controls */
+input[type='range']::-webkit-slider-thumb {
+  border-radius: 0;
+}
+select {
+  border-radius: 0;
+}
+
+/* Flat lettering: the chrome-gradient and hard red shadows are gone, type is plain white italic caps */
+.title-card h1,
+.card h1,
+.card h2,
+.card-header h1,
+.card-header h2,
+.score-val,
+#status-hud {
+  font-family: var(--font-sans);
+  font-weight: 900;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #ffffff;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+  text-shadow: none;
+}
+.title-card h1 > span {
+  color: var(--charcoal);
+  -webkit-text-fill-color: var(--charcoal);
+}
+.announcer-line {
+  font-family: var(--font-sans);
+  color: #ffffff;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.hud-kicker,
+.hud-tag,
+.mech-head strong,
+.tempo-badge,
+.onfire-badge,
+.counter-lbl {
+  font-family: var(--font-sans);
+  text-shadow: none;
+}
+.onfire-badge {
+  text-shadow: none;
+}
+
+/* Buttons inside card rows win their old gradients back unless restated here */
+.btn-row button {
+  border-radius: 0;
+  box-shadow: none;
+  border: 0;
+  border-bottom: 3px solid #5b6772;
+}
+.btn-row button.primary {
+  background: var(--bbc-blue);
+  border-bottom-color: #ffffff;
+  box-shadow: none;
+}
+.btn-row button.primary:focus-visible {
+  background: #ffffff;
+  color: var(--bbc-blue);
+}
+.mode-card {
+  border-radius: 0;
+  box-shadow: none;
+}
+.mode-card:hover {
+  transform: none;
+  border-color: transparent;
+  background: #3d4852;
+}
+.mode-card.sel,
+.mode-card.selected {
+  background: #3d4852;
+  border-bottom-color: var(--bbc-blue);
+}
+.lk-box {
+  border-radius: 0;
+}
+.lk-done {
+  background: var(--bbc-blue);
+  outline-color: #7fc4ee;
+}
+.lk-now {
+  background: #ffffff;
+  box-shadow: none;
+  outline-color: #ffffff;
+}
+.lk-bono {
+  outline-color: var(--bbc-green);
+}
+
+/* REAP pad: slanted block with the red bar, same size and position */
+#btn-reap {
+  border-radius: 0;
+  clip-path: polygon(24% 0, 100% 0, 76% 100%, 0 100%);
+  border: 0;
+  background: #f7f7f7;
+  color: var(--charcoal);
+  font-family: var(--font-sans);
+  font-style: italic;
+  font-weight: 900;
+  text-shadow: none;
+  box-shadow: none;
+  border-bottom: 10px solid var(--bbc-red);
+}
+#btn-reap:active {
+  transform: none;
+  background: #d3d9df;
+  box-shadow: none;
+}
+
+/* Flawless Victory banner: charcoal slab, three bars, white lettering */
+#flawless-banner {
+  background: var(--charcoal);
+  border: 0;
+  box-shadow: 0 0 0 3px #f7f7f7, 0 18px 40px rgba(0, 0, 0, 0.5);
+  padding-bottom: 26px;
+  position: fixed;
+}
+#flawless-banner::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  background: var(--tri);
+}
+#flawless-banner strong {
+  color: #ffffff;
+  font-style: normal;
+  text-shadow: none;
+}
+#flawless-banner .fb-star {
+  color: var(--bbc-red);
+}
+
+/* Route map: clean geometric nodes, act headers as crisp studio bars in blue, green and red */
+.route-map-wrap {
+  border: 0;
+  border-radius: 0;
+  background: #232a31;
+}
+.rm-act-label,
+.rm-act-label.act-2,
+.rm-act-label.act-3 {
+  fill: #ffffff;
+  font-style: normal;
+}
+.rm-act-sub {
+  fill: #b7bfc7;
+}
+.rm-edge {
+  stroke: rgba(247, 247, 247, 0.28);
+}
+.rm-edge.dim {
+  stroke: rgba(247, 247, 247, 0.12);
+}
+.rm-edge.past,
+.rm-edge.lit {
+  stroke: #f7f7f7;
+}
+.rm-edge.avail,
+.rm-edge.active {
+  stroke: var(--bbc-blue);
+}
+.rm-edge.lit {
+  filter: none;
+}
+.rm-edge.active {
+  filter: none;
+}
+.rm-node-item .rm-shape {
+  fill: var(--charcoal);
+  stroke: rgba(247, 247, 247, 0.5);
+  stroke-width: 1.5;
+}
+.rm-node-item .rm-bar {
+  fill: #5b6772;
+}
+.rm-node-item.past .rm-shape {
+  fill: #f7f7f7;
+  stroke: #f7f7f7;
+}
+.rm-node-item.past .rm-bar {
+  fill: var(--bbc-green);
+}
+.rm-node-item.past .rm-num,
+.rm-node-item.past .rm-glyph {
+  fill: var(--charcoal);
+  stroke: var(--charcoal);
+  color: var(--charcoal);
+}
+.rm-node-item.past .rm-name {
+  fill: #ffffff;
+}
+.route-node.current .rm-node-item .rm-shape,
+.rm-node-item.offered .rm-shape,
+.rm-node-item.current .rm-shape {
+  fill: #4b5763;
+  stroke: #ffffff;
+  stroke-width: 2.2;
+}
+.rm-node-item.offered .rm-bar,
+.rm-node-item.current .rm-bar {
+  fill: var(--bbc-blue);
+}
+.rm-node-item .rm-ring {
+  stroke: #ffffff;
+}
+.route-node.miniboss .rm-shape,
+.rm-node-item.boss .rm-shape {
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+.rm-node-item.boss .rm-bar {
+  fill: var(--bbc-red);
+}
+.route-node.boss .rm-shape,
+.rm-node-item.finale .rm-shape {
+  fill: #5a1410;
+  stroke: var(--bbc-red);
+}
+.rm-node-item.finale .rm-bar {
+  fill: var(--bbc-red);
+}
+.rm-node-item.clickable:hover .rm-shape,
+.rm-node-item.is-highlighted .rm-shape {
+  fill: #5b6772;
+  stroke: #ffffff;
+  transform: none;
+}
+.rm-node-item .rm-name,
+.rm-node-item .rm-num {
+  font-style: normal;
+}
+.rm-pickup-gem {
+  fill: var(--charcoal);
+  stroke: #f7f7f7;
+}
+.rm-pickup.done .rm-pickup-gem,
+.rm-pickup.past .rm-pickup-gem {
+  fill: var(--bbc-green);
+  stroke: #ffffff;
+}
+.rm-pickup.next .rm-pickup-gem,
+.rm-pickup.active .rm-pickup-gem {
+  fill: var(--bbc-blue);
+  stroke: #ffffff;
+}
+.rm-pickup-halo {
+  fill: rgba(0, 129, 204, 0.2);
+  stroke: var(--bbc-blue);
+}
+.rm-pickup-lbl {
+  fill: #ffffff;
+}
+.rl-dot {
+  border-radius: 0;
+  transform: skewX(calc(var(--slant) * -1));
+}
+.rl-dot svg {
+  transform: skewX(var(--slant));
+}
+.rl-dot.past {
+  background: #f7f7f7;
+  border-color: #f7f7f7;
+  color: var(--charcoal);
+}
+.rl-dot.current {
+  background: #4b5763;
+  border: var(--stroke-md) solid #ffffff;
+}
+.rl-dot.pool {
+  background: var(--charcoal);
+  border-color: rgba(247, 247, 247, 0.5);
+}
+.rl-gem {
+  color: #ffffff;
+}
+.rm-pickup-pill {
+  fill: var(--bbc-blue);
+  stroke: #ffffff;
+  filter: none;
+}
+
+/* One-line wordmark where there is room */
+.title-card h1 {
+  font-size: clamp(28px, 3.3vw, 44px);
+}
+.mech-sum-tag {
+  clip-path: none;
+  border: 1px solid rgba(244, 246, 248, 0.18);
+  background: #3d4852;
+  color: #ffffff;
+  border-radius: 0;
+  padding: 2px 8px;
+}
+
+.bbc-blocks i,
+.bbc-blocks b {
+  height: var(--icon-md);
+}
+@media (pointer: coarse) {
+  .bbc-blocks i,
+  .bbc-blocks b {
+    height: var(--icon-lg);
+  }
+}
+
+@media (max-height: 460px) {
+  .card {
+    padding-top: calc(var(--sp-1-5) + 4px);
+  }
+  .card::before {
+    height: 4px;
+  }
+  .title-card h1 {
+    font-size: 21px;
+    gap: 6px 8px;
+    padding-bottom: 9px;
+    margin: 0 0 2px;
+  }
+  .title-card h1 > span {
+    padding: 0.1em 0.36em 0.08em;
+  }
+  .title-card h1 > span::after {
+    top: calc(100% + 3px);
+    height: 4px;
+  }
+  .bbc-kicker-mark .bbc-blocks i,
+  .bbc-kicker-mark .bbc-blocks b {
+    width: 28px;
+    height: 24px;
+    font-size: var(--fs-sm);
+  }
+  .bbc-kicker-mark .bbc-blocks {
+    padding-bottom: 6px !important;
+  }
+  .bbc-kicker-mark .bbc-blocks i::after,
+  .bbc-kicker-mark .bbc-blocks b::after {
+    top: calc(100% + 2px);
+    height: 3px;
+  }
+  .lead-you {
+    padding-top: 1px;
+    padding-bottom: 1px;
+  }
+  .stat-strip > span {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+}
+@media (pointer: coarse) {
+  .bbc-kicker-mark .bbc-blocks i,
+  .bbc-kicker-mark .bbc-blocks b {
+    height: var(--icon-lg);
+  }
+}
+
+/* Detached RGB bars sit cleanly below each slanted block with clear visual breathing room */
+#topbar::after {
+  height: 3px;
+  background: var(--tri-rule);
+}
+.title-card h1 {
+  position: relative;
+}
+.title-card h1::after {
+  display: none;
+}
+.title-card h1 > span {
+  position: relative;
+  overflow: visible;
+  padding-bottom: 0.14em;
+}
+.title-card h1 > span::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 5px);
+  bottom: auto;
+  height: 6px;
+  background: var(--bbc-blue);
+}
+.title-card h1 > span:nth-child(2)::after {
+  background: var(--bbc-red);
+}
+.title-card h1 > span:nth-child(3)::after {
+  background: var(--bbc-green);
+}
+button,
+.pill-bar,
+.hud-tag,
+.fac-cat,
+.stat-card,
+.stat,
+.mode-card,
+.choice-card,
+.lead-you {
+  border-bottom: 0;
+}
+button.primary,
+.mode-card.sel,
+.mode-card.selected {
+  box-shadow: inset 0 -4px 0 var(--bbc-blue);
+}
+button.primary {
+  box-shadow: inset 0 -4px 0 #ffffff;
+}
+button.danger {
+  box-shadow: inset 0 -4px 0 var(--bbc-red);
+}
+body[data-audio-locked='true'] #audio-status {
+  box-shadow: inset 0 -3px 0 var(--bbc-red);
+}
+button,
+.pill-bar,
+.hud-tag,
+.stat-strip > div,
+.stat-strip > span,
+.mode-card,
+.choice-card,
+#topbar button,
+#topbar .pill-bar {
+  border-bottom-width: 0 !important;
+}
+

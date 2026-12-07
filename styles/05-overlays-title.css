@@ -1,0 +1,393 @@
+/* ==========================================================================
+   UNIFIED OVERLAYS & MODAL CARDS (SINGLE BORDER / ELEVATION / HEADER GRAMMAR)
+   ========================================================================== */
+
+#screen-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(27,33,39, 0.84);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3);
+  overflow-y: auto;
+  z-index: 15;
+}
+
+.card {
+  width: min(860px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #2a323a 0%, var(--panel) 100%);
+  border: var(--border);
+  border-radius: var(--radius);
+  padding: var(--sp-3);
+  box-shadow: var(--shadow-card);
+  position: relative;
+  animation: cardEnter var(--dur-med) var(--ease-out);
+}
+
+/* Single unified BBC 4-channel broadcast bar across ALL overlay cards */
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--cta) 0% 34%,
+    var(--accent) 34% 58%,
+    var(--bbc-green) 58% 72%,
+    var(--accent-2) 72% 88%,
+    var(--bbc-red) 88% 100%
+  );
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-1-5);
+  padding-bottom: var(--sp-1-5);
+  margin-bottom: var(--sp-2);
+  border-bottom: var(--border);
+}
+
+.card-header .fac-cat {
+  margin-bottom: var(--sp-1);
+}
+
+.card-header h1,
+.card-header h2 {
+  margin: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.card-meta {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: var(--sp-0-5) var(--sp-1);
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+.card-meta.gold {
+  color: var(--accent-2);
+  border-color: rgba(255,255,255, 0.45);
+  background: rgba(255,255,255, 0.1);
+}
+
+.card h1 {
+  margin: 0 0 var(--sp-1) 0;
+  font-size: var(--fs-display);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 0.96;
+  color: #ffffff;
+}
+
+.card h2 {
+  margin: 0 0 var(--sp-2) 0;
+  padding-bottom: var(--sp-1-5);
+  border-bottom: var(--border);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.card .card-header h1,
+.card .card-header h2 {
+  margin: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.card h3 {
+  margin: var(--sp-2) 0 var(--sp-1) 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.card p {
+  margin: var(--sp-1) 0;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.card .sub {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1-5);
+  margin-top: var(--sp-2);
+}
+
+/* ==========================================================================
+   TITLE CHANNEL IDENT SCREEN
+   ========================================================================== */
+
+.title-card {
+  width: min(880px, 100%);
+}
+
+.title-sleeve {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-2);
+  align-items: center;
+  padding-bottom: var(--sp-1-5);
+  border-bottom: var(--border);
+}
+
+.sleeve-kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-1);
+}
+
+.sleeve-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.title-persona-lead {
+  margin: var(--sp-0-5) 0;
+}
+
+.lead-you {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--surface);
+  background: #ffffff;
+  padding: var(--sp-0-5) var(--sp-1-5);
+  border-radius: var(--radius);
+  box-shadow: 3px 3px 0 var(--accent);
+}
+
+.title-standfirst {
+  margin: var(--sp-1) 0 0 0 !important;
+  font-size: var(--fs-md) !important;
+  line-height: 1.45 !important;
+  color: var(--muted) !important;
+  max-width: 58ch;
+}
+.title-standfirst em {
+  color: var(--ink);
+  font-style: italic;
+}
+
+.sleeve-side {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-1-5);
+  padding: var(--sp-1);
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+.ident-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-0-5);
+}
+
+.ident-cap {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.birt-portrait {
+  display: block;
+  width: var(--portrait-lg);
+  height: var(--portrait-lg);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.tx-clock {
+  width: var(--portrait-lg);
+  height: var(--portrait-lg);
+  padding: var(--sp-0-5);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.tx-accent-stroke {
+  stroke: var(--accent);
+}
+.tx-accent-fill {
+  fill: var(--accent);
+}
+
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--hairline);
+  margin: var(--sp-1-5) 0;
+  background: var(--rule);
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+.stat-strip > div,
+.stat-strip > span {
+  background: var(--surface);
+  padding: var(--sp-1) var(--sp-1-5);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Difficulty selector — tactile radio cards without competing with primary CTA */
+.mode-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-1-5);
+  margin: var(--sp-1-5) 0;
+}
+
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-0-5);
+  text-align: left;
+  padding: var(--sp-1-5) var(--sp-2);
+  background: var(--surface);
+  border: var(--border);
+  border-left: var(--spine) solid var(--rule);
+  color: var(--ink);
+  text-transform: none;
+}
+
+.mode-card strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+  width: 100%;
+  font-size: var(--fs-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mode-card strong > span {
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  color: inherit;
+}
+
+.mode-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: transparent;
+  flex-shrink: 0;
+}
+.mode-check svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  padding: 0;
+  flex-shrink: 0;
+  display: block;
+}
+
+.mode-card > span {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.mode-card.sel,
+.mode-card.selected {
+  background: var(--panel-alt);
+  border-color: var(--accent);
+  border-left-color: var(--accent-2);
+  box-shadow: inset 0 0 0 var(--hairline) rgba(28,149,218, 0.25);
+}
+.mode-card.sel .mode-check,
+.mode-card.selected .mode-check {
+  background: var(--accent-2);
+  border-color: #e9edf0;
+  color: var(--bg);
+}
+.mode-card.sel strong,
+.mode-card.selected strong {
+  color: #ffffff;
+}
+.mode-card.sel > span,
+.mode-card.selected > span {
+  color: #d3e6f3;
+}
+

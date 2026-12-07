@@ -1,0 +1,131 @@
+/*
+ * Perfect Day Pong — 1997 BBC Sport ("Grandstand" / Room Ten) Broadcast System
+ * Canonical Design Tokens:
+ *   - 6-step type ramp: --fs-xs, --fs-sm, --fs-md, --fs-lg, --fs-xl, --fs-display
+ *   - 8px spacing rhythm (with 4px half-step): --sp-0-5 .. --sp-4
+ *   - Single border, elevation, and focus-ring grammar across HUD & overlays
+ */
+:root {
+  /* Palette — 1997 BBC Sport studio navy, cobalt, broadcast gold, signal crimson, turf green */
+  --bg: #1b2127;
+  --surface: #232a31;
+  --panel: #2a323a;
+  --panel-alt: #343e48;
+  --panel-glass: rgba(42,50,58, 0.92);
+  --ink: #f7f7f7;
+  --muted: #b7bfc7;
+  --rule: #4b5763;
+  --rule-soft: rgba(244, 247, 252, 0.14);
+  --accent: #1c95da;
+  --accent-text: #5ec2ff;
+  --cta: #006bb3;
+  --cta-hover: #005a99;
+  --accent-2: #ffffff;
+  --bbc-red: #e22319;
+  --bbc-green: #01ae42;
+  --act-accent: #1c95da;
+
+  /* Typography — upright neo-grotesque sans throughout (+ teleprinter mono for .vidiprinter) */
+  --font-sans: 'Helvetica Neue', 'Arial', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-ticker: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+  --font-mono: var(--font-sans);
+  --mono: var(--font-sans);
+
+  --fs-xs: 0.75rem;                                    /* 1. Badges, tags, micro-telemetry (>=12px floor) */
+  --fs-sm: 0.8125rem;                                  /* 2. Mid-match HUD labels, controls, secondary copy */
+  --fs-md: 0.9375rem;                                  /* 3. Body prose, standfirst, quotes */
+  --fs-lg: 1.125rem;                                   /* 4. Desktop player names, chyron, h3 */
+  --fs-xl: clamp(1.375rem, 1rem + 1.2vw, 1.75rem);     /* 5. Overlay headings (h2), counters */
+  --fs-display: clamp(2.25rem, 1.5rem + 2.2vw, 3.25rem); /* 6. Wordmark (h1) & match scores */
+
+  /* Spacing — 8px base scale + sub-grid tokens */
+  --sp-0-25: 2px;
+  --sp-0-5: 4px;
+  --sp-0-75: 6px;
+  --sp-1: 8px;
+  --sp-1-5: 12px;
+  --sp-2: 16px;
+  --sp-3: 24px;
+  --sp-4: 32px;
+
+  /* Unified Chrome, Strokes, Elevation, Focus & Motion */
+  --hairline: 1px;
+  --stroke-md: 2px;
+  --radius: 2px;
+  --border: var(--hairline) solid var(--rule);
+  --border-accent: var(--hairline) solid var(--accent);
+  --spine: 3px;
+  --shadow-card: 0 18px 40px rgba(0, 0, 0, 0.56), 8px 8px 0 rgba(0, 0, 0, 0.42);
+  --shadow-btn: 2px 2px 0 rgba(0, 0, 0, 0.42);
+  --focus-ring: var(--stroke-md) solid var(--accent-2);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur-med: 180ms;
+
+  /* Icon, Portrait, Control & Layout Grid */
+  --icon-md: 24px;
+  --icon-lg: 28px;
+  --icon-xl: 32px;
+  --ctrl-sm: 32px;
+  --touch-min: 44px;
+  --portrait-sm: 48px;
+  --portrait-md: 64px;
+  --portrait-lg: 88px;
+  --chyron-min: 260px;
+  --chyron-max: 560px;
+  --card-max: 860px;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) var(--bg);
+}
+
+small {
+  font-size: var(--fs-xs);
+}
+
+*::-webkit-scrollbar {
+  width: var(--sp-1);
+  height: var(--sp-1);
+}
+*::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--rule);
+  border-radius: var(--radius);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(22, 104, 214, 0.24) 0%, transparent 62%),
+    linear-gradient(180deg, #232a31 0%, var(--bg) 100%);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body {
+  font-size: var(--fs-md);
+}
+
+.hidden,
+[hidden] {
+  display: none !important;
+}
+

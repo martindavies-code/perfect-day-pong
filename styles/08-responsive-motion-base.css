@@ -1,0 +1,503 @@
+/* ==========================================================================
+   RESPONSIVE & TOUCH TARGET SYSTEM (PORTRAIT, LANDSCAPE & COARSE POINTER)
+   ========================================================================== */
+
+/* Coarse-pointer touch targets (>=44px) & >=28px HUD/icon SVG floor */
+@media (pointer: coarse) {
+  button,
+  button.small,
+  select,
+  summary {
+    min-height: var(--touch-min);
+    min-width: var(--touch-min);
+  }
+
+  /* Hide keyboard labels on touch; show crisp 28x28 SVG icons in topbar */
+  .topbar-btn-lbl,
+  .kbd-hint {
+    display: none !important;
+  }
+  .topbar-ico {
+    display: block;
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+  }
+  #btn-mute[data-muted='true'] .ico-vol-on,
+  #btn-mute:not([data-muted='true']) .ico-vol-off {
+    display: none;
+  }
+  #topbar button.small.topbar-btn {
+    width: var(--touch-min);
+    height: var(--touch-min);
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+    padding: 0;
+  }
+
+  /* >=44px hit height on range sliders and checkboxes */
+  input[type='range'] {
+    height: var(--touch-min);
+    min-height: var(--touch-min);
+  }
+  input[type='range']::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -11px;
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+  }
+  input[type='checkbox'] {
+    width: var(--touch-min);
+    height: var(--touch-min);
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+  }
+  input[type='checkbox']::before {
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+    background-size: 22px 22px;
+  }
+
+  /* Every visible icon & SVG glyph >=28x28px on touch */
+  .bbc-blocks i,
+  .bbc-blocks b,
+  .bbc-orbit-mini,
+  .licence-icon,
+  .licence-icon svg,
+  .spin-arrows i,
+  .spin-arrows i svg,
+  .streak-pips i svg,
+  .ladder-act i,
+  .ladder-act i svg,
+  .onfire-badge svg,
+  .route-legend svg,
+  .rl-dot svg,
+  .mode-check svg,
+  #hud-overlay[data-hud-layout='rail'] .pk-ico svg {
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+  }
+  .ladder-act i {
+    min-width: var(--icon-lg);
+  }
+  .streak-pips i,
+  .rl-dot,
+  .mode-check {
+    min-width: 30px;
+    width: 30px;
+    height: 30px;
+  }
+  #hud-overlay[data-hud-layout='rail'] .streak-pips i {
+    width: 100%;
+    height: 32px;
+  }
+  #hud-overlay[data-hud-layout='rail'] .pk-ico {
+    width: var(--icon-xl);
+    height: var(--icon-xl);
+  }
+  .speed-gauge i,
+  .spin-meter i {
+    height: var(--icon-lg);
+  }
+  .mech-ico,
+  .choice-card .choice-ico {
+    width: 36px;
+    height: 36px;
+  }
+  .mech-ico svg,
+  .choice-card .choice-ico svg {
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+  }
+}
+
+/* Narrow / Tablet & Mobile Portrait (<=720px) */
+@media (max-width: 720px) {
+  #topbar {
+    padding: var(--sp-0-5) var(--sp-1);
+    gap: var(--sp-0-75);
+  }
+  body.in-match #top-title,
+  body.in-match #audio-status,
+  body.in-match #seed-hud,
+  body.in-match #pad-hint {
+    display: none;
+  }
+
+  #hud-overlay {
+    padding: var(--sp-1) var(--sp-1);
+  }
+
+  #hud-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--sp-0-75);
+  }
+
+  .hud-center {
+    grid-column: 1 / -1;
+    order: 3;
+    min-width: 0;
+    max-width: none;
+    padding: var(--sp-0-75) var(--sp-1-5);
+  }
+
+  .score-block {
+    min-width: 0;
+    width: 100%;
+    padding: var(--sp-0-75) var(--sp-1);
+  }
+
+  .player-name {
+    font-size: var(--fs-sm);
+  }
+
+  .score-val {
+    font-size: clamp(28px, 7.2vw, 36px);
+  }
+
+  .speed-row {
+    gap: var(--sp-0-5);
+  }
+  .speed-gauge {
+    gap: var(--sp-0-25);
+  }
+  .speed-gauge i {
+    width: var(--sp-1);
+  }
+
+  #hud-bottom {
+    gap: var(--sp-0-5);
+  }
+
+  #screen-overlay {
+    padding: var(--sp-1);
+    align-items: flex-start;
+  }
+
+  .card {
+    padding: var(--sp-2);
+  }
+
+  .title-sleeve {
+    gap: var(--sp-1-5);
+    padding-bottom: var(--sp-1);
+  }
+
+  .title-standfirst {
+    font-size: var(--fs-sm) !important;
+  }
+
+  .sleeve-side {
+    flex-direction: column;
+    gap: var(--sp-0-75);
+    padding: var(--sp-0-5);
+  }
+  .ident-cap {
+    display: none;
+  }
+
+  .birt-portrait {
+    width: var(--portrait-sm);
+    height: var(--portrait-sm);
+  }
+  .tx-clock {
+    width: var(--portrait-sm);
+    height: var(--portrait-sm);
+  }
+
+  .stat-strip {
+    grid-template-columns: repeat(2, 1fr);
+    margin: var(--sp-1) 0;
+  }
+  .stat-strip > div,
+  .stat-strip > span {
+    padding: var(--sp-0-5) var(--sp-1);
+  }
+
+  .mode-row {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-1);
+    margin: var(--sp-1) 0;
+  }
+  .mode-card {
+    padding: var(--sp-1);
+  }
+  .btn-row {
+    margin-top: var(--sp-1);
+    gap: var(--sp-1);
+  }
+
+  .mech-grid,
+  .conflict-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .route-svg-h {
+    display: none;
+  }
+  .route-svg-v {
+    display: block;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+}
+
+/* Portrait Stage Stack (<=600px portrait, e.g. 390x844, 360x740, 480x700):
+   single-row touch topbar + dedicated HUD top / Court canvas / HUD bottom rows
+   so zero dead space remains under the court and the ball fills the tall stage. */
+@media (orientation: portrait) and (max-width: 600px) {
+  #stage-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  #hud-overlay {
+    display: contents;
+  }
+  #hud-top {
+    grid-row: 1;
+    padding: var(--sp-0-75) var(--sp-1) var(--sp-0-5);
+    pointer-events: none;
+    z-index: 5;
+  }
+  #game-canvas {
+    grid-row: 2;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  #hud-bottom {
+    grid-row: 3;
+    padding: var(--sp-0-5) var(--sp-1) var(--sp-0-75);
+    justify-content: center;
+    pointer-events: none;
+    z-index: 5;
+  }
+  #seed-hud,
+  #pad-hint {
+    display: none;
+  }
+}
+
+/* Coarse-pointer portrait topbar (390x844, 360x740): licence-fee TVs + 4x44px icon buttons on 1 row */
+@media (pointer: coarse) and (orientation: portrait) {
+  #topbar {
+    flex-wrap: nowrap;
+    padding: var(--sp-0-5) var(--sp-0-75);
+    gap: var(--sp-0-5);
+  }
+  #topbar .topbar-left,
+  #topbar #audio-status,
+  #topbar .lives-lbl {
+    display: none;
+  }
+  #topbar .topbar-right {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: var(--sp-0-5);
+  }
+  #topbar #lives-hud {
+    margin-right: auto;
+    min-height: var(--touch-min);
+    padding: var(--sp-0-25) var(--sp-0-75);
+    gap: 2px;
+  }
+}
+
+/* Extra-narrow phones (<=440px, e.g. 360x740 & 390x844) — keep primary CTA above the fold */
+@media (max-width: 440px) {
+  .card {
+    padding: var(--sp-1-5);
+  }
+  .title-sleeve {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--sp-1);
+    padding-bottom: var(--sp-0-75);
+    margin-bottom: var(--sp-0-75);
+  }
+  .bbc-kicker-mark > span:last-child {
+    white-space: nowrap;
+  }
+  .title-card h1 {
+    font-size: 30px;
+    line-height: 1.04;
+  }
+  .title-standfirst {
+    font-size: var(--fs-sm) !important;
+    line-height: 1.3;
+    margin: var(--sp-0-5) 0 0;
+  }
+  .mode-row {
+    grid-template-columns: 1fr;
+    gap: var(--sp-0-75);
+    margin: var(--sp-0-75) 0;
+  }
+  .mode-card {
+    padding: var(--sp-0-75) var(--sp-1);
+    gap: 2px;
+  }
+  .stat-strip {
+    margin: var(--sp-0-75) 0;
+  }
+  .stat-strip > div,
+  .stat-strip > span {
+    padding: var(--sp-0-5) var(--sp-0-75);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .btn-row {
+    margin-top: var(--sp-0-75);
+    gap: var(--sp-0-75);
+  }
+  .speed-gauge i {
+    width: var(--sp-0-75);
+  }
+  .streak-row {
+    gap: var(--sp-0-5);
+  }
+  .streak-pips {
+    gap: 2px;
+  }
+}
+
+/* Mobile Landscape (e.g. 844x390) — <=40px compact topbar + above-the-fold Title CTA */
+@media (orientation: landscape) and (max-height: 520px) {
+  #topbar {
+    flex-wrap: nowrap;
+    padding: 2px var(--sp-1);
+    gap: var(--sp-0-75);
+    border-bottom-width: var(--hairline);
+  }
+  #topbar .bbc-ident {
+    padding: 2px var(--sp-0-5);
+    gap: var(--sp-0-5);
+  }
+  #topbar .pill-bar {
+    min-height: 32px;
+    padding: 2px var(--sp-0-75);
+  }
+  #topbar button.small,
+  #topbar button.small.topbar-btn {
+    position: relative;
+    min-height: 34px;
+    height: 34px;
+    min-width: var(--touch-min);
+    padding: 2px var(--sp-1);
+  }
+  #topbar button.small::after {
+    content: '';
+    position: absolute;
+    inset: -6px -2px;
+  }
+  #top-title,
+  #audio-status,
+  #topbar .bbc-sport-word {
+    display: none;
+  }
+  /* Keep the PDP episode chip in phone landscape (compact so it cannot crowd the buttons). */
+  #topbar .fac-cat {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--sp-0-75);
+    white-space: nowrap;
+  }
+
+  #hud-overlay {
+    padding: var(--sp-0-5) var(--sp-1);
+  }
+  .score-block {
+    padding: var(--sp-0-5) var(--sp-1);
+    min-width: 170px;
+  }
+  .score-val {
+    font-size: var(--fs-xl);
+  }
+  .hud-center {
+    padding: var(--sp-0-5) var(--sp-1-5);
+    min-width: 200px;
+  }
+  .announcer-line {
+    font-size: var(--fs-sm);
+    margin-top: var(--sp-0-25);
+  }
+  #hud-bottom {
+    display: none;
+  }
+  #screen-overlay {
+    padding: var(--sp-0-75) var(--sp-1-5);
+    align-items: flex-start;
+  }
+  .card {
+    padding: var(--sp-1-5) var(--sp-2);
+  }
+  .title-card .title-sleeve {
+    gap: var(--sp-1-5);
+    padding-bottom: var(--sp-0-5);
+    margin-bottom: var(--sp-0-5);
+  }
+  .title-card h1 {
+    font-size: 26px;
+    line-height: 1.04;
+    margin: 2px 0;
+  }
+  .title-card .title-persona-lead {
+    margin: 2px 0;
+  }
+  .title-card .title-standfirst {
+    font-size: var(--fs-sm) !important;
+    line-height: 1.24;
+    margin: 2px 0 0;
+  }
+  .title-card .sleeve-side {
+    flex-direction: row;
+    gap: var(--sp-0-75);
+    padding: var(--sp-0-5);
+  }
+  .title-card .ident-cap {
+    display: none;
+  }
+  .title-card .birt-portrait,
+  .title-card .tx-clock {
+    width: 52px;
+    height: 52px;
+  }
+  .title-card .stat-strip {
+    grid-template-columns: repeat(4, 1fr);
+    margin: var(--sp-0-5) 0;
+  }
+  .title-card .stat-strip > span {
+    padding: var(--sp-0-5) var(--sp-0-75);
+  }
+  .title-card .mode-row {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-1);
+    margin: var(--sp-0-5) 0;
+  }
+  .title-card .mode-card {
+    padding: var(--sp-0-5) var(--sp-1);
+    gap: 2px;
+  }
+  .title-card .btn-row {
+    margin-top: var(--sp-0-75);
+    gap: var(--sp-1);
+  }
+}
+
+/* ==========================================================================
+   REDUCED MOTION INVARIANT
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

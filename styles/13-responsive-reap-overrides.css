@@ -1,0 +1,250 @@
+/* ==========================================================================
+   ROUND 6c - title alignment. The BBC letter blocks carry their own bar, flush inside each block,
+   so bar and block always match. The title sits on one line wherever it fits, and the portrait and
+   clock fill the space to its right.
+   ========================================================================== */
+.bbc-blocks {
+  padding-bottom: 8px !important;
+  align-items: stretch;
+}
+.bbc-blocks::after {
+  display: none !important;
+}
+.bbc-blocks i,
+.bbc-blocks b {
+  position: relative;
+  overflow: visible;
+  box-sizing: border-box;
+  padding-bottom: 0;
+}
+.bbc-blocks i::after,
+.bbc-blocks b::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 3px);
+  bottom: auto;
+  height: 3.5px;
+  background: var(--bbc-blue);
+}
+.bbc-blocks i:nth-child(2)::after,
+.bbc-blocks b:nth-child(2)::after {
+  background: var(--bbc-red);
+}
+.bbc-blocks i:nth-child(3)::after,
+.bbc-blocks b:nth-child(3)::after {
+  background: var(--bbc-green);
+}
+.bbc-kicker-mark .bbc-blocks {
+  padding-bottom: 10px !important;
+}
+.bbc-kicker-mark .bbc-blocks i,
+.bbc-kicker-mark .bbc-blocks b {
+  padding-bottom: 0;
+}
+.bbc-kicker-mark .bbc-blocks i::after,
+.bbc-kicker-mark .bbc-blocks b::after {
+  top: calc(100% + 4px);
+  height: 4.5px;
+}
+body[data-skin='bbc97'] .bbc-blocks {
+  padding-bottom: 0 !important;
+}
+body[data-skin='bbc97'] .bbc-blocks i::after,
+body[data-skin='bbc97'] .bbc-blocks b::after {
+  display: none;
+}
+.title-card .sleeve-main {
+  container-type: inline-size;
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .title-card h1 {
+    flex-wrap: nowrap;
+    font-size: min(42px, 7.1cqw);
+    gap: 0 11px;
+  }
+  .title-card h1 > span {
+    margin: 0;
+    white-space: nowrap;
+  }
+  .title-card .title-sleeve {
+    align-items: stretch;
+  }
+  .title-card .sleeve-side {
+    align-self: stretch;
+    align-items: center;
+    padding: var(--sp-1);
+  }
+  .title-card .birt-portrait,
+  .title-card .tx-clock {
+    width: 120px;
+    height: 120px;
+  }
+}
+@media (min-width: 900px) {
+  .title-card .birt-portrait,
+  .title-card .tx-clock {
+    width: 150px;
+    height: 150px;
+  }
+}
+@media (max-width: 639px) {
+  .card {
+    padding-top: calc(var(--sp-1-5) + 4px);
+  }
+  .title-card .title-sleeve {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .title-card h1 {
+    flex-wrap: nowrap;
+    font-size: min(28px, 6.8cqw);
+    gap: 0 7px;
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+  }
+  .title-card h1 > span {
+    margin: 0;
+    white-space: nowrap;
+  }
+  .title-card h1 > span::after {
+    top: calc(100% + 4px);
+    height: 4.5px;
+  }
+  .title-card .sleeve-side {
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--sp-1-5);
+    padding: 6px;
+  }
+  .title-card .ident-cap {
+    display: none;
+  }
+  .title-card .birt-portrait,
+  .title-card .tx-clock {
+    width: 62px;
+    height: 62px;
+  }
+  .title-card .stat-strip > span {
+    padding: 4px 8px;
+  }
+  .title-card .mode-card {
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 639px) and (min-height: 820px) {
+  .title-card .ident-cap {
+    display: block;
+  }
+  .title-card .birt-portrait,
+  .title-card .tx-clock {
+    width: 104px;
+    height: 104px;
+  }
+}
+@media (min-width: 640px) and (max-height: 520px) {
+  .title-card h1 {
+    font-size: min(26px, 7.4cqw);
+  }
+  .title-card .sleeve-side {
+    padding: var(--sp-0-5);
+  }
+  .title-card .birt-portrait,
+  .title-card .tx-clock {
+    width: 52px;
+    height: 52px;
+  }
+  .title-card .ident-cap {
+    display: none;
+  }
+}
+@media (max-height: 460px) {
+  #topbar {
+    padding-top: 1px;
+    padding-bottom: 2px;
+  }
+  #topbar .bbc-blocks {
+    padding-bottom: 4px !important;
+  }
+  #topbar .bbc-blocks i::after,
+  #topbar .bbc-blocks b::after {
+    top: calc(100% + 1.5px);
+    height: 2.5px;
+  }
+}
+
+/* ==========================================================================
+   PERIPHERAL REAP & ON FIRE SALIENCE OVERRIDES
+   High-contrast gold/ember cues designed to register out of the corner of
+   the eye without shifting box geometry or overlapping sibling rail modules.
+   ========================================================================== */
+.streak-pips i.lit {
+  background: #ffd426;
+  border-color: #fff5b8;
+  color: #14181e;
+  box-shadow: 0 0 12px rgba(255, 212, 38, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+.streak-pips i.lit .px-ico {
+  opacity: 1;
+  filter: none;
+}
+
+#hud-ignition-box[data-streak='1'] {
+  border-color: rgba(255, 212, 38, 0.55);
+  background: linear-gradient(180deg, rgba(255, 212, 38, 0.12) 0%, rgba(42, 50, 58, 0.96) 100%);
+}
+#hud-ignition-box[data-streak='2'] {
+  border-color: #ffd426;
+  background: linear-gradient(180deg, rgba(255, 196, 0, 0.24) 0%, rgba(42, 50, 58, 0.96) 100%);
+  box-shadow: 0 0 16px rgba(255, 212, 38, 0.45);
+  animation: reapTwoPulse 0.7s ease-in-out infinite alternate;
+}
+#hud-ignition-box[data-reap-ready='true'] {
+  border-color: #ffd426;
+  background: linear-gradient(180deg, rgba(255, 212, 38, 0.28) 0%, rgba(42, 50, 58, 0.96) 100%);
+  box-shadow: 0 0 18px rgba(255, 212, 38, 0.65), inset 0 0 12px rgba(255, 212, 38, 0.25);
+}
+#hud-ignition-box[data-reap-ready='true'] .hud-module-head,
+#hud-ignition-box[data-reap-ready='true'] .hud-kicker {
+  color: #ffd426;
+}
+#hud-ignition-box[data-fire='true'] {
+  border-color: #ff7b00;
+  background: linear-gradient(180deg, rgba(255, 123, 0, 0.34) 0%, rgba(226, 35, 25, 0.24) 55%, rgba(42, 50, 58, 0.96) 100%);
+  box-shadow: 0 0 18px rgba(255, 110, 0, 0.65);
+}
+.onfire-badge {
+  background: linear-gradient(180deg, #ff7b00 0%, #e22319 100%);
+  border-color: #ffd426;
+  color: #fffbe6;
+  box-shadow: 0 0 12px rgba(255, 123, 0, 0.75);
+}
+
+body.in-match.touch-input #btn-reap.reap-hot {
+  background: linear-gradient(180deg, #fff5b8 0%, #ffd426 52%, #e69500 100%);
+  border-color: #fffbe6;
+  color: #14181e;
+  box-shadow: 0 5px 0 #7a4c00, 0 0 0 4px rgba(255, 212, 38, 0.65), 0 0 20px rgba(255, 212, 38, 0.75);
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  body.in-match.touch-input #btn-reap.reap-hot {
+    background: linear-gradient(180deg, #fff5b8 0%, #ffd426 50%, #f59e0b 52%, #d97706 100%);
+    color: #14181e;
+  }
+}
+
+@keyframes reapTwoPulse {
+  from { box-shadow: 0 0 10px rgba(255, 212, 38, 0.35); }
+  to { box-shadow: 0 0 20px rgba(255, 212, 38, 0.75); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud-ignition-box[data-streak='2'],
+  .onfire-badge {
+    animation: none;
+  }
+}
+

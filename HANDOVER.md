@@ -1,5 +1,24 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 7 December: Behaviour-Preserving `style.css` Split (`refactor/split-css` -> `main`)
+- **Split `style.css` (`5,608` lines, removed) into 14 contiguous stylesheets (`5,608` total lines) under `styles/`, preserving exact source/cascade order, `:root` overrides (`4` blocks), `@media` rules, and `@keyframes` without renaming selectors, deduping, or altering rules**:
+  - `styles/01-tokens-base.css` (`131` lines): core `:root` palette/type/spacing/layout tokens, scrollbar, `html`/`body`, `.hidden`/`[hidden]`.
+  - `styles/02-shell-controls.css` (`369` lines): `#app`, `#topbar`, `.bbc-ident`, `.fac-cat`, `.pill-bar`, `.licence-icon`, unified buttons, `:focus-visible`, selects, ranges, checkboxes.
+  - `styles/03-hud-stage-modules.css` (`781` lines): `#stage-wrap`, `#game-canvas`, `#hud-overlay`, scoreboards, `scorePop`, center chyron, spin/timed-strike/`ON FIRE` (`firePulse`), pickup chips.
+  - `styles/04-hud-side-rail.css` (`475` lines): `#hud-overlay[data-hud-layout='rail']` wide/compact side rails (`1440px`/`960px` breakpoint), telemetry & dossier modules.
+  - `styles/05-overlays-title.css` (`393` lines): `#screen-overlay`, `.card` (`cardEnter`), headers, `.btn-row`, stats grids, `.title-card`, sleeve, portrait, clock, mode selector.
+  - `styles/06-cloud-choices-settings.css` (`322` lines): `.interstitial-box`, `.cloud-card`, opponent/pickup `.choice-grid`/`.choice-card`, upgrades, settings rows, ball patterns, cloud conflict diff.
+  - `styles/07-guide-route-base.css` (`468` lines): `details`/`summary`, Quick Guide, Glossary, base Visual Roguelike Route Map styles.
+  - `styles/08-responsive-motion-base.css` (`503` lines): base responsive breakpoints (`pointer: coarse`, `720px`, `portrait` + `600px`, `440px`, landscape `520px`) and base `prefers-reduced-motion: reduce`.
+  - `styles/09-reap-grandstand-r2-r5.css` (`290` lines): `#btn-reap`, `--font-grand` (`:root` #2) + chrome headings, Round 2 HUD narration strip & glossary responsive rules, Round 5 route bevels (`ladder-pulse`) & `#flawless-banner`.
+  - `styles/10-bbc-slanted-shell.css` (`385` lines): Round 6 slanted BBC blocks identity (`:root` #3 `--bbc-blue`/`--bbc-red`/`--bbc-green`/`--slant`), cards, topbar, title & choice cards.
+  - `styles/11-bbc-slanted-hud.css` (`528` lines): Round 6 slanted HUD modules, run ladder act accents, settings, route map & touch REAP rules.
+  - `styles/12-skins-bbc97.css` (`200` lines): `.lead-quest`, `.skin-title-wrap`, `.vidiprinter` ticker (`vp-type`, `vp-blink`), and `body[data-skin='bbc97']` Gill Sans skin overrides.
+  - `styles/13-responsive-reap-overrides.css` (`250` lines): Round 6c flush per-letter `.bbc-blocks` bars + responsive title breakpoints (`640px`, `900px`, `639px`, `max-height: 520px`/`460px`), peripheral REAP & `ON FIRE` salience overrides (`reapTwoPulse`).
+  - `styles/14-typography-wcag-route.css` (`513` lines): typeface unification (`:root` #4 `--font-grand: var(--font-sans)`), `bbc97` font family overrides, `.vidiprinter` ticker exception, WCAG 2.2 AA contrast/focus, Route Map SVG schematic overhaul (`rm-flow`, `rm-ring-pulse`, `rm-halo-pulse`, `forced-colors`).
+- **Wiring & JS/logic untouched**: Replaced `<link rel="stylesheet" href="./style.css" />` in [`index.html`](index.html) with ordered `<link>` tags for `styles/01-tokens-base.css` through `styles/14-typography-wcag-route.css` (no build tool, no new dependencies, no JS/test changes; no service worker exists in repo).
+- **Verified**: `npm run test:all` passed (`37/37` checks on both baseline and `refactor/split-css`), deterministic before/after screenshot pixel comparison across 3 viewports (`1280x720`, `600x800`, `390x844`) x 7 states (`21` PNG pairs, `0 px` diff everywhere, `0` computed-style mismatches), adversarial pass (load order, hard refresh cache disabled, `prefers-reduced-motion: reduce`, `360x740`, touch REAP layout, `bbc97` skin), and independent concatenation integrity pass (`styles/*.css === HEAD:style.css` verbatim).
+
 ## 7 December: Behaviour-Preserving `main.js` Modularisation & Unified `test:all` (`refactor/split-main` -> `main`)
 - **Split `main.js` (`2979` -> `121` lines) by screen/responsibility without changing gameplay, saves, `style.css` (`5608` lines untouched), or `cloud.js`**:
   - [`ui-helpers.js`](ui-helpers.js) (`69` lines): `esc()`, `REDUCED_MOTION`, `SVG_ICONS`, `PICKUP_UI`, `narrationText()`, `scoreCallNames()`.

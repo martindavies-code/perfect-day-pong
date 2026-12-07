@@ -1,0 +1,200 @@
+/* ==========================================================================
+   ROUND 6 - SKINS. Default (bbc88) is the slanted look above. Beating Lou Reed unlocks bbc97.
+   ========================================================================== */
+.lead-quest {
+  display: inline-block;
+  margin-left: var(--sp-1);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.82em;
+  color: var(--bbc-red);
+}
+.skin-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: var(--sp-1) 0;
+}
+.skin-label {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  opacity: 0.75;
+}
+.skin-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--sp-1);
+}
+.skin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  padding: var(--sp-1);
+  clip-path: none;
+  border: 1px solid rgba(244, 246, 248, 0.16);
+}
+.skin-card span {
+  font-size: 12px;
+  opacity: 0.85;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.skin-card.sel {
+  box-shadow: inset 0 -4px 0 var(--bbc-blue);
+}
+.skin-card.locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.skin-section {
+  margin: var(--sp-1) 0;
+}
+.rebrand-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+/* Vidiprinter strip (default look only): black, monospaced, typed out a character at a time */
+.vidiprinter {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  background: #0b0d10;
+  color: #e9edf0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  padding: 6px var(--sp-1);
+  margin: var(--sp-1) 0;
+  overflow: hidden;
+  border-left: 5px solid var(--bbc-green);
+}
+.vp-tag {
+  flex: none;
+  color: #0b0d10;
+  background: #e9edf0;
+  padding: 0 6px;
+  font-weight: 700;
+}
+.vp-line {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  animation: vp-type 4.5s steps(60, end) both;
+}
+.vp-line::after {
+  content: '_';
+  animation: vp-blink 1s steps(1) infinite;
+}
+@keyframes vp-type { from { max-width: 0; } to { max-width: 100%; } }
+@keyframes vp-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .vp-line, .vp-line::after { animation: none; }
+}
+
+/* ---- 1997 rebrand: upright boxes, Gill Sans, no stripes ---- */
+body[data-skin='bbc97'] {
+  --slant: 0deg;
+  --font-sans: 'Gill Sans', 'Gill Sans MT', 'Gill Sans Nova', Calibri, 'Trebuchet MS', sans-serif;
+  --charcoal: #1a1a1a;
+  --tri: none;
+  --tri-rule: none;
+  --act-accent: var(--bbc-red);
+  background: linear-gradient(180deg, #202020 0%, #0d0d0d 100%);
+}
+body[data-skin='bbc97'] * {
+  --sl: 0px !important;
+  font-style: normal !important;
+  /* Gill Sans MT on Windows loses the space after commas and full stops when kerned. */
+  font-kerning: none;
+  font-feature-settings: 'kern' 0;
+}
+body[data-skin='bbc97'] #topbar {
+  background: #111111;
+}
+body[data-skin='bbc97'] #topbar::after,
+body[data-skin='bbc97'] .bbc-blocks::after,
+body[data-skin='bbc97'] .title-card h1 > span::after,
+body[data-skin='bbc97'] .vidiprinter,
+body[data-skin='bbc97'] .lead-quest::before {
+  display: none;
+}
+body[data-skin='bbc97'] #topbar::after {
+  display: block;
+  height: 2px;
+  background: #f7f7f7;
+}
+body[data-skin='bbc97'] .bbc-blocks {
+  padding-bottom: 0 !important;
+}
+body[data-skin='bbc97'] .bbc-blocks i,
+body[data-skin='bbc97'] .bbc-blocks b {
+  background: #000000;
+  box-shadow: inset 0 0 0 2px #f7f7f7;
+  transform: none;
+  font-weight: 700;
+}
+body[data-skin='bbc97'] .title-card h1 > span {
+  padding-bottom: 0.14em;
+  background: #000000;
+  box-shadow: inset 0 0 0 2px #f7f7f7;
+  transform: none;
+}
+body[data-skin='bbc97'] .title-card h1 > span::after {
+  display: none;
+}
+body[data-skin='bbc97'] .lead-quest {
+  color: #f7f7f7;
+}
+body[data-skin='bbc97'] .card::before,
+body[data-skin='bbc97'] .card::after {
+  background: none;
+}
+body[data-skin='bbc97'] button,
+body[data-skin='bbc97'] .pill-bar,
+body[data-skin='bbc97'] .hud-tag,
+body[data-skin='bbc97'] .fac-cat,
+body[data-skin='bbc97'] .mode-card,
+body[data-skin='bbc97'] .skin-card,
+body[data-skin='bbc97'] .mech-sum-tag,
+body[data-skin='bbc97'] .reap-pad,
+body[data-skin='bbc97'] #btn-reap {
+  clip-path: none !important;
+  border-radius: 0;
+  transform: none;
+}
+body[data-skin='bbc97'] button.primary {
+  background: #f7f7f7;
+  color: #000000;
+  box-shadow: none;
+}
+body[data-skin='bbc97'] .skin-card.sel,
+body[data-skin='bbc97'] .mode-card.sel,
+body[data-skin='bbc97'] .mode-card.selected {
+  box-shadow: inset 0 0 0 2px #f7f7f7;
+}
+body[data-skin='bbc97'] .hud-module-head {
+  clip-path: none;
+  border-image: none;
+  border-bottom: 2px solid #f7f7f7;
+}
+body[data-skin='bbc97'] .flawless-banner,
+body[data-skin='bbc97'] #flawless-banner {
+  clip-path: none;
+}
+body[data-skin='bbc97'] .title-card h1 > span,
+body[data-skin='bbc97'] .bbc-blocks i,
+body[data-skin='bbc97'] .bbc-blocks b,
+body[data-skin='bbc97'] .bbc-kicker-mark .bbc-blocks i,
+body[data-skin='bbc97'] .bbc-kicker-mark .bbc-blocks b {
+  color: #f7f7f7;
+  text-shadow: none;
+}
+body[data-skin='bbc97'] .title-card h1 > span {
+  -webkit-text-fill-color: #f7f7f7;
+}
+
