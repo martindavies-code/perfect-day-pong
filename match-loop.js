@@ -68,6 +68,7 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
   let flawlessTimer = 0;
   let idleBallQuat = createBallOrientation();
   let frameErrorCount = 0;
+  let lastIdleRenderKey = '';
 
   function commentNames(m) {
     const n = scoreCallNames(m);
@@ -79,6 +80,17 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
     if (!res) return;
     m.announcer = append ? `${m.announcer} ${res.text}` : res.text;
     scoreAnnouncer.say(res.text, { queue });
+  }
+
+  function handleOnFireActivation(m) {
+    diagLog('match', 'on fire activated', `streak ${m.timed.streak}`);
+    const fireLine = commentary.onFire(commentNames(m));
+    if (fireLine) {
+      scoreAnnouncer.say(fireLine.text, { queue: false });
+      m.announcer = `ON FIRE! ${fireLine.text}`;
+    } else {
+      m.announcer = 'ON FIRE! HE\'S ON FIRE! Blazing returns!';
+    }
   }
 
   function createMatchTelemetry(run, oppDef, mode, pickups, up, startTempoIdx) {
@@ -123,7 +135,7 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
       inputCounts: { mouse: 0, touch: 0, keyboard: 0, gamepad: 0 },
       swipe: { maxSpeed: 0, clampedCount: 0 },
       pointerLock: { attempts: 0, acquired: 0, unlockedMidPlay: 0 },
-      perf: { frames: 0, dtSumMs: 0, dtMaxMs: 0, slow25ms: 0, hitch40ms: 0 },
+      perf: { frames: 0, dtSumMs: 0, dtMaxMs: 0, slow25ms: 0, hitch40ms: 0, skipNextPerfSample: true },
       pauses: 0,
       flushed: false,
     };
@@ -311,6 +323,8 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
       gravityY: ROOM.defaultGravityY,
       bowieGravityShifted: false,
       hueyShiftedThisFlight: false,
+      hasMouseSample: false,
+      lastLouPhase: 1,
       isWarmPhase: false,
       flashes: [],
       particles: [],
@@ -345,6 +359,8 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
     syncAudioTrack();
     syncHudLayout();
     updateHud();
+    accumulator = 0;
+    lastTime = performance.now();
   }
 
   function showFlawlessBanner() {
@@ -375,6 +391,7 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
     m.rallyHits = 0;
     m.ballTrail = [];
     m.stickyTimer = 0;
+    m.hasMouseSample = false;
     m.hueyShiftedThisFlight = false;
     m.laurieShiftedThisFlight = false;
     m.ai.wasApproaching = false;
@@ -609,6 +626,10 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
     ctx.screen = 'playing';
     accumulator = 0;
     lastTime = performance.now();
+    if (ctx.matchState) {
+      ctx.matchState.hasMouseSample = false;
+      if (ctx.matchState.telemetry) ctx.matchState.telemetry.skipNextPerfSample = true;
+    }
     syncAudioTrack();
     diagLog('ui', 'resume', { via });
     ctx.renderOverlay();
@@ -692,7 +713,10 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
           spawnParticles((Math.random() - 0.5) * 7, 2.3, 2 + Math.random() * 12, '#ffffff', 1);
         }
       }
-      syncAudioTrack();
+      if (lp.phase !== m.lastLouPhase) {
+        m.lastLouPhase = lp.phase;
+        syncAudioTrack();
+      }
     }
 
     const idleTarget = computeOpponentIdleTarget(m.oppDef, m.score, m.elapsed);
@@ -794,11 +818,10 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
                   tel.timed.deltasMs.push(Math.round((prevClickAt - m.elapsed) * 1000));
                 }
               }
-              m.announcer = res.firedUp ? 'ON FIRE! HE\'S ON FIRE! Blazing returns!' : 'Reap! Faster return!';
               if (res.firedUp) {
-                diagLog('match', 'on fire activated', `streak ${m.timed.streak}`);
-                const fireLine = commentary.onFire(commentNames(m));
-                if (fireLine) { scoreAnnouncer.say(fireLine.text, { queue: false }); m.announcer = `ON FIRE! ${fireLine.text}`; }
+                handleOnFireActivation(m);
+              } else {
+                m.announcer = 'Reap! Faster return!';
               }
               triggerReapFeedback(m, ev.x, ev.y, ev.z, res);
             } else if (res.mistimed) {
@@ -993,26 +1016,32 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
     const activePattern = resolveActiveBallPattern(getEffectiveSaveDoc(ctx));
 
     if (ctx.screen === 'playing' && ctx.matchState) {
+      lastIdleRenderKey = '';
       const m = ctx.matchState;
       const tel = m.telemetry;
       if (tel) {
-        tel.perf.frames += 1;
-        tel.perf.dtSumMs += rawFrameMs;
-        if (rawFrameMs > tel.perf.dtMaxMs) tel.perf.dtMaxMs = rawFrameMs;
-        if (rawFrameMs > 25) tel.perf.slow25ms += 1;
-        if (rawFrameMs > 40) tel.perf.hitch40ms += 1;
-        if (inp.method in tel.inputCounts) tel.inputCounts[inp.method] += 1;
+        if (tel.skipNextPerfSample) {
+          tel.skipNextPerfSample = false;
+        } else {
+          tel.perf.frames += 1;
+          tel.perf.dtSumMs += rawFrameMs;
+          if (rawFrameMs > tel.perf.dtMaxMs) tel.perf.dtMaxMs = rawFrameMs;
+          if (rawFrameMs > 25) tel.perf.slow25ms += 1;
+          if (rawFrameMs > 40) tel.perf.hitch40ms += 1;
+          if (inp.method in tel.inputCounts) tel.inputCounts[inp.method] += 1;
+        }
       }
       if (inp.mode === 'absolute') {
         const prevPx = m.playerPaddle.x;
         const prevPy = m.playerPaddle.y;
         applyMouseSample(m.playerPaddle, inp, clampedDt);
-        if (tel) {
+        if (tel && m.phase === 'rally' && m.hasMouseSample) {
           const swEl = Math.max(clampedDt, 1 / 240);
           const rawSw = Math.hypot((m.playerPaddle.x - prevPx) / swEl, (m.playerPaddle.y - prevPy) / swEl);
           if (rawSw > tel.swipe.maxSpeed) tel.swipe.maxSpeed = rawSw;
           if (rawSw > 24.001) tel.swipe.clampedCount += 1;
         }
+        m.hasMouseSample = true;
       }
       accumulator += clampedDt;
       while (accumulator >= FIXED_DT) {
@@ -1028,22 +1057,40 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
       audio.updateBallVoice({ x: 0, y: 0, z: 8, vx: 0, vy: 0, vz: 0 }, false);
       if (ctx.matchState) {
         ctx.matchState.ballPattern = activePattern;
-        renderer.renderMatch(ctx.matchState);
+        const idleKey = `m:${ctx.screen}:${activePattern}:${document.body.dataset.skin || ''}|${els.canvas?.width || 0}x${els.canvas?.height || 0}:${ctx.matchState.elapsed}:${ctx.matchState.oppDef?.id}:${ctx.matchState.oppDef?.act}`;
+        if (idleKey !== lastIdleRenderKey) {
+          lastIdleRenderKey = idleKey;
+          renderer.renderMatch(ctx.matchState);
+        }
+      } else if (REDUCED_MOTION) {
+        const idleKey = `i:${ctx.screen}:${activePattern}:${document.body.dataset.skin || ''}|${els.canvas?.width || 0}x${els.canvas?.height || 0}`;
+        if (idleKey !== lastIdleRenderKey) {
+          lastIdleRenderKey = idleKey;
+          renderer.renderMatch({
+            ball: createBall({ x: 0, y: 0.3, z: 12 }),
+            ballQuat: idleBallQuat,
+            ballPattern: activePattern,
+            playerPaddle: createPaddle(),
+            opponentPaddle: createPaddle(),
+            reducedMotion: true,
+          });
+        }
       } else {
-        stepBallOrientation(idleBallQuat, PREVIEW_SPIN_BALL, clampedDt * 0.55, { reducedMotion: REDUCED_MOTION });
+        lastIdleRenderKey = '';
+        stepBallOrientation(idleBallQuat, PREVIEW_SPIN_BALL, clampedDt * 0.55, { reducedMotion: false });
         renderer.renderMatch({
           ball: createBall({ x: Math.sin(now * 0.001) * 1.5, y: 0.3, z: 8 + Math.cos(now * 0.001) * 4 }),
           ballQuat: idleBallQuat,
           ballPattern: activePattern,
           playerPaddle: createPaddle(),
           opponentPaddle: createPaddle(),
-          reducedMotion: REDUCED_MOTION,
+          reducedMotion: false,
         });
       }
       renderSettingsBallPreview(ctx, clampedDt);
     }
 
-    updateHud();
+    updateHud(activePattern);
   }
 
   return {
@@ -1053,6 +1100,7 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
     beginCurrentMatch,
     launchServe,
     syncAudioTrack,
+    handleOnFireActivation,
     triggerReapFeedback,
     releaseStickyBall,
     pauseMatch,

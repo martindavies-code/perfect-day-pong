@@ -28,6 +28,8 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
   let ballFilter = null;
   let ballGain = null;
   let ballPanner = null;
+  let ballVoiceActive = false;
+  let musicDuckedForBall = false;
 
   // Sequencer state
   let seqTimer = null;
@@ -428,6 +430,8 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     ballGain.connect(ballPanner.node);
     (ballPanner.outNode || ballPanner.node).connect(sfxBus);
     ballOsc.start();
+    ballVoiceActive = false;
+    musicDuckedForBall = false;
   }
 
   function rebuildBallPannerIfNeeded() {
@@ -451,9 +455,17 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     rebuildBallPannerIfNeeded();
     const t = ctx.currentTime;
     if (!active) {
-      ballGain.gain.setTargetAtTime(0.0001, t, 0.04);
+      if (ballVoiceActive) {
+        ballVoiceActive = false;
+        ballGain.gain.setTargetAtTime(0.0001, t, 0.04);
+      }
+      if (musicDuckedForBall) {
+        musicDuckedForBall = false;
+        musicDuckGain.gain.setTargetAtTime(1.0, t, 0.14);
+      }
       return;
     }
+    ballVoiceActive = true;
     positionSpatialNode(ballPanner, ball.x, ball.y, ball.z, false);
     const dist = Math.hypot(ball.x, ball.y, ball.z - ROOM.cameraZ);
     const doppler = computeDopplerRate(
@@ -468,10 +480,10 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     ballFilter.frequency.setTargetAtTime(520 + nearFactor * 2600, t, 0.025);
     ballGain.gain.setTargetAtTime(0.032 + nearFactor * 0.055, t, 0.025);
 
-    if (ball.vz < 0 && dist < 7.0) {
-      musicDuckGain.gain.setTargetAtTime(0.66, t, 0.02);
-    } else {
-      musicDuckGain.gain.setTargetAtTime(1.0, t, 0.14);
+    const wantDuck = ball.vz < 0 && dist < 7.0;
+    if (wantDuck !== musicDuckedForBall) {
+      musicDuckedForBall = wantDuck;
+      musicDuckGain.gain.setTargetAtTime(wantDuck ? 0.66 : 1.0, t, wantDuck ? 0.02 : 0.14);
     }
   }
 

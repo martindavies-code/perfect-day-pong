@@ -53,6 +53,7 @@ const STEPS = [
   ['touch.test.mjs', ['tests/touch.test.mjs']],
   ['failure-paths.mjs', ['tests/failure-paths.mjs']],
   ['module-boundaries.test.mjs', ['tests/module-boundaries.test.mjs']],
+  ['perf-diagnostics-regressions.test.mjs', ['tests/perf-diagnostics-regressions.test.mjs']],
   ['skins.test.mjs', ['tests/skins.test.mjs']],
   ['round5.mjs desktop', ['tests/round5.mjs', 'desktop']],
   ['round5.mjs touch', ['tests/round5.mjs', 'touch']],
