@@ -249,10 +249,13 @@
 - Verification: `npm test` (13 suites) and `CHROME_PATH=... node tests/ui-progression.test.mjs` both pass. Before/after screenshots taken on desktop (1280x800) and narrow (480x800) across title, upgrades, settings, opponent select, gameplay and pause. Live site checked read-only after publish.
 - Not done: no new fonts (system stack retained), no animation additions, no gameplay-side art (opponent bat motifs unchanged). Parked local-only branches on other machines were not available; everything here builds on merged main.
 
+## 7 December: Silent tests
+- Browser test scripts now install `tests/test-silence.mjs` (stubs `speechSynthesis`, routes real-time AudioContext output through a 0-gain sink; OfflineAudioContext untouched). `tests/test-silence-guard.test.mjs` fails if any browser script omits `--headless=new`, `--mute-audio` or `applySilence`.
+
 ## Current state and safe workflow
 - Live game: https://martindavies-code.github.io/perfect-day-pong/
 - Repository: https://github.com/martindavies-code/perfect-day-pong
-- Before editing, fetch origin, inspect git status and remote branches, and fast-forward main. Do not work from an older Drive download or overwrite unpushed work. The Drive folder is a source snapshot, not a second development branch.
+- Before editing, fetch origin, inspect git status and remote branches, and fast-forward main. GitHub is the source of truth. Do not copy or mirror this repo to Google Drive.
 - Serve the repository root with `python -m http.server 8000`, then open http://localhost:8000.
 - Keep cloud play to one active session. Read-before-write is not atomic. Continue Run is device-local and restarts the current match at 0-0; Google sync carries career progress and settings, not an active run.
 
