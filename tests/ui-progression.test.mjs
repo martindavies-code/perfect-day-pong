@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
+import { applySilence } from './test-silence.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SCREENSHOT_DIR = process.env.PDP_SCREENSHOT_DIR || '';
@@ -143,6 +144,7 @@ try {
   await cdp.send('Page.enable');
   await cdp.send('Runtime.enable');
   await cdp.send('Network.enable');
+  await applySilence((m, p) => cdp.send(m, p));
 
   // Inject test-only Google GIS / Drive stub inside this isolated browser context
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', {

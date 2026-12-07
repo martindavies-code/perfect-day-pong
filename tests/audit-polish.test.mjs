@@ -30,6 +30,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
+import { applySilence } from './test-silence.mjs';
 import { ROOM } from '../logic.js';
 import { courtFrame } from '../playtest.js';
 
@@ -160,6 +161,7 @@ try {
   await cdp.send('Page.enable');
   await cdp.send('Runtime.enable');
   await cdp.send('Network.enable');
+  await applySilence((m, p) => cdp.send(m, p));
 
   const evalJs = async (expression) => {
     const res = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
