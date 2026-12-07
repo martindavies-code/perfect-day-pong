@@ -128,7 +128,7 @@ const browserPath = findBrowser();
 const { server, baseUrl } = await startStaticServer();
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pdp-touch-test-'));
 const debugPort = 9241;
-const chrome = spawn(browserPath, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${userDataDir}`, 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(browserPath, ['--headless=new', '--mute-audio', '--disable-gpu', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${userDataDir}`, 'about:blank'], { stdio: 'ignore' });
 
 try {
   const cdp = await connectCdp(await getWsUrl(debugPort));

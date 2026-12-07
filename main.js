@@ -2802,7 +2802,7 @@ function stepFixed(dt, inp) {
         m.secondChanceLeft -= 1;
         if (tel) tel.secondChanceUsed = true;
         m.announcer = `Second Chance! Point replayed. ${getScoreCall(m.score, scoreCallNames(m))}`;
-        scoreAnnouncer.say(getSpokenScoreCall(m.score, scoreCallNames(m)));
+        scoreAnnouncer.say(`Second chance. ${getSpokenScoreCall(m.score, scoreCallNames(m))}`);
         m.phase = 'awaiting_serve';
         m.serveAutoTimer = 0.85;
         m.ball = createBall({ x: 0, y: 0.2, z: m.score.server === 'player' ? 0.8 : ROOM.opponentZ - 0.8, vz: 0 });

@@ -22,8 +22,10 @@ export function createScoreAnnouncer(getSettings, isMuted, env = globalThis) {
   let lastStatus = 'none yet';
   let primed = false;
   let delayTimer = 0;
+  const pendingQueue = [];
   const held = new Set(); // keep utterances referenced: Chrome can garbage-collect a speaking one and go silent
   function cancel() {
+    pendingQueue.length = 0;
     try { if (delayTimer) { clearTimeout(delayTimer); delayTimer = 0; } synth?.cancel(); } catch {}
   }
   function onVisibility() { if (env.document?.hidden) cancel(); }
@@ -37,7 +39,11 @@ export function createScoreAnnouncer(getSettings, isMuted, env = globalThis) {
       try { const u = new env.SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch {}
     }
   }
-  function busy() { try { return !!(delayTimer || synth?.speaking || synth?.pending); } catch { return false; } }
+  function busy() { try { return !!(delayTimer || pendingQueue.length || synth?.speaking || synth?.pending); } catch { return false; } }
+  function flushPending() {
+    const items = pendingQueue.splice(0, pendingQueue.length);
+    for (const item of items) speakNow(item);
+  }
   function speakNow(text) {
     try {
       try { synth.resume?.(); } catch {}
@@ -76,10 +82,16 @@ export function createScoreAnnouncer(getSettings, isMuted, env = globalThis) {
       const wasBusy = busy();
       cancel();
       if (wasBusy) {
-        // Chrome drops a speak() made in the same tick as cancel(), so wait a moment after cancelling.
-        delayTimer = setTimeout(() => { delayTimer = 0; speakNow(text); }, 60);
+        // Chrome drops a speak() made in the same tick as cancel(), so queue behind the 60ms settle timer in FIFO order.
+        pendingQueue.push(text);
+        delayTimer = setTimeout(() => { delayTimer = 0; flushPending(); }, 60);
         return true;
       }
+      return speakNow(text);
+    }
+    if (delayTimer) {
+      if (pendingQueue.length < 3) pendingQueue.push(text);
+      return true;
     }
     return speakNow(text);
   }

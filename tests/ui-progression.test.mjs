@@ -130,6 +130,7 @@ const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pdp-ui-test-'));
 const debugPort = 9239;
 const chrome = spawn(browserPath, [
   '--headless=new',
+  '--mute-audio',
   '--disable-gpu',
   `--remote-debugging-port=${debugPort}`,
   `--user-data-dir=${userDataDir}`,

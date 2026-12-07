@@ -1,5 +1,15 @@
 # HANDOVER.md - Perfect Day Pong
 
+## 7 December: Crisp Umpire Voiceover, 90s UK TV Commentary & Silent Tests (`feat/voiceover-commentary-and-quiet-tests` -> `main`)
+- **Score voiceover & announcer queue (`playtest.js`, `announcer.js`, `main.js`, `tests/playtest.test.mjs`)**:
+  - Updated `getScoreCall` and `getSpokenScoreCall` so numeric scores always read concisely **Birt-first** in classic umpire phrasing (`"Forty, fifteen."`, `"Fifteen, love."`, `"Thirty all."`) without repeating names or duplicating `"Match point"` on voice.
+  - Fixed `announcer.js` `pendingQueue` + `flushPending()` ordering across the 60ms cancel-settle timer so queued commentary (`{ queue: true }`) always speaks in strict FIFO order after the score call instead of jumping ahead or dropping during busy speech cancellation; added clear `"Second chance."` prefix on Second Chance replays.
+- **1990s UK TV bigwig commentary (`commentary.js`, `tests/commentary.test.mjs`)**:
+  - Kept all existing commentary lines intact and added 15 1990s UK broadcast bigwig references across the banks (Michael Grade, Greg Dyke, Alan Yentob, Will Wyatt, Michael Jackson at Channel 4, Marmaduke Hussey, Sir Christopher Bland, Chris Smith, Sam Chisholm, Rupert Murdoch), plus full-bank cycling before reset (`set.size >= bank.length`) and `.replaceAll`.
+- **Quiet headless tests (`tests/*.mjs`)**:
+  - Added `--mute-audio` to every headless Chromium launcher across all 11 browser test/render runners so `npm test`, `npm run test:ui`, and `npm run test:skins` run completely silently while still testing `AudioContext` and `OfflineAudioContext`.
+- **Verified**: `npm test` (all 19 suites including `playtest.test.mjs`, `commentary.test.mjs` FIFO check, and `chiptune.test.mjs`), `npm run test:ui` (`0 violations, 0 errors`), and `npm run test:skins` (`skins ok`).
+
 ## 7 December: Live Mid-Run Stats & Dolby Atmos Spatial Mode (`feat/midrun-stats-and-atmos` -> `main`)
 - **Live mid-run career stats & unlocks (`logic.js`, `main.js`, `tests/ball-patterns.test.mjs`)**:
   - Added `committedMatchesWon`, `committedPointsScored`, and `committedLouReedWin` tracking on `runState` so `finishMatch()` commits match wins, points, and Lou Reed victories into `saveDoc.stats` immediately without double-counting at run end.
