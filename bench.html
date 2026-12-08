@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#232a31" />
+  <title>Perfect Day Pong 3D — Renderer Benchmark (2D vs 3D vs Bloom)</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles/01-tokens-base.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #14191f;
+      color: #f4f6f8;
+      font-family: 'Helvetica Neue', Arial, system-ui, sans-serif;
+      overflow: hidden;
+    }
+    #bench-app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    #bench-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 240px;
+      background: #1b2127;
+      overflow: hidden;
+    }
+    #canvas-2d, #canvas-3d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hidden { display: none !important; }
+    #bench-panel {
+      position: relative;
+      z-index: 4;
+      background: rgba(18, 23, 29, 0.94);
+      border-top: 2px solid #1c95da;
+      padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 52vh;
+      overflow-y: auto;
+    }
+    .bench-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .bench-title {
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-right: auto;
+      color: #bfe0f5;
+    }
+    button.b-btn {
+      appearance: none;
+      border: 1.5px solid #485868;
+      background: #222b34;
+      color: #f4f6f8;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 11px;
+      border-radius: 3px;
+      cursor: pointer;
+      min-height: 36px;
+    }
+    button.b-btn.active {
+      background: #1c95da;
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+    button.b-btn.fire-on {
+      background: #d95d00;
+      border-color: #ffd426;
+      color: #ffffff;
+    }
+    button.b-btn.primary {
+      background: #01ae42;
+      border-color: #b7f7cc;
+      color: #06140c;
+    }
+    button.b-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 6px;
+      font-size: 12px;
+    }
+    .metric-cell {
+      background: #1a2128;
+      border: 1px solid #2f3b47;
+      padding: 5px 8px;
+      border-radius: 3px;
+    }
+    .metric-cell span {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #9cb0c2;
+      letter-spacing: 0.04em;
+    }
+    .metric-cell strong {
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+    table.cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    table.cmp-table th, table.cmp-table td {
+      border: 1px solid #2e3a46;
+      padding: 4px 6px;
+      text-align: left;
+    }
+    table.cmp-table th {
+      background: #1d252d;
+      color: #9cb0c2;
+      font-size: 11px;
+    }
+    #bench-note {
+      font-size: 11px;
+      color: #b6c4d1;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div id="bench-app">
+    <div id="bench-stage">
+      <canvas id="canvas-2d" class="hidden"></canvas>
+      <canvas id="canvas-3d"></canvas>
+    </div>
+
+    <div id="bench-panel">
+      <div class="bench-row">
+        <span class="bench-title">PDP3D Renderer Benchmark</span>
+        <button class="b-btn" data-mode="2d">2D Canvas</button>
+        <button class="b-btn" data-mode="3d-nobloom">3D (No Bloom)</button>
+        <button class="b-btn active" data-mode="3d-bloom">3D (Bloom)</button>
+        <button class="b-btn primary" id="btn-auto-bench">Auto-Bench All 3</button>
+        <button class="b-btn" id="btn-toggle-fire">ON FIRE: ON</button>
+        <button class="b-btn" id="btn-cycle-scene">Scene: Act I</button>
+        <button class="b-btn" id="btn-copy-report">Copy Report</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-cell"><span>Active Mode</span><strong id="m-mode">3D (Bloom)</strong></div>
+        <div class="metric-cell"><span>Init / Load</span><strong id="m-init">-</strong></div>
+        <div class="metric-cell"><span>FPS (1s avg)</span><strong id="m-fps">-</strong></div>
+        <div class="metric-cell"><span>Avg Frame</span><strong id="m-avg">-</strong></div>
+        <div class="metric-cell"><span>P95 Frame</span><strong id="m-p95">-</strong></div>
+        <div class="metric-cell"><span>Max Frame</span><strong id="m-max">-</strong></div>
+        <div class="metric-cell"><span>Backing px</span><strong id="m-px">-</strong></div>
+      </div>
+
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>Mode</th>
+            <th>Init (ms)</th>
+            <th>FPS</th>
+            <th>Avg (ms)</th>
+            <th>P95 (ms)</th>
+            <th>Frames</th>
+          </tr>
+        </thead>
+        <tbody id="cmp-body">
+          <tr><td>2D Canvas</td><td id="r-2d-init">-</td><td id="r-2d-fps">-</td><td id="r-2d-avg">-</td><td id="r-2d-p95">-</td><td id="r-2d-n">-</td></tr>
+          <tr><td>3D (No Bloom)</td><td id="r-3dn-init">-</td><td id="r-3dn-fps">-</td><td id="r-3dn-avg">-</td><td id="r-3dn-p95">-</td><td id="r-3dn-n">-</td></tr>
+          <tr><td>3D (Bloom)</td><td id="r-3db-init">-</td><td id="r-3db-fps">-</td><td id="r-3db-avg">-</td><td id="r-3db-p95">-</td><td id="r-3db-n">-</td></tr>
+        </tbody>
+      </table>
+
+      <div id="bench-note">
+        Bloom cost: <strong id="m-bloom-cost">run Auto-Bench or switch 3D modes</strong> · GPU: <span id="m-gpu">-</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
+  <script type="module" src="./bench.js"></script>
+</body>
+</html>

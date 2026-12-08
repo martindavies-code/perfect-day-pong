@@ -1,4 +1,4 @@
-// On-device diagnostic logging for Perfect Day Pong.
+// On-device diagnostic logging for Perfect Day Pong 3D.
 //
 // Privacy and performance rules:
 // - Ring buffer of at most MAX_ENTRIES entries in memory; errors also persist
@@ -9,11 +9,16 @@
 // - Nothing is uploaded anywhere. Export is a manual user action in Settings.
 // - No per-frame logging; breadcrumbs fire on state transitions only.
 
+export const DIAG_STORAGE_KEYS = Object.freeze({
+  errors: 'pdp3d-diagnostics-errors',
+  matches: 'pdp3d-diagnostics-matches',
+});
+
 const MAX_ENTRIES = 200;
 const MAX_MESSAGE = 300;
-const PERSIST_KEY = 'pdp-diagnostics-errors';
+const PERSIST_KEY = DIAG_STORAGE_KEYS.errors;
 const MAX_PERSISTED = 50;
-const PERSIST_MATCHES_KEY = 'pdp-diagnostics-matches';
+const PERSIST_MATCHES_KEY = DIAG_STORAGE_KEYS.matches;
 const MAX_MATCHES = 30;
 
 const buffer = [];
@@ -283,7 +288,7 @@ export function initDiagnostics() {
 export function exportDiagnosticsJson(buildId) {
   const matches = getMatchesForExport();
   return JSON.stringify({
-    app: 'perfect-day-pong',
+    app: 'perfect-day-pong-3d',
     build: buildId || 'unknown',
     exportedAt: new Date().toISOString(),
     env: diagEnv,

@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <title>PERFECT DAY PONG: BBC / ROOM 10</title>
+  <title>PERFECT DAY PONG 3D: BBC / ROOM 10</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23232a31'/%3E%3Cpath d='M5.5 5h7.5l-3.5 14h-7.5z' fill='%23f4f6f8'/%3E%3Cpath d='M14.5 5h7.5l-3.5 14h-7.5z' fill='%23f4f6f8'/%3E%3Cpath d='M23.5 5h7.5l-3.5 14h-7.5z' fill='%23f4f6f8'/%3E%3Cpath d='M1.4 22h7.5l-.9 3.5h-7.5z' fill='%230081cc'/%3E%3Cpath d='M10.4 22h7.5l-.9 3.5h-7.5z' fill='%23e22319'/%3E%3Cpath d='M19.4 22h7.5l-.9 3.5h-7.5z' fill='%2301ae42'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles/01-tokens-base.css" />
   <link rel="stylesheet" href="./styles/02-shell-controls.css" />
@@ -246,6 +246,14 @@
     </main>
   </div>
 
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

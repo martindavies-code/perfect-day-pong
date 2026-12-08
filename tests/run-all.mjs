@@ -30,6 +30,8 @@ const baseEnv = chromePath ? { ...process.env, CHROME_PATH: chromePath } : { ...
 const STEPS = [
   ['test-silence-guard.test.mjs', ['tests/test-silence-guard.test.mjs']],
   ['logic.test.js', ['tests/logic.test.js']],
+  ['save-isolation.test.mjs', ['tests/save-isolation.test.mjs']],
+  ['renderer-3d.test.mjs', ['tests/renderer-3d.test.mjs']],
   ['winpath.sim.mjs', ['tests/winpath.sim.mjs']],
   ['7-winpath.sim.mjs', ['tests/7-winpath.sim.mjs']],
   ['cloud-safety.test.mjs', ['tests/cloud-safety.test.mjs']],
@@ -69,7 +71,7 @@ const STEPS = [
   ['r6-shots.mjs phone (bbc97)', ['tests/r6-shots.mjs', 'phone'], { PDP_SKIN: 'bbc97' }],
 ];
 
-console.log(`Running all ${STEPS.length} Perfect Day Pong checks...`);
+console.log(`Running all ${STEPS.length} Perfect Day Pong 3D checks...`);
 for (const [label, args, extraEnv] of STEPS) {
   console.log(`\n=== [test:all] ${label} ===`);
   const res = spawnSync(process.execPath, args, {

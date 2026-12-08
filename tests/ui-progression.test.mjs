@@ -178,7 +178,7 @@ try {
             return new Response(JSON.stringify(window.__pdpMockRemote), { status: 200, headers: { 'Content-Type': 'application/json' } });
           }
           return new Response(JSON.stringify({
-            files: window.__pdpMockRemote ? [{ id: 'mock-file-id', name: 'perfect-day-pong-save.json', md5Checksum: window.__pdpMockVersion }] : []
+            files: window.__pdpMockRemote ? [{ id: 'mock-file-id', name: 'perfect-day-pong-3d-save.json', md5Checksum: window.__pdpMockVersion }] : []
           }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
         return origFetch(url, opts);
@@ -190,7 +190,7 @@ try {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Page.navigate', { url: `${baseUrl}/` });
   await new Promise((r) => setTimeout(r, 700));
-  assert.equal(await evalJs(cdp, 'document.querySelector("h1")?.textContent'), 'Perfect Day Pong');
+  assert.equal(await evalJs(cdp, 'document.querySelector("h1")?.textContent'), 'Perfect Day Pong 3D');
   const startFoldExpr = `(() => { const r = document.getElementById('btn-new-run').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()`;
   assert.equal(await evalJs(cdp, startFoldExpr), true, 'Start New Run stays above the fold at 1280x720');
 
@@ -241,9 +241,9 @@ try {
   // 4. Genuine diverged conflict wording (CONFLICT)
   await evalJs(cdp, `
     (() => {
-      const s = JSON.parse(localStorage.getItem('pdp_save_v1'));
+      const s = JSON.parse(localStorage.getItem('pdp3d_save_v1'));
       s.revision += 1;
-      localStorage.setItem('pdp_save_v1', JSON.stringify(s));
+      localStorage.setItem('pdp3d_save_v1', JSON.stringify(s));
     })()
   `);
   await cdp.send('Page.reload');
@@ -346,7 +346,7 @@ try {
 
   await cdp.send('Page.reload');
   await new Promise((r) => setTimeout(r, 600));
-  assert.equal(await evalJs(cdp, 'JSON.parse(localStorage.getItem("pdp_save_v1"))?.settings?.ballPattern'), 'telstar70', 'Ball pattern selection persists across reload');
+  assert.equal(await evalJs(cdp, 'JSON.parse(localStorage.getItem("pdp3d_save_v1"))?.settings?.ballPattern'), 'telstar70', 'Ball pattern selection persists across reload');
   assert.equal(await evalJs(cdp, 'Boolean(document.getElementById("btn-continue-run"))'), true, 'Continue Run should appear on reload');
   await evalJs(cdp, 'document.getElementById("btn-continue-run").click()');
   await new Promise((r) => setTimeout(r, 250));

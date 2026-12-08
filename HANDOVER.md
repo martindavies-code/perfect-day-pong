@@ -1,6 +1,31 @@
-# HANDOVER.md - Perfect Day Pong
+# HANDOVER.md - Perfect Day Pong 3D
 
-## 7 December: Diagnostics-Driven Performance & Reliability Fixes (`perf/diagnostics-fixes` -> `main`)
+## Workflow & Repo Location
+- **Repository**: `martindavies-code/perfect-day-pong` (local path `C:\Users\Martin\Projects\perfect-day-pong`).
+- **Live GitHub Pages**: `https://martindavies-code.github.io/perfect-day-pong/` (and standalone benchmark page at `https://martindavies-code.github.io/perfect-day-pong/bench.html`).
+- **Source of truth**: Work locally under `C:\Users\Martin\Projects\perfect-day-pong` and use GitHub as the sole source of truth. Never copy, mirror, or `robocopy` this repo to Google Drive (`G:\My Drive\Projects\...`).
+- **Sibling repo**: Original 2D edition (`martindavies-code/perfect-day-pong`, `C:\Users\Martin\Projects\perfect-day-pong`) is completely separate and untouched.
+
+## 7 December: Three.js 3D Renderer Migration (`feat/threejs-3d-renderer` -> `main`)
+- **Zero-build vendored Three.js (`vendor/three/`)**:
+  - Pinned `three@0.187.0` ESM (`vendor/three/build/three.module.js`, `three.core.js`), post-processing bloom addons (`vendor/three/addons/postprocessing/EffectComposer.js`, `RenderPass.js`, `UnrealBloomPass.js`, `OutputPass.js`, `Pass.js`, `ShaderPass.js`, `MaskPass.js`, plus shaders `CopyShader.js`, `LuminosityHighPassShader.js`, `OutputShader.js`), `LICENSE`, and `VERSION.txt`, wired via `<script type="importmap">` in [`index.html`](index.html) and [`bench.html`](bench.html). No bundler or build step.
+- **3D Rendering Architecture ([`renderer-three.js`](renderer-three.js), [`renderer-2d.js`](renderer-2d.js), [`renderer.js`](renderer.js))**:
+  - Moved legacy Canvas 2D renderer untouched to [`renderer-2d.js`](renderer-2d.js).
+  - [`renderer-three.js`](renderer-three.js): `THREE.WebGLRenderer` (`ACESFilmicToneMapping`, `PCFSoftShadowMap`, 4M-px DPR cap, `ResizeObserver` synchronous repaint, `webglcontextlost`/`webglcontextrestored` handling, full `dispose()`). Maps game coordinates `(x, y, z)` to `(x, y, -z)` with a custom `courtFrame(w, h)` projection matrix so bat rects, hit areas, ball diameter (counter-scaled on portrait viewports), and HUD alignment match 2D, while keeping `cameraConfig` (`offsetX/Y/Z`, `yaw/pitch/roll`, `fovScale`, `setCameraConfig()`, `getCameraConfig()`) configurable for future camera-angle updates.
+  - Real 3D lighting & surfaces: `HemisphereLight`, overhead soft-shadow `DirectionalLight`, studio fill point lights, dynamic ball-tracking `PointLight` (shifts blazing orange-gold on `ON FIRE`), PBR corridor panels & steel kerbs, 3D gantry ribs & ceiling floodlight bars, `act1`–`act3` + `lou` back-wall textures with 3D architectural relief, 3D glass-and-chrome player paddle, pooled beveled 3D opponent rigs with cached motif CanvasTextures, 3D equirectangular ball textures (`512x256`) for all 7 patterns with quaternion spin, tapered 3D ribbon spin/comet trail, REAP reticle & `REAP!` sprite, Bowie 3D gravity chevrons, and Bono decoy/shades.
+  - **Restrained Bloom (`EffectComposer` + `UnrealBloomPass`)**: ON by default; OFF under `prefers-reduced-motion: reduce` (live listener); OFF via `?bloom=0`; turns OFF automatically on sustained slow FPS before falling back to 2D.
+  - **Router & 2-stage Adaptive Performance Guard ([`renderer.js`](renderer.js))**: Supports `?renderer=2d`, `?renderer=3d`, `?bloom=0`, `?perfGuard=0`. Automatically falls back to Canvas 2D if WebGL init throws. During active non-paused play after 2s warmup: Stage 1 disables bloom if 1s avg FPS stays `< 42` (`>23.8ms`) for 3 consecutive seconds; Stage 2 disposes WebGL and mounts a non-interactive sibling `.fallback-2d-canvas` (preserving `#game-canvas` input/pointerLock) if 1s avg FPS stays `< 30` (`>33.3ms`) for 4 consecutive seconds.
+- **Branding & Separate Save/Cloud Namespace ([`storage.js`](storage.js), [`diagnostics.js`](diagnostics.js), [`config.js`](config.js))**:
+  - Visible title, `manifest.webmanifest`, metadata, and diagnostics renamed to **Perfect Day Pong 3D**.
+  - Distinct `localStorage` keys: `pdp3d_save_v1`, `pdp3d_save_backups_v1`, `pdp3d_device_id_v1`, `pdp3d_cloud_sync_meta_v1`, `pdp3d_run_v1`, `pdp3d-diagnostics-errors`, `pdp3d-diagnostics-matches`.
+  - Distinct Google Drive `appDataFolder` file: `perfect-day-pong-3d-save.json` (same GCP Web Client ID; shared origin `https://martindavies-code.github.io` stays unchanged).
+- **Standalone Phone Benchmark ([`bench.html`](bench.html), [`bench.js`](bench.js))**:
+  - Runs the identical animated rally scene across **2D Canvas**, **3D (No Bloom)**, and **3D (Bloom)** with live FPS, avg/p95/max frame time, init time, and Bloom cost delta.
+- **Silent Tests & Guard ([`tests/test-silence.mjs`](tests/test-silence.mjs), [`tests/test-silence-guard.test.mjs`](tests/test-silence-guard.test.mjs), [`tests/renderer-3d.test.mjs`](tests/renderer-3d.test.mjs), [`tests/save-isolation.test.mjs`](tests/save-isolation.test.mjs))**:
+  - Root cause of sound during earlier browser tests: 8 Chromium scripts launched with `--mute-audio` omitted stubbing `window.speechSynthesis`, which routes out-of-process to Windows SAPI; real-time `AudioContext` also connected to speakers. [`tests/test-silence.mjs`](tests/test-silence.mjs) stubs `window.speechSynthesis` and sinks real-time `AudioContext` speaker output through a 0-gain node while leaving `OfflineAudioContext` untouched. [`tests/test-silence-guard.test.mjs`](tests/test-silence-guard.test.mjs) fails if any browser script omits `--headless=new`, `--mute-audio`, or `applySilence`.
+- **Verified**: `node tests/run-all.mjs` (`41/41` checks passing silently), `tests/ui-shots.mjs desktop` & `touch`, `tests/compare-2d-3d.mjs`, and live GitHub Pages check.
+
+## 7 December: Diagnostics-Driven Performance & Reliability Fixes (`perf/diagnostics-fixes` -> `main`, carried from `perfect-day-pong`)
 - **Findings from user diagnostics (`2026-12-07T19:02:47Z`, `30` matches at `2133x1012 @ dpr 1.8`, `reducedMotion: true`, `weightedAvgFps: 53.2`, `slow25ms: 5196`, `hitch40ms: 2292`, `maxDtMs: 450ms`)**:
   - HiDPI `2133x1012 @ dpr 1.8` allocated a `3839x1729` (`~6.64M px`) Canvas backing store and redrew ~80+ static tunnel geometry/gradient polygons every frame alongside 2 per-frame `createRadialGradient` calls on the ball, full-screen `backdrop-filter` blur overlays, per-frame HUD DOM/layout queries, and unbounded audio `setTargetAtTime` scheduling while idle.
   - Telemetry & gameplay edge bugs: `beginCurrentMatch()` did not reset `lastTime`/`accumulator` (polluting frame-1 `dtMaxMs` and `swipe.clampedCount`); `stepFixed()` called `syncAudioTrack()` at `120 Hz` on Lou Reed; late Reap clicks igniting `ON FIRE` in [`controls-wiring.js`](controls-wiring.js) skipped `m.onFire` / `commentary.onFire()`; and `ResizeObserver` clearing `canvas.width` without re-rendering could leave `#game-canvas` blank until the next animation frame (observable on `mid`/`phone` layout wraps).
@@ -249,13 +274,10 @@
 - Verification: `npm test` (13 suites) and `CHROME_PATH=... node tests/ui-progression.test.mjs` both pass. Before/after screenshots taken on desktop (1280x800) and narrow (480x800) across title, upgrades, settings, opponent select, gameplay and pause. Live site checked read-only after publish.
 - Not done: no new fonts (system stack retained), no animation additions, no gameplay-side art (opponent bat motifs unchanged). Parked local-only branches on other machines were not available; everything here builds on merged main.
 
-## 7 December: Silent tests
-- Browser test scripts now install `tests/test-silence.mjs` (stubs `speechSynthesis`, routes real-time AudioContext output through a 0-gain sink; OfflineAudioContext untouched). `tests/test-silence-guard.test.mjs` fails if any browser script omits `--headless=new`, `--mute-audio` or `applySilence`.
-
 ## Current state and safe workflow
 - Live game: https://martindavies-code.github.io/perfect-day-pong/
 - Repository: https://github.com/martindavies-code/perfect-day-pong
-- Before editing, fetch origin, inspect git status and remote branches, and fast-forward main. GitHub is the source of truth. Do not copy or mirror this repo to Google Drive.
+- Before editing, fetch origin, inspect git status and remote branches, and fast-forward main. Do not work from an older Drive download or overwrite unpushed work. The Drive folder is a source snapshot, not a second development branch.
 - Serve the repository root with `python -m http.server 8000`, then open http://localhost:8000.
 - Keep cloud play to one active session. Read-before-write is not atomic. Continue Run is device-local and restarts the current match at 0-0; Google sync carries career progress and settings, not an active run.
 

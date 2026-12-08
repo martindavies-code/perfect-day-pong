@@ -125,7 +125,7 @@ try {
     mobile: false,
   });
 
-  await send('Page.navigate', { url: baseUrl + '/' });
+  await send('Page.navigate', { url: baseUrl + '/?bloom=0' });
   await sleep(650);
 
   // 1. HiDPI backing-store pixel budget cap check
@@ -187,6 +187,7 @@ try {
   await send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 });
   await sleep(100);
+  const rendersBeforeResize = await ev(`window.__pdpRenderer?.getStats?.().renderCount || 0`);
   await send('Emulation.setDeviceMetricsOverride', {
     width: 1280,
     height: 720,
@@ -194,15 +195,19 @@ try {
     mobile: false,
   });
   await ev(`window.dispatchEvent(new Event('resize'))`);
-  await sleep(100);
+  await sleep(120);
   const resizedCanvas = await ev(`(() => {
     const c = document.getElementById('game-canvas');
-    const px = c.getContext('2d').getImageData(Math.floor(c.width * 0.5), Math.floor(c.height * 0.5), 1, 1).data;
+    const r = c.getBoundingClientRect();
+    const st = window.__pdpRenderer?.getStats?.() || {};
     document.body.dataset.skin = 'bbc97';
     window.__pdp.m().oppDef = { id: 'lou_reed', act: 3, style: 'lou', width: 1.5, height: 1.0 };
-    return { w: c.width, h: c.height, rgbSum: px[0] + px[1] + px[2] };
+    return { w: c.width, h: c.height, renderCount: st.renderCount || 0, clip: { x: Math.max(0, r.left + r.width * 0.35), y: Math.max(0, r.top + r.height * 0.35), width: Math.max(80, r.width * 0.3), height: Math.max(80, r.height * 0.3), scale: 1 } };
   })()`);
-  assert.ok(resizedCanvas.rgbSum > 0, `Paused canvas repainted non-black after resize (rgbSum=${resizedCanvas.rgbSum})`);
+  const centerShot = await send('Page.captureScreenshot', { format: 'png', clip: resizedCanvas.clip });
+  const shotBytes = Buffer.from(centerShot.data, 'base64').length;
+  assert.ok(resizedCanvas.renderCount > rendersBeforeResize, `Paused canvas resize triggered synchronous repaint (${resizedCanvas.renderCount} > ${rendersBeforeResize})`);
+  assert.ok(shotBytes > 1200, `Paused composited canvas is rich/non-blank after resize (pngBytes=${shotBytes})`);
   await sleep(100);
 
   assert.equal(errors.length, 0, `Unexpected browser errors: ${errors.join('; ')}`);
