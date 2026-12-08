@@ -99,7 +99,7 @@ assert.equal(results.afterHidden, 'paused', 'hidden tab pauses');
 await ev('Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); 0');
 
 // 3. A snapshot that passes shape checks but breaks resume must not strand the player.
-await ev(`localStorage.setItem('pdp_run_v1', JSON.stringify({ seed: 'X', matchIndex: 0, lives: 3, status: 'playing', currentOpponentId: 'no-such-opponent', pickups: {}, usedOpponents: [], upgradeLevels: {} })); 0`);
+await ev(`localStorage.setItem('pdp3d_run_v1', JSON.stringify({ seed: 'X', matchIndex: 0, lives: 3, status: 'playing', currentOpponentId: 'no-such-opponent', pickups: {}, usedOpponents: [], upgradeLevels: {} })); 0`);
 await send('Page.navigate', { url: base + '/' });
 await sleep(1500);
 const hasContinue = await ev('[...document.querySelectorAll("button")].some((b) => /continue/i.test(b.textContent))');
@@ -110,7 +110,7 @@ if (hasContinue) {
 results.afterBadSnapshot = await ev('window.__pdp.screen()');
 results.titleButtons = await ev('[...document.querySelectorAll("#screen-overlay button")].map((b) => b.textContent.trim()).slice(0, 4)');
 assert.ok(await ev('document.querySelectorAll("#screen-overlay button").length > 0 || window.__pdp.screen() === "playing"'), 'not stranded');
-results.snapshotLeft = await ev('localStorage.getItem("pdp_run_v1") !== null');
+results.snapshotLeft = await ev('localStorage.getItem("pdp3d_run_v1") !== null');
 await shot('failure-final.png');
 console.log(JSON.stringify({ hasContinue, ...results }));
 console.log('FAILURE PATH TEST PASSED');

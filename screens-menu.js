@@ -58,7 +58,7 @@ export function renderTitleScreen(ctx, overlay) {
               <span class="room-ten-word">ROOM TEN</span>
             </span>
           </div>
-          <h1><span>Perfect</span> <span>Day</span> <span>Pong</span></h1>
+          <h1><span>Perfect</span> <span>Day</span> <span>Pong</span> <span>3D</span></h1>
           <p class="title-persona-lead">
             <span class="lead-you">You are John Birt</span>
             <span class="lead-quest">Your quest: rebrand the BBC</span>
@@ -396,13 +396,13 @@ export function renderSettingsScreen(ctx, overlay) {
     persistSettingsChange(ctx);
   };
   document.getElementById('btn-export-save').onclick = () => {
-    triggerDownload('perfect-day-pong-save.json', exportSaveJson(ctx.saveDoc));
+    triggerDownload('perfect-day-pong-3d-save.json', exportSaveJson(ctx.saveDoc));
     ctx.saveNotice = 'Exported save file.';
     ctx.renderOverlay();
   };
   document.getElementById('btn-export-diag').onclick = () => {
     diagLog('ui', 'exportDiagnostics', diagCounts());
-    triggerDownload('perfect-day-pong-diagnostics.json', exportDiagnosticsJson('0.2.0'));
+    triggerDownload('perfect-day-pong-3d-diagnostics.json', exportDiagnosticsJson('0.3.0'));
     ctx.saveNotice = 'Exported diagnostics (on-device log only; nothing was uploaded).';
     ctx.renderOverlay();
   };

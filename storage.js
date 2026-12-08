@@ -4,10 +4,18 @@ import {
   validateAndSanitizeSave,
 } from './logic.js';
 
-const STORAGE_KEY = 'pdp_save_v1';
-const BACKUPS_KEY = 'pdp_save_backups_v1';
-const DEVICE_KEY = 'pdp_device_id_v1';
-const SYNC_META_KEY = 'pdp_cloud_sync_meta_v1';
+export const STORAGE_KEYS = Object.freeze({
+  save: 'pdp3d_save_v1',
+  backups: 'pdp3d_save_backups_v1',
+  device: 'pdp3d_device_id_v1',
+  syncMeta: 'pdp3d_cloud_sync_meta_v1',
+  run: 'pdp3d_run_v1',
+});
+
+const STORAGE_KEY = STORAGE_KEYS.save;
+const BACKUPS_KEY = STORAGE_KEYS.backups;
+const DEVICE_KEY = STORAGE_KEYS.device;
+const SYNC_META_KEY = STORAGE_KEYS.syncMeta;
 
 function safeGetItem(key) {
   try {
@@ -152,7 +160,7 @@ export function saveCloudSyncMeta(meta) {
 // MID-RUN SNAPSHOT (resume an interrupted run; separate from progress save)
 // ============================================================================
 
-const RUN_KEY = 'pdp_run_v1';
+const RUN_KEY = STORAGE_KEYS.run;
 const RESUMABLE_STATUSES = ['choose_opponent', 'playing', 'choose_pickup'];
 
 export function saveRunSnapshot(run) {

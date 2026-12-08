@@ -511,3 +511,16 @@ body:not([data-skin='bbc97']) button.primary:focus-visible {
     outline-offset: 2px;
   }
 }
+
+/* Four-word title (Perfect Day Pong 3D): size to the text column and let words wrap so the 3D block never runs under the portrait/clock tile. */
+.title-card h1 {
+  flex-wrap: wrap;
+  font-size: clamp(18px, 5.5cqw, 42px);
+  gap: 8px 9px;
+}
+.title-card h1 > span {
+  white-space: nowrap;
+}
+.title-card .sleeve-main {
+  min-width: 0;
+}
