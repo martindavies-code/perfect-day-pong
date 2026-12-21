@@ -1,5 +1,6 @@
 import { createRenderer as createRenderer2D, setRenderSkin as setRenderSkin2D } from './renderer-2d.js';
 import { createRendererThree, setRenderSkinThree } from './renderer-three.js';
+import { DEFAULT_CAMERA, resolveCameraId } from './camera.js';
 import { diagLog } from './diagnostics.js';
 
 /**
@@ -48,6 +49,7 @@ export function createRenderer(canvas, options = {}) {
   let lastState = null;
   let initError = null;
   let downgradeReason = null;
+  let cameraPreset = resolveCameraId(options.cameraPreset || DEFAULT_CAMERA);
 
   // Adaptive frame-time tracking state
   let perfStartMs = typeof performance !== 'undefined' ? performance.now() : 0;
@@ -87,8 +89,9 @@ export function createRenderer(canvas, options = {}) {
       targetCanvas = fallbackCanvas;
     }
 
-    impl = createRenderer2D(targetCanvas);
+    impl = createRenderer2D(targetCanvas, { cameraPreset });
     backend = '2d';
+    impl.setCameraPreset?.(cameraPreset);
     impl.resize();
     if (lastState) impl.renderMatch(lastState);
     diagLog('renderer', reason);
@@ -99,6 +102,7 @@ export function createRenderer(canvas, options = {}) {
       impl = createRendererThree(canvas, {
         bloom: requestedBloom,
         cameraConfig: options.cameraConfig,
+        cameraPreset,
         onContextLost: () => {
           diagLog('renderer', 'WebGL context lost');
         },
@@ -107,11 +111,11 @@ export function createRenderer(canvas, options = {}) {
     } catch (err) {
       initError = err?.message || String(err);
       diagLog('renderer', 'WebGL unavailable, falling back to 2D', { reason: initError });
-      impl = createRenderer2D(canvas);
+      impl = createRenderer2D(canvas, { cameraPreset });
       backend = '2d';
     }
   } else {
-    impl = createRenderer2D(canvas);
+    impl = createRenderer2D(canvas, { cameraPreset });
     backend = '2d';
   }
 
@@ -198,8 +202,14 @@ export function createRenderer(canvas, options = {}) {
     },
     getCameraConfig: () => (backend === 'three' ? impl.getCameraConfig() : null),
     setCameraConfig: (cfg) => (backend === 'three' ? impl.setCameraConfig(cfg) : null),
+    getCameraPreset: () => cameraPreset,
+    setCameraPreset: (id) => {
+      cameraPreset = resolveCameraId(id);
+      impl?.setCameraPreset?.(cameraPreset);
+      return cameraPreset;
+    },
     getStats: () => ({
-      ...(backend === 'three' ? impl.getStats() : { backend: '2d', bloomEnabled: false }),
+      ...(backend === 'three' ? impl.getStats() : { backend: '2d', bloomEnabled: false, cameraPreset }),
       initError,
       downgradeReason,
       thresholds: PERF_GUARD_THRESHOLDS,

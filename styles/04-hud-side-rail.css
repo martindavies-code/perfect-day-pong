@@ -376,13 +376,33 @@
 #hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .ladder-head {
   margin-bottom: var(--sp-0-5);
 }
-#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .hud-ladder {
-  display: grid;
-  grid-template-columns: repeat(5, var(--icon-md));
-  gap: var(--sp-0-5);
-}
 #hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .ladder-act {
-  display: contents;
+  padding: 3px 4px 6px;
+  gap: 4px;
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .lad-act-lbl {
+  gap: 3px;
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .lad-tally {
+  width: 5px;
+  height: 5px;
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .lad-track {
+  gap: 4px;
+  padding-right: 2px;
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .ladder-act i {
+  min-width: 24px;
+  width: 24px;
+  height: 24px;
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .ladder-tx-strip {
+  margin-top: 4px;
+  padding: 3px 4px;
+  gap: 4px;
+}
+#hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .tx-live-pill {
+  padding: 1px 4px;
 }
 #hud-overlay[data-hud-layout='rail'][data-rail-tier='compact'] .dossier-body {
   flex-direction: row;

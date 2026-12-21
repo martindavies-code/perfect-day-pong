@@ -23,8 +23,11 @@ import {
   timedStrikeBoost,
   applyLateBoost,
   BOWIE_GRAVITY_Y,
+  TIMED_STRIKE_WINDOW,
   TIMED_STRIKE_BOOST,
+  ON_FIRE_DURATION,
   ON_FIRE_BOOST,
+  stepCameraPose,
   createAIState,
   stepAI,
   mulberry32,
@@ -276,7 +279,15 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
     const up = ctx.saveDoc.upgradeLevels;
 
     const sizeMult = 1 + (up.startBatSize || 0) * 0.08 + (pickups.bat_size || 0) * 0.18;
-    const speedMult = 1 + (up.startBatSpeed || 0) * 0.1 + (pickups.bat_speed || 0) * 0.18 + (up.tempoCharges || 0) * 0.04 + (pickups.tempo_control || 0) * 0.10;
+    const driveLv = up.startBatSpeed || 0;
+    const drivePk = pickups.bat_speed || 0;
+    const syncLv = up.tempoCharges || 0;
+    const syncPk = pickups.tempo_control || 0;
+    const speedMult = 1 + driveLv * 0.10 + drivePk * 0.12;
+    const playerReturnSpeedScale = 1 + driveLv * 0.05 + drivePk * 0.09;
+    const playerAngleScale = 1 + driveLv * 0.05 + drivePk * 0.09;
+    const reapWindow = TIMED_STRIKE_WINDOW * (1 + syncLv * 0.12 + syncPk * 0.22);
+    const fireDuration = ON_FIRE_DURATION + syncLv * 0.4 + syncPk * 0.6;
     const mode = getDifficultyMode(ctx.saveDoc.settings.difficulty);
     const startTempoIdx = mode.startTempoIndex(oppDef.act);
     diagLog('match', `start M${runState.matchIndex + 1} vs ${oppDef.id}`, { mode: mode.id, act: oppDef.act, lives: runState.lives });
@@ -293,6 +304,10 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
       },
       pickups,
       playerSpeedMult: speedMult,
+      playerReturnSpeedScale,
+      playerAngleScale,
+      reapWindow,
+      fireDuration,
       spinMultiplier: 1 + (pickups.curve_master || 0) * 0.35,
       shadowBoost: 1 + (pickups.shadow_sight || 0) * 0.35,
       secondChanceLeft: pickups.second_chance ? 1 : 0,
@@ -782,10 +797,13 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
         ? { ...m.playerPaddle, width: m.playerPaddle.width * playerServeTolerance, height: m.playerPaddle.height * playerServeTolerance }
         : m.playerPaddle;
 
+      const timedOpts = { windowSec: m.reapWindow, fireDurationSec: m.fireDuration };
       const { events, scoredBy } = stepBallPhysics(m.ball, effPaddle, m.opponentPaddle, dt, {
         gravityY: m.gravityY,
         spinMultiplier: m.spinMultiplier,
-        speedMultiplier: timedStrikeBoost(m.timed, m.elapsed),
+        speedMultiplier: timedStrikeBoost(m.timed, m.elapsed, timedOpts),
+        playerReturnSpeedScale: m.playerReturnSpeedScale || 1.0,
+        playerAngleScale: m.playerAngleScale || 1.0,
         maxZSpeed: 28 * tempo.speedScale,
         minZSpeed: 9.5 * tempo.speedScale,
         opponentBoxes: m.opponentBoxes,
@@ -810,7 +828,7 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
           if (ev.side === 'player') {
             const prevClickAt = m.timed.lastClickAt;
             const wasOnFireBefore = m.onFire;
-            const res = timedStrikeContact(m.timed, m.elapsed);
+            const res = timedStrikeContact(m.timed, m.elapsed, timedOpts);
             if (res.timed) {
               if (tel && prevClickAt !== null) {
                 tel.timed.earlyHits += 1;
@@ -874,7 +892,7 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
       }
 
       const wasFireBeforeSweep = m.onFire;
-      const sweep = timedStrikeFrame(m.timed, m.elapsed);
+      const sweep = timedStrikeFrame(m.timed, m.elapsed, timedOpts);
       if (sweep.mistimed) {
         m.announcer = 'Mistimed! Streak gone, but the return stands.';
         if (tel) {
@@ -1015,6 +1033,10 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
 
     const activePattern = resolveActiveBallPattern(getEffectiveSaveDoc(ctx));
 
+    const rmNow = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)').matches : REDUCED_MOTION;
+    const camId = ctx.saveDoc.settings.camera;
+    const railW = ctx.getRailWidth ? ctx.getRailWidth() : 0;
+
     if (ctx.screen === 'playing' && ctx.matchState) {
       lastIdleRenderKey = '';
       const m = ctx.matchState;
@@ -1048,22 +1070,47 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
         stepFixed(FIXED_DT, inp);
         accumulator -= FIXED_DT;
       }
-      audio.updateBallVoice(ctx.matchState?.ball || m.ball, ctx.matchState?.phase === 'rally');
+      const liveM = ctx.matchState || m;
+      ctx.cameraPose = stepCameraPose(camId, ctx.cameraPose, {
+        paddleX: liveM.playerPaddle?.x || 0,
+        paddleY: liveM.playerPaddle?.y || 0,
+        ballX: liveM.ball?.x || 0,
+        ballY: liveM.ball?.y || 0,
+        dt: clampedDt,
+        reducedMotion: rmNow,
+      });
+      audio.setCameraListener?.(ctx.cameraPose);
+      audio.updateBallVoice(liveM.ball, liveM.phase === 'rally');
       if (ctx.matchState) {
         ctx.matchState.ballPattern = activePattern;
+        ctx.matchState.cameraPose = ctx.cameraPose;
+        ctx.matchState.railWidth = railW;
+        ctx.matchState.reducedMotion = rmNow;
         renderer.renderMatch(ctx.matchState);
       }
     } else {
+      ctx.cameraPose = stepCameraPose(camId, ctx.cameraPose, {
+        paddleX: 0,
+        paddleY: 0,
+        ballX: 0,
+        ballY: 0,
+        dt: clampedDt,
+        reducedMotion: rmNow,
+      });
+      audio.setCameraListener?.(ctx.cameraPose);
       audio.updateBallVoice({ x: 0, y: 0, z: 8, vx: 0, vy: 0, vz: 0 }, false);
       if (ctx.matchState) {
         ctx.matchState.ballPattern = activePattern;
-        const idleKey = `m:${ctx.screen}:${activePattern}:${document.body.dataset.skin || ''}|${els.canvas?.width || 0}x${els.canvas?.height || 0}:${ctx.matchState.elapsed}:${ctx.matchState.oppDef?.id}:${ctx.matchState.oppDef?.act}`;
+        ctx.matchState.cameraPose = ctx.cameraPose;
+        ctx.matchState.railWidth = railW;
+        ctx.matchState.reducedMotion = rmNow;
+        const idleKey = `m:${ctx.screen}:${activePattern}:${ctx.cameraPose.id}:${railW}:${document.body.dataset.skin || ''}|${els.canvas?.width || 0}x${els.canvas?.height || 0}:${ctx.matchState.elapsed}:${ctx.matchState.oppDef?.id}:${ctx.matchState.oppDef?.act}`;
         if (idleKey !== lastIdleRenderKey) {
           lastIdleRenderKey = idleKey;
           renderer.renderMatch(ctx.matchState);
         }
-      } else if (REDUCED_MOTION) {
-        const idleKey = `i:${ctx.screen}:${activePattern}:${document.body.dataset.skin || ''}|${els.canvas?.width || 0}x${els.canvas?.height || 0}`;
+      } else if (rmNow) {
+        const idleKey = `i:${ctx.screen}:${activePattern}:${ctx.cameraPose.id}:${railW}:${document.body.dataset.skin || ''}|${els.canvas?.width || 0}x${els.canvas?.height || 0}`;
         if (idleKey !== lastIdleRenderKey) {
           lastIdleRenderKey = idleKey;
           renderer.renderMatch({
@@ -1072,6 +1119,8 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
             ballPattern: activePattern,
             playerPaddle: createPaddle(),
             opponentPaddle: createPaddle(),
+            cameraPose: ctx.cameraPose,
+            railWidth: railW,
             reducedMotion: true,
           });
         }
@@ -1084,6 +1133,8 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
           ballPattern: activePattern,
           playerPaddle: createPaddle(),
           opponentPaddle: createPaddle(),
+          cameraPose: ctx.cameraPose,
+          railWidth: railW,
           reducedMotion: false,
         });
       }

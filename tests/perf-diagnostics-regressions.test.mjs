@@ -221,5 +221,5 @@ try {
   chrome.kill();
   await new Promise((r) => chrome.once('exit', r));
   server.close();
-  fs.rmSync(profileDir, { recursive: true, force: true });
+  try { fs.rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {}
 }

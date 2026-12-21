@@ -1,12 +1,13 @@
 import { ROOM } from './logic.js';
 import { courtFrame } from './playtest.js';
+import { createCameraProjector, unprojectScreenToPlaneZ } from './camera.js';
 
 /**
  * Unified input handler: Mouse (pointer lock + fallback), Gamepad API, Keyboard.
  * Last-used input wins; exposes edge-triggered menu/action events and bat axes.
  */
 
-export function createInputManager(canvas, getSettings) {
+export function createInputManager(canvas, getSettings, getCameraContext = null) {
   const keys = new Set();
   let lastInputMethod = 'mouse';
   let pointerLocked = false;
@@ -35,6 +36,7 @@ export function createInputManager(canvas, getSettings) {
     confirm: [],
     back: [],
     nav: [],
+    camera: [],
     padDisconnect: [],
     pointerLock: [],
     pointerUnlock: [],
@@ -88,6 +90,8 @@ export function createInputManager(canvas, getSettings) {
 
     if (code === 'KeyM') {
       emit('mute');
+    } else if (code === 'KeyC') {
+      emit('camera');
     } else if (code === 'Escape') {
       lastInputMethod = 'keyboard';
       emit('escape');
@@ -134,6 +138,37 @@ export function createInputManager(canvas, getSettings) {
   document.addEventListener('fullscreenchange', refreshCanvasRectDelayed);
   window.screen?.orientation?.addEventListener?.('change', refreshCanvasRectDelayed);
 
+  function pointerClientToNorm(clientX, clientY, sensitivityScale) {
+    const rect = canvasRect;
+    if (!(rect.width > 0 && rect.height > 0)) return null;
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+    const camCtx = getCameraContext?.();
+    const pose = camCtx?.pose;
+    if (pose && !pose.isAxialDefault) {
+      const rw = camCtx.railWidth || 0;
+      const proj = createCameraProjector(
+        pose,
+        { width: rect.width, height: rect.height, courtFrameFn: courtFrame, railLeft: rw, railRight: rw },
+        ROOM
+      );
+      const world = unprojectScreenToPlaneZ(proj, sx, sy, ROOM.playerZ);
+      return {
+        nx: Math.max(-1, Math.min(1, (world.x / ROOM.halfW) * sensitivityScale)),
+        ny: Math.max(-1, Math.min(1, (world.y / ROOM.halfH) * sensitivityScale)),
+      };
+    }
+    const nx = (sx / rect.width) * 2 - 1;
+    const ny = -((sy / rect.height) * 2 - 1);
+    const cf = courtFrame(rect.width, rect.height);
+    const fx = (cf.scaleX * ROOM.halfW) / (rect.width * 0.5);
+    const fy = (cf.scaleY * ROOM.halfH) / (rect.height * 0.5);
+    return {
+      nx: Math.max(-1, Math.min(1, (nx / fx) * sensitivityScale)),
+      ny: Math.max(-1, Math.min(1, (ny / fy) * sensitivityScale)),
+    };
+  }
+
   function onMouseMove(e) {
     if (recentTouch() || e.sourceCapabilities?.firesTouchEvents) return;
     lastInputMethod = 'mouse';
@@ -144,19 +179,10 @@ export function createInputManager(canvas, getSettings) {
       virtualMouseX = Math.max(-1, Math.min(1, virtualMouseX + e.movementX * scale));
       virtualMouseY = Math.max(-1, Math.min(1, virtualMouseY - e.movementY * scale));
     } else {
-      const rect = canvasRect;
-      if (rect.width > 0 && rect.height > 0) {
-        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-        // Map the visible court edges (not the raw screen edges) to the
-        // paddle's full range, matching the bounded-fit projection; the outer
-        // margin stays reachable past the walls.
-        const cf = courtFrame(rect.width, rect.height);
-        const fx = (cf.scaleX * ROOM.halfW) / (rect.width * 0.5);
-        const fy = (cf.scaleY * ROOM.halfH) / (rect.height * 0.5);
-        const k = 0.95 + sens * 0.2;
-        pointerNormX = Math.max(-1, Math.min(1, (nx / fx) * k));
-        pointerNormY = Math.max(-1, Math.min(1, (ny / fy) * k));
+      const mapped = pointerClientToNorm(e.clientX, e.clientY, 0.95 + sens * 0.2);
+      if (mapped) {
+        pointerNormX = mapped.nx;
+        pointerNormY = mapped.ny;
       }
     }
   }
@@ -178,26 +204,24 @@ export function createInputManager(canvas, getSettings) {
   let lastTouchTime = -1e9;
   let touchPrimaryId = null;
   let touchDownTime = 0;
+  let touchDownPoll = 0;
+  let pollCount = 0;
   let touchDownX = 0;
   let touchDownY = 0;
   let touchMoved = false;
   const TOUCH_TAP_MS = 280;
   const TOUCH_TAP_SLOP = 14;
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const eventMs = (e) => (typeof e?.timeStamp === 'number' && e.timeStamp > 0 ? e.timeStamp : nowMs());
   function recentTouch() { return nowMs() - lastTouchTime < 900; }
   function isTouchEvent(e) { return e.pointerType === 'touch'; }
 
   function touchToNorm(e) {
-    const rect = canvasRect;
-    if (!(rect.width > 0 && rect.height > 0)) return;
-    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-    const cf = courtFrame(rect.width, rect.height);
-    const fx = (cf.scaleX * ROOM.halfW) / (rect.width * 0.5);
-    const fy = (cf.scaleY * ROOM.halfH) / (rect.height * 0.5);
-    const k = 1.0;
-    pointerNormX = Math.max(-1, Math.min(1, (nx / fx) * k));
-    pointerNormY = Math.max(-1, Math.min(1, (ny / fy) * k));
+    const mapped = pointerClientToNorm(e.clientX, e.clientY, 1.0);
+    if (mapped) {
+      pointerNormX = mapped.nx;
+      pointerNormY = mapped.ny;
+    }
   }
 
   function onPointerDown(e) {
@@ -209,7 +233,8 @@ export function createInputManager(canvas, getSettings) {
     try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     if (touchPrimaryId === null) {
       touchPrimaryId = e.pointerId;
-      touchDownTime = nowMs();
+      touchDownTime = eventMs(e);
+      touchDownPoll = pollCount;
       touchDownX = e.clientX;
       touchDownY = e.clientY;
       touchMoved = false;
@@ -237,7 +262,8 @@ export function createInputManager(canvas, getSettings) {
     lastTouchTime = nowMs();
     if (e.pointerId !== touchPrimaryId) return;
     touchPrimaryId = null;
-    if (e.type === 'pointerup' && !touchMoved && nowMs() - touchDownTime < TOUCH_TAP_MS) {
+    const quickTap = eventMs(e) - touchDownTime < TOUCH_TAP_MS || (pollCount - touchDownPoll) <= 1;
+    if (e.type === 'pointerup' && !touchMoved && quickTap) {
       emit('confirm');
       pendingActions.add('confirm');
     }
@@ -373,6 +399,9 @@ export function createInputManager(canvas, getSettings) {
     if (justPressed(9)) {
       emit('pause');
     }
+    if (justPressed(3) || justPressed(5)) {
+      emit('camera');
+    }
 
     // D-pad up/down/left/right (12, 13, 14, 15) + Left stick (axes 0, 1)
     let ax = applyDeadzone(pad.axes?.[0] ?? 0);
@@ -417,6 +446,7 @@ export function createInputManager(canvas, getSettings) {
   }
 
   function update(dt) {
+    pollCount += 1;
     const padState = pollGamepad();
 
     let kx = 0;

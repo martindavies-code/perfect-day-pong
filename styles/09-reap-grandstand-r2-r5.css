@@ -254,16 +254,6 @@ body.in-match.touch-input #btn-reap.reap-hot {
 .route-legend span { color: var(--ink); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .route-key { opacity: 0.8; }
 
-/* Run ladder: numbered, act-coloured boxes with a clear "now" marker, and an icon key. */
-.hud-ladder { gap: var(--sp-1); }
-.ladder-act { padding: 3px; background: rgba(255, 255, 255, 0.04); border-radius: 3px; }
-.ladder-act[data-act='1'] { box-shadow: inset 0 -2px 0 var(--accent); }
-.ladder-act[data-act='2'] { box-shadow: inset 0 -2px 0 var(--accent-2); }
-.ladder-act[data-act='3'] { box-shadow: inset 0 -2px 0 var(--bbc-red); }
-.ladder-act i.now { background: linear-gradient(180deg, #e9edf0, #ffffff); animation: ladder-pulse 1.3s ease-in-out infinite; }
-.ladder-act i .lad-now { display: block; width: 0; height: 0; border-left: 9px solid var(--bg); border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-left: 3px; }
-@keyframes ladder-pulse { 0%, 100% { box-shadow: 0 0 5px rgba(255,255,255, 0.55); } 50% { box-shadow: 0 0 12px rgba(255,255,255, 1); } }
-@media (prefers-reduced-motion: reduce) { .ladder-act i.now { animation: none; } }
 .ladder-key { list-style: none; margin: var(--sp-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-0-75) var(--sp-1-5); font-family: var(--font-mono); font-size: 13px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); }
 .ladder-key li { display: inline-flex; align-items: center; gap: var(--sp-0-75); }
 .lk-box { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius); outline: var(--hairline) solid var(--rule); outline-offset: -1px; background: var(--surface); }

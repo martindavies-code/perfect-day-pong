@@ -2,6 +2,9 @@ import { BIRT_PORTRAIT_SRC } from './birt-portrait.js';
 import {
   UPGRADES,
   DIFFICULTY_MODES,
+  CAMERA_LIST,
+  CAMERA_PRESETS,
+  resolveCameraId,
   computeUnspentPoints,
   purchaseUpgrade,
 } from './logic.js';
@@ -55,7 +58,7 @@ export function renderTitleScreen(ctx, overlay) {
             <span class="fac-cat">PDP 001</span>
             <span class="sleeve-meta bbc-kicker-mark">
               <span class="bbc-blocks" aria-hidden="true"><b>B</b><b>B</b><b>C</b></span>
-              <span class="room-ten-word">ROOM TEN</span>
+              <span class="room-ten-word">STUDIO 10</span>
             </span>
           </div>
           <h1><span>Perfect</span> <span>Day</span> <span>Pong</span> <span>3D</span></h1>
@@ -241,6 +244,17 @@ export function renderSettingsScreen(ctx, overlay) {
       </button>
     `;
   }).join('');
+  const activeCameraId = resolveCameraId(st.camera);
+  const cameraButtonsHtml = CAMERA_LIST.map((cam) => {
+    const active = cam.id === activeCameraId;
+    return `
+      <button type="button" class="camera-btn ${active ? 'active' : ''}" data-camera="${esc(cam.id)}" aria-pressed="${active}">
+        <span class="camera-code">${esc(cam.short)}</span>
+        <span class="camera-name">${esc(cam.name.replace(/^Cam \d+ · /, ''))}</span>
+        <span class="camera-meta">${active ? 'ON AIR' : 'STANDBY'}</span>
+      </button>
+    `;
+  }).join('');
   overlay.innerHTML = `
     <div class="card">
       <div class="card-header">
@@ -248,7 +262,7 @@ export function renderSettingsScreen(ctx, overlay) {
           <span class="fac-cat">PDP CFG</span>
           <h2>Engineering, Audio &amp; Save Data</h2>
         </div>
-        <span class="card-meta">ROOM TEN</span>
+        <span class="card-meta">STUDIO 10</span>
       </div>
       <div class="stat-strip" id="settings-career-stats">
         <span>RUNS: ${effSave.stats.runsPlayed}</span>
@@ -293,6 +307,10 @@ export function renderSettingsScreen(ctx, overlay) {
         <label for="set-sfx">SFX Volume</label>
         <input id="set-sfx" type="range" min="0" max="1" step="0.05" value="${st.sfxVolume}" />
       </div>
+      <div class="pattern-section camera-section">
+        <div class="pattern-title">Studio Camera Angle <span class="choice-sub" id="camera-active-blurb">(${esc(CAMERA_PRESETS[activeCameraId].blurb)} Press C in play to cycle.)</span></div>
+        <div class="camera-grid" role="group" aria-label="Broadcast Camera Angle">${cameraButtonsHtml}</div>
+      </div>
       <div class="pattern-section">
         <div class="pattern-head">
           <canvas id="ball-pattern-preview" width="64" height="64" aria-hidden="true"></canvas>
@@ -322,6 +340,15 @@ export function renderSettingsScreen(ctx, overlay) {
     </div>
   `;
   wireCloudButtons(ctx);
+  for (const cBtn of overlay.querySelectorAll('.camera-btn')) {
+    cBtn.onclick = () => {
+      const cid = ctx.selectCamera ? ctx.selectCamera(cBtn.dataset.camera, { announce: false }) : resolveCameraId(cBtn.dataset.camera);
+      const blurbEl = document.getElementById('camera-active-blurb');
+      if (blurbEl && CAMERA_PRESETS[cid]) {
+        blurbEl.textContent = `(${CAMERA_PRESETS[cid].blurb} Press C in play to cycle.)`;
+      }
+    };
+  }
   for (const pBtn of overlay.querySelectorAll('.pattern-btn:not([disabled])')) {
     pBtn.onclick = () => {
       const pid = pBtn.dataset.pattern;

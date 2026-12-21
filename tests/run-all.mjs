@@ -51,6 +51,7 @@ const STEPS = [
   ['ball-patterns.test.mjs', ['tests/ball-patterns.test.mjs']],
   ['route-map.test.mjs', ['tests/route-map.test.mjs']],
   ['reap-rename.test.mjs', ['tests/reap-rename.test.mjs']],
+  ['camera-and-drive.test.mjs', ['tests/camera-and-drive.test.mjs']],
   ['ui-progression.test.mjs', ['tests/ui-progression.test.mjs']],
   ['audit-polish.test.mjs', ['tests/audit-polish.test.mjs']],
   ['touch.test.mjs', ['tests/touch.test.mjs']],

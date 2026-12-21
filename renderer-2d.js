@@ -1,6 +1,14 @@
 import { ROOM, TIMED_STRIKE_WINDOW } from './logic.js';
 import { courtFrame } from './playtest.js';
 import { DEFAULT_BALL_PATTERN, drawPatternedBall, quatToMat3 } from './ball-patterns.js';
+import {
+  DEFAULT_CAMERA,
+  CAMERA_PRESETS,
+  resolveCameraId,
+  createCameraProjector,
+  projectWorldPoint,
+  isSurfaceInwardVisible,
+} from './camera.js';
 
 /**
  * 3D Perspective Projection + Room Ten / Factory-inspired Canvas 2D Renderer.
@@ -75,12 +83,18 @@ function hexAlpha(hex, a) {
 let skinUpright = false;
 export function setRenderSkin(skin) { skinUpright = skin === 'bbc97'; }
 
-export function createRenderer(canvas) {
+export function createRenderer(canvas, options = {}) {
   const ctx = canvas.getContext('2d', { alpha: false });
   let width = 1280;
   let height = 720;
   let dpr = 1;
   let cachedCourtFrame = courtFrame(width, height);
+  let activeCameraPreset = resolveCameraId(options.cameraPreset || DEFAULT_CAMERA);
+  let lastProjector = createCameraProjector(
+    CAMERA_PRESETS[activeCameraPreset],
+    { width, height, courtFrameFn: courtFrame },
+    ROOM
+  );
 
   let vignetteCanvas = null;
   let backdropCanvas = null;
@@ -210,17 +224,9 @@ export function createRenderer(canvas) {
     targetCtx.drawImage(vignetteCanvas, 0, 0, width, height);
   }
 
-  // Perspective camera behind player bat looking down +z
+  // Perspective camera projection driven by camera.js projector
   function project(x, y, z, shakeX = 0, shakeY = 0) {
-    const dz = Math.max(0.45, z - ROOM.cameraZ);
-    // Bounded fit: the near plane (z=0, largest projection) always fits the
-    // viewport with an outer margin, so corner shots stay fully visible.
-    const cf = cachedCourtFrame;
-    const camDist = 0 - ROOM.cameraZ;
-    const sx = width * 0.5 + (x - shakeX) * ((cf.scaleX * camDist) / dz);
-    const sy = height * 0.5 - (y - shakeY) * ((cf.scaleY * camDist) / dz);
-    const scale = (cf.scaleBall * camDist) / dz;
-    return { x: sx, y: sy, scale, dz };
+    return projectWorldPoint(lastProjector, x, y, z, shakeX, shakeY);
   }
 
   // Speedball 2 / Mega Drive look: opaque stepped colour, hard outlines, no soft glow.
@@ -260,10 +266,14 @@ export function createRenderer(canvas) {
   const STRIPS_BBC88 = [[0.62, 0.66, '#0081cc'], [0.67, 0.71, '#e22319'], [0.72, 0.76, '#01ae42']];
   const STRIPS_BBC97 = [[0.62, 0.68, '#f7f7f7']];
 
-  function renderStaticRoom(targetCtx, sx, sy, theme, isWarmPhase, wallTheme) {
+  function renderStaticRoom(targetCtx, sx, sy, theme, isWarmPhase, wallTheme, pose) {
     const hw = ROOM.halfW;
     const hh = ROOM.halfH;
     const d = ROOM.depth;
+    const visFloor = isSurfaceInwardVisible(pose, 'floor', ROOM);
+    const visCeil = isSurfaceInwardVisible(pose, 'ceiling', ROOM);
+    const visLeft = isSurfaceInwardVisible(pose, 'left', ROOM);
+    const visRight = isSurfaceInwardVisible(pose, 'right', ROOM);
 
     drawBackdrop(targetCtx, theme.accent, isWarmPhase);
 
@@ -272,25 +282,27 @@ export function createRenderer(canvas) {
     const tr1 = project(hw, hh, d, sx, sy);
     const tl1 = project(-hw, hh, d, sx, sy);
 
-    // Floor: opaque Speedball-style chevron slabs, alternating cobalt bands in depth.
     const NS = 16;
-    for (let i = 0; i < NS; i++) {
-      const t0 = i / NS, t1 = (i + 1) / NS;
-      const pa = project(-hw, -hh, d * t0, sx, sy), pb = project(hw, -hh, d * t0, sx, sy);
-      const pc = project(hw, -hh, d * t1, sx, sy), pd = project(-hw, -hh, d * t1, sx, sy);
-      const even = i % 2 === 0;
-      quad(targetCtx, pa, pb, pc, pd, isWarmPhase ? (even ? '#39424b' : '#303941') : (even ? '#323c46' : '#2a333c'), null);
-      if (even) {
-        const m0 = project(-hw * 0.06, -hh, d * t0, sx, sy), m1 = project(hw * 0.06, -hh, d * t0, sx, sy);
-        const m2 = project(hw * 0.06, -hh, d * t1, sx, sy), m3 = project(-hw * 0.06, -hh, d * t1, sx, sy);
-        quad(targetCtx, m0, m1, m2, m3, 'rgba(247,247,247,0.5)', null);
+    if (visFloor) {
+      // Floor: opaque Speedball-style chevron slabs, alternating cobalt bands in depth.
+      for (let i = 0; i < NS; i++) {
+        const t0 = i / NS, t1 = (i + 1) / NS;
+        const pa = project(-hw, -hh, d * t0, sx, sy), pb = project(hw, -hh, d * t0, sx, sy);
+        const pc = project(hw, -hh, d * t1, sx, sy), pd = project(-hw, -hh, d * t1, sx, sy);
+        const even = i % 2 === 0;
+        quad(targetCtx, pa, pb, pc, pd, isWarmPhase ? (even ? '#39424b' : '#303941') : (even ? '#323c46' : '#2a333c'), null);
+        if (even) {
+          const m0 = project(-hw * 0.06, -hh, d * t0, sx, sy), m1 = project(hw * 0.06, -hh, d * t0, sx, sy);
+          const m2 = project(hw * 0.06, -hh, d * t1, sx, sy), m3 = project(-hw * 0.06, -hh, d * t1, sx, sy);
+          quad(targetCtx, m0, m1, m2, m3, 'rgba(247,247,247,0.5)', null);
+        }
       }
-    }
-    // Steel kerb strips along each floor edge (accent coloured)
-    for (const sgn of [-1, 1]) {
-      const e0 = project(sgn * hw, -hh, 0, sx, sy), e1 = project(sgn * hw, -hh, d, sx, sy);
-      const i0 = project(sgn * hw * 0.9, -hh, 0, sx, sy), i1 = project(sgn * hw * 0.9, -hh, d, sx, sy);
-      quad(targetCtx, e0, e1, i1, i0, theme.accent || '#1c95da', '#12161a', 2);
+      // Steel kerb strips along each floor edge (accent coloured)
+      for (const sgn of [-1, 1]) {
+        const e0 = project(sgn * hw, -hh, 0, sx, sy), e1 = project(sgn * hw, -hh, d, sx, sy);
+        const i0 = project(sgn * hw * 0.9, -hh, 0, sx, sy), i1 = project(sgn * hw * 0.9, -hh, d, sx, sy);
+        quad(targetCtx, e0, e1, i1, i0, theme.accent || '#1c95da', '#12161a', 2);
+      }
     }
 
     // Back wall plane: cached 6x4 acoustic studio wall aligned with room ribs
@@ -301,6 +313,8 @@ export function createRenderer(canvas) {
     for (let i = 0; i < NS; i++) {
       const t0 = i / NS, t1 = (i + 1) / NS, even = i % 2 === 0;
       for (const sgn of [-1, 1]) {
+        if (sgn < 0 && !visLeft) continue;
+        if (sgn > 0 && !visRight) continue;
         const w0b = project(sgn * hw, -hh, d * t0, sx, sy), w1b = project(sgn * hw, -hh, d * t1, sx, sy);
         const w1t = project(sgn * hw, hh, d * t1, sx, sy), w0t = project(sgn * hw, hh, d * t0, sx, sy);
         quad(targetCtx, w0b, w1b, w1t, w0t, even ? '#3d4852' : '#353f49', '#161b20', 1);
@@ -313,19 +327,21 @@ export function createRenderer(canvas) {
           quad(targetCtx, lerpP(w0b, w0t, a0), lerpP(w1b, w1t, a0), lerpP(w1b, w1t, a1), lerpP(w0b, w0t, a1), col, null);
         }
       }
-      const c0a = project(-hw, hh, d * t0, sx, sy), c0b = project(hw, hh, d * t0, sx, sy);
-      const c1b = project(hw, hh, d * t1, sx, sy), c1a = project(-hw, hh, d * t1, sx, sy);
-      quad(targetCtx, c0a, c0b, c1b, c1a, even ? '#2b343d' : '#242c34', null);
-      if (even) {
-        // floodlight bar down the ceiling centre
-        const f0 = project(-hw * 0.18, hh, d * t0, sx, sy), f1 = project(hw * 0.18, hh, d * t0, sx, sy);
-        const f2 = project(hw * 0.18, hh, d * t1, sx, sy), f3 = project(-hw * 0.18, hh, d * t1, sx, sy);
-        quad(targetCtx, f0, f1, f2, f3, '#f7f7f7', null);
+      if (visCeil) {
+        const c0a = project(-hw, hh, d * t0, sx, sy), c0b = project(hw, hh, d * t0, sx, sy);
+        const c1b = project(hw, hh, d * t1, sx, sy), c1a = project(-hw, hh, d * t1, sx, sy);
+        quad(targetCtx, c0a, c0b, c1b, c1a, even ? '#2b343d' : '#242c34', null);
+        if (even) {
+          // floodlight bar down the ceiling centre
+          const f0 = project(-hw * 0.18, hh, d * t0, sx, sy), f1 = project(hw * 0.18, hh, d * t0, sx, sy);
+          const f2 = project(hw * 0.18, hh, d * t1, sx, sy), f3 = project(-hw * 0.18, hh, d * t1, sx, sy);
+          quad(targetCtx, f0, f1, f2, f3, '#f7f7f7', null);
+        }
       }
     }
 
     // Broadcast court floor: subtle accent edge guide lines
-    {
+    if (visFloor) {
       const edgeAlpha = isWarmPhase ? 0.22 : 0.30;
       targetCtx.save();
       targetCtx.strokeStyle = theme.accent;
@@ -343,34 +359,27 @@ export function createRenderer(canvas) {
       targetCtx.restore();
     }
 
-    // Converging Grid Lines with depth fog
+    // Converging Grid Lines with depth fog (draw only visible wall edges so cutaways leave zero floating ribs)
     const slices = 8;
     for (let i = 0; i <= slices; i++) {
       const z = (d * i) / slices;
       const fogAlpha = 0.1 + (1 - i / slices) * 0.3;
       targetCtx.strokeStyle = `rgba(5, 6, 15, ${fogAlpha.toFixed(3)})`;
       targetCtx.lineWidth = i === 0 ? 3 : 1.5;
-      const a = project(-hw, -hh, z, sx, sy);
-      const b = project(hw, -hh, z, sx, sy);
-      const c = project(hw, hh, z, sx, sy);
-      const e = project(-hw, hh, z, sx, sy);
-      targetCtx.beginPath();
-      targetCtx.moveTo(a.x, a.y);
-      targetCtx.lineTo(b.x, b.y);
-      targetCtx.lineTo(c.x, c.y);
-      targetCtx.lineTo(e.x, e.y);
-      targetCtx.closePath();
-      targetCtx.stroke();
+      if (visFloor) drawLine3D(targetCtx, -hw, -hh, z, hw, -hh, z, sx, sy);
+      if (visRight) drawLine3D(targetCtx, hw, -hh, z, hw, hh, z, sx, sy);
+      if (visCeil) drawLine3D(targetCtx, hw, hh, z, -hw, hh, z, sx, sy);
+      if (visLeft) drawLine3D(targetCtx, -hw, hh, z, -hw, -hh, z, sx, sy);
     }
 
-    // Longitudinal ribs on floor and ceiling
+    // Longitudinal ribs on visible floor and ceiling
     targetCtx.lineWidth = 1;
     const cols = 6;
     for (let c = 0; c <= cols; c++) {
       const x = -hw + (ROOM.width * c) / cols;
       targetCtx.strokeStyle = c === 0 || c === cols ? 'rgba(5,6,15,0.7)' : 'rgba(5,6,15,0.22)';
-      drawLine3D(targetCtx, x, -hh, 0, x, -hh, d, sx, sy); // floor
-      drawLine3D(targetCtx, x, hh, 0, x, hh, d, sx, sy);   // ceiling
+      if (visFloor) drawLine3D(targetCtx, x, -hh, 0, x, -hh, d, sx, sy); // floor
+      if (visCeil) drawLine3D(targetCtx, x, hh, 0, x, hh, d, sx, sy);   // ceiling
     }
 
     drawVignette(targetCtx);
@@ -402,7 +411,21 @@ export function createRenderer(canvas) {
       reapFlashLevel = 0,
       reducedMotion = false,
       oppDef = null,
+      cameraPose = null,
+      railWidth = 0,
+      reapWindow = TIMED_STRIKE_WINDOW,
     } = state;
+
+    const pose = cameraPose || CAMERA_PRESETS[activeCameraPreset] || CAMERA_PRESETS[DEFAULT_CAMERA];
+    lastProjector = createCameraProjector(
+      pose,
+      { width, height, courtFrameFn: courtFrame, railLeft: railWidth, railRight: railWidth },
+      ROOM
+    );
+    const visFloor = isSurfaceInwardVisible(pose, 'floor', ROOM);
+    const visCeil = isSurfaceInwardVisible(pose, 'ceiling', ROOM);
+    const visLeft = isSurfaceInwardVisible(pose, 'left', ROOM);
+    const visRight = isSurfaceInwardVisible(pose, 'right', ROOM);
 
     const sx = shake.x || 0;
     const sy = shake.y || 0;
@@ -412,21 +435,22 @@ export function createRenderer(canvas) {
     const d = ROOM.depth;
     const wallTheme = oppDef?.id === 'lou_reed' ? 'lou' : `act${oppDef?.act || 1}`;
 
-    if (sx === 0 && sy === 0) {
-      const rKey = `${lastScaledW}x${lastScaledH}:${dpr}:${theme.accent}:${isWarmPhase ? 'w' : 'c'}:${wallTheme}:${skinUpright ? 'u' : 's'}`;
+    if (sx === 0 && sy === 0 && !pose.dynamic) {
+      const camKey = `${pose.id}:${pose.pos.x.toFixed(2)},${pose.pos.y.toFixed(2)},${pose.pos.z.toFixed(2)}:${railWidth}`;
+      const rKey = `${lastScaledW}x${lastScaledH}:${dpr}:${theme.accent}:${isWarmPhase ? 'w' : 'c'}:${wallTheme}:${skinUpright ? 'u' : 's'}:${camKey}`;
       if (!roomCanvas || roomKey !== rKey) {
         const rc = roomCanvas || document.createElement('canvas');
         rc.width = lastScaledW;
         rc.height = lastScaledH;
         const rctx = rc.getContext('2d', { alpha: false });
         rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        renderStaticRoom(rctx, 0, 0, theme, isWarmPhase, wallTheme);
+        renderStaticRoom(rctx, 0, 0, theme, isWarmPhase, wallTheme, pose);
         roomCanvas = rc;
         roomKey = rKey;
       }
       ctx.drawImage(roomCanvas, 0, 0, width, height);
     } else {
-      renderStaticRoom(ctx, sx, sy, theme, isWarmPhase, wallTheme);
+      renderStaticRoom(ctx, sx, sy, theme, isWarmPhase, wallTheme, pose);
     }
 
     const fl0 = project(-hw, -hh, 0, sx, sy);
@@ -437,35 +461,36 @@ export function createRenderer(canvas) {
     // Walls stay clean and static during normal play; any wall animation is
     // reserved for opponent power-ups (e.g. Bowie's gravity flip).
 
-    // 3. DEPTH CUE: Moving Depth Ring along z at ball.z
+    // 3. DEPTH CUE: Moving Depth Ring along z at ball.z (only visible walls)
     if (ball) {
       const bz = Math.max(0, Math.min(d, ball.z));
       const nearness = 1 - bz / d;
-      const rA = project(-hw, -hh, bz, sx, sy);
-      const rB = project(hw, -hh, bz, sx, sy);
-      const rC = project(hw, hh, bz, sx, sy);
-      const rD = project(-hw, hh, bz, sx, sy);
       ctx.save();
       ctx.strokeStyle = theme.accent;
       ctx.globalAlpha = (0.35 + nearness * 0.58) * Math.min(1.4, shadowBoost);
       ctx.lineWidth = 1.5 + nearness * 2.5 * shadowBoost;
-      ctx.beginPath();
-      ctx.moveTo(rA.x, rA.y);
-      ctx.lineTo(rB.x, rB.y);
-      ctx.lineTo(rC.x, rC.y);
-      ctx.lineTo(rD.x, rD.y);
-      ctx.closePath();
-      ctx.stroke();
+      if (visFloor) drawLine3D(ctx, -hw, -hh, bz, hw, -hh, bz, sx, sy);
+      if (visRight) drawLine3D(ctx, hw, -hh, bz, hw, hh, bz, sx, sy);
+      if (visCeil) drawLine3D(ctx, hw, hh, bz, -hw, hh, bz, sx, sy);
+      if (visLeft) drawLine3D(ctx, -hw, hh, bz, -hw, -hh, bz, sx, sy);
 
-      // Tick marks pointing at ball X/Y on the depth ring
-      const bxProj = project(ball.x, -hh, bz, sx, sy);
-      const byProj = project(-hw, ball.y, bz, sx, sy);
-      ctx.beginPath();
-      ctx.moveTo(bxProj.x, rA.y - 6);
-      ctx.lineTo(bxProj.x, rA.y + 6);
-      ctx.moveTo(rA.x - 6, byProj.y);
-      ctx.lineTo(rA.x + 6, byProj.y);
-      ctx.stroke();
+      // Tick marks pointing at ball X/Y on visible rails
+      if (visFloor) {
+        const bxProj = project(ball.x, -hh, bz, sx, sy);
+        const bxUp = project(ball.x, -hh + 0.22, bz, sx, sy);
+        ctx.beginPath();
+        ctx.moveTo(bxProj.x, bxProj.y);
+        ctx.lineTo(bxUp.x, bxUp.y);
+        ctx.stroke();
+      }
+      if (visLeft) {
+        const byProj = project(-hw, ball.y, bz, sx, sy);
+        const byIn = project(-hw + 0.22, ball.y, bz, sx, sy);
+        ctx.beginPath();
+        ctx.moveTo(byProj.x, byProj.y);
+        ctx.lineTo(byIn.x, byIn.y);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -479,6 +504,8 @@ export function createRenderer(canvas) {
         const t = reducedMotion ? 0 : ((state.elapsed || 0) * 0.65) % 1;
         const span = 1.5;
         for (const sgn of [-1, 1]) {
+          if (sgn < 0 && !visLeft) continue;
+          if (sgn > 0 && !visRight) continue;
           for (let zi = 0; zi < 4; zi++) {
             const z = 2.2 + zi * 3.4;
             for (let k = 0; k < 3; k++) {
@@ -577,7 +604,7 @@ export function createRenderer(canvas) {
       const ttc = (phase === 'rally' && ball.vz < -1e-6 && ball.z > ROOM.playerZ)
         ? (ball.z - ROOM.playerZ) / -ball.vz
         : Infinity;
-      const reapWindowActive = ttc <= TIMED_STRIKE_WINDOW;
+      const reapWindowActive = ttc <= reapWindow;
 
       // Perspective-tapered 3D motion trail & blazing ON FIRE comet tail.
       if (ballTrail.length > 0) {
@@ -752,9 +779,9 @@ export function createRenderer(canvas) {
         ctx.stroke();
       }
       // Reap cue: reticle closes onto the ball and snaps vivid gold + REAP! while a click counts.
-      if (phase === 'rally' && ttc < TIMED_STRIKE_WINDOW + 0.3) {
+      if (phase === 'rally' && ttc < reapWindow + 0.3) {
         const inWin = reapWindowActive;
-        const k = Math.max(0, Math.min(1, (ttc - TIMED_STRIKE_WINDOW) / 0.3));
+        const k = Math.max(0, Math.min(1, (ttc - reapWindow) / 0.3));
         const rr = bRad * (1.42 + k * 2.4);
         if (inWin) {
           ctx.strokeStyle = 'rgba(255, 200, 20, 0.42)';
@@ -787,7 +814,7 @@ export function createRenderer(canvas) {
     }
 
     const activeReapCue = (phase === 'rally' && ball && ball.vz < -1e-6 && ball.z > ROOM.playerZ
-      && (ball.z - ROOM.playerZ) / -ball.vz <= TIMED_STRIKE_WINDOW);
+      && (ball.z - ROOM.playerZ) / -ball.vz <= reapWindow);
 
     // 8. Particles (diamond/glowing embers for fire, crisp pixels for impacts)
     if (particles.length > 0) {
@@ -1172,5 +1199,13 @@ export function createRenderer(canvas) {
     resize,
     renderMatch,
     getSize: () => ({ width, height }),
+    getCameraPreset: () => activeCameraPreset,
+    setCameraPreset: (id) => {
+      activeCameraPreset = resolveCameraId(id);
+      roomCanvas = null;
+      roomKey = '';
+      if (lastRenderState) renderMatch(lastRenderState);
+      return activeCameraPreset;
+    },
   };
 }

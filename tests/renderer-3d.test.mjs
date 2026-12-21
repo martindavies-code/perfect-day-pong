@@ -185,7 +185,10 @@ try {
 
   // 5. ?renderer=2d forces Canvas 2D
   await send('Page.navigate', { url: `${baseUrl}/?renderer=2d` });
-  await sleep(600);
+  for (let i = 0; i < 30; i++) {
+    await sleep(200);
+    if (await ev(`Boolean(window.__pdpRenderer)`)) break;
+  }
   assert.equal(await ev(`window.__pdpRenderer.getBackend()`), '2d', '?renderer=2d forces Canvas 2D');
 
   // 6. WebGL init failure automatically falls back to Canvas 2D cleanly

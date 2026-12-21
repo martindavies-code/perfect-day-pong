@@ -201,3 +201,93 @@ body[data-skin='bbc97'] .title-card h1 > span {
   -webkit-text-fill-color: #f7f7f7;
 }
 
+/* 1997 TX ORDER console: 1:1 upright squares, zero slant, zero under-flashes, crimson ON AIR */
+body[data-skin='bbc97'] .ladder-act {
+  padding-bottom: 4px;
+  background: #0c0e13;
+  border-radius: 1px;
+  border-left-color: #6b7280;
+}
+body[data-skin='bbc97'] .ladder-act[data-act='2'] { border-left-color: #f6f4ef; }
+body[data-skin='bbc97'] .ladder-act[data-act='3'] { border-left-color: #cc1414; }
+body[data-skin='bbc97'] .ladder-act.act-live {
+  border-color: rgba(255, 255, 255, 0.42);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0%, #0c0e13 72%);
+}
+body[data-skin='bbc97'] .ladder-act[data-act='3'].act-live {
+  background: linear-gradient(90deg, rgba(204, 20, 20, 0.24) 0%, #0c0e13 72%);
+}
+body[data-skin='bbc97'] .ladder-act i {
+  min-width: 24px;
+  width: 24px;
+  height: 24px;
+  transform: none;
+  border-radius: 0;
+  background: #161922;
+  outline-color: rgba(255, 255, 255, 0.28);
+}
+@media (pointer: coarse) {
+  body[data-skin='bbc97'] .ladder-act i {
+    min-width: var(--icon-lg);
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+  }
+}
+body[data-skin='bbc97'] .ladder-act i::after { display: none; }
+body[data-skin='bbc97'] .lad-glyph { transform: none; }
+body[data-skin='bbc97'] .ladder-act i.done {
+  background: #ffffff;
+  outline-color: #ffffff;
+}
+body[data-skin='bbc97'] .ladder-act i.done svg path { stroke: #090a0d; }
+body[data-skin='bbc97'] .ladder-act i.now {
+  background: #cc1414;
+  outline-color: #ffffff;
+  box-shadow: 0 0 10px rgba(204, 20, 20, 0.55);
+}
+body[data-skin='bbc97'] .tx-live-pill,
+body[data-skin='bbc97'] .rr-badge {
+  background: #cc1414;
+  border-radius: 0;
+}
+
+/* 1997 camera picker & toast */
+body[data-skin='bbc97'] .camera-btn {
+  background: linear-gradient(180deg, #171a22 0%, #111319 100%);
+  border-radius: 0;
+}
+body[data-skin='bbc97'] .camera-btn.active {
+  background: linear-gradient(180deg, #222631 0%, #181b24 100%);
+  border-color: #ffffff;
+  border-left: 3px solid #cc1414;
+}
+body[data-skin='bbc97'] .camera-btn.active .pattern-name {
+  color: #ffffff;
+}
+body[data-skin='bbc97'] .camera-toast {
+  background: rgba(14, 16, 22, 0.96);
+  border-color: #ffffff;
+  border-left-color: #cc1414;
+  border-radius: 0;
+}
+
+/* 1997 route monitor wall: dark ink on Act II pearl/white bar */
+body[data-skin='bbc97'] .run-route {
+  background: linear-gradient(180deg, #13151d 0%, #0b0d12 100%);
+  border-top: 2px solid #cc1414;
+  border-radius: 0;
+}
+body[data-skin='bbc97'] .route-map-wrap {
+  background: linear-gradient(180deg, #0f1118 0%, #090a0e 100%);
+  border-radius: 0;
+}
+body[data-skin='bbc97'] .rm-act-label.act-2 {
+  fill: #090a0d;
+}
+body[data-skin='bbc97'] .rm-edge.active {
+  stroke: #ffffff;
+}
+body[data-skin='bbc97'] .rm-pickup-pill {
+  fill: #cc1414;
+}
+

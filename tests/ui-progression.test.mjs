@@ -223,7 +223,10 @@ try {
 
   // 3. Initial-connection comparison wording (FIRST SYNC)
   await evalJs(cdp, 'document.getElementById("btn-google-signin").click()');
-  await new Promise((r) => setTimeout(r, 300));
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 150));
+    if (await evalJs(cdp, 'Boolean(document.querySelector(".card h2"))')) break;
+  }
   const firstHeading = await evalJs(cdp, 'document.querySelector(".card h2")?.textContent');
   const firstBadge = await evalJs(cdp, 'document.querySelector(".card .fac-cat")?.textContent');
   const firstBody = await evalJs(cdp, 'document.querySelector(".card p")?.textContent');

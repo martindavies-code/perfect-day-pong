@@ -224,13 +224,6 @@ details[open] > summary::before {
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
-  fill: var(--accent);
-}
-.rm-act-label.act-2 {
-  fill: var(--accent-2);
-}
-.rm-act-label.act-3 {
-  fill: #ff7a6e;
 }
 .rm-act-sub {
   font-family: var(--font-mono);
@@ -255,6 +248,25 @@ details[open] > summary::before {
   letter-spacing: 0.04em;
 }
 
+.rr-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  background: var(--bbc-red);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+.rr-title { color: #ffffff; }
+
+.rm-edge-casing {
+  stroke: rgba(4, 8, 15, 0.85);
+  stroke-width: 4.2;
+  fill: none;
+}
 .rm-edge {
   stroke: rgba(158, 179, 214, 0.28);
   stroke-width: 1.75;
@@ -302,12 +314,33 @@ details[open] > summary::before {
   fill: rgba(255,255,255, 0.3);
   stroke: var(--accent-2);
 }
+.rm-pickup-stem {
+  stroke: var(--accent-2);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 2;
+  opacity: 0.72;
+}
+.rm-pickup-pill {
+  fill: var(--bbc-red);
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 0.9;
+}
 .rm-pickup-lbl {
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 800;
-  fill: var(--accent-2);
+  fill: #ffffff;
   letter-spacing: 0.06em;
+}
+.rm-portrait {
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.rm-bezel {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.26);
+  stroke-width: 1;
+  pointer-events: none;
 }
 
 .rm-node-item .rm-shape {

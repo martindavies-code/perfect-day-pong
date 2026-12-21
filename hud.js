@@ -9,6 +9,8 @@ import {
   getTempoByIndex,
   formatTennisScore,
   TIMED_STRIKE_WINDOW,
+  CAMERA_PRESETS,
+  resolveCameraId,
   getEffectivePickups,
   getLouReedPhase,
   computeUnspentPoints,
@@ -50,6 +52,7 @@ export function queryHudElements() {
     hudRallyBest: document.getElementById('hud-rally-best'),
     hudMatchNum: document.getElementById('hud-match-num'),
     hudLadder: document.getElementById('hud-ladder'),
+    hudTxStage: document.getElementById('hud-tx-stage'),
     tempoHud: document.getElementById('tempo-hud'),
     tempoPipsEl: document.getElementById('tempo-pips'),
     announcerHud: document.getElementById('announcer-hud'),
@@ -69,6 +72,9 @@ export function queryHudElements() {
     seedHud: document.getElementById('seed-hud'),
     padHint: document.getElementById('pad-hint'),
     audioStatusEl: document.getElementById('audio-status'),
+    btnCamera: document.getElementById('btn-camera'),
+    lblCamera: document.getElementById('lbl-camera'),
+    cameraToast: document.getElementById('camera-toast'),
     btnMute: document.getElementById('btn-mute'),
     lblMute: document.getElementById('lbl-mute'),
     lblFullscreen: document.getElementById('lbl-fullscreen'),
@@ -298,6 +304,10 @@ export function createHudController(ctx, els) {
     setHudAttr(els.btnMute, 'data-muted', muted ? 'true' : 'false');
     setHudAttr(els.btnMute, 'aria-label', muted ? 'Unmute audio' : 'Mute audio');
     if (els.lblMute) setHudText(els.lblMute, muted ? 'Unmute' : 'Mute');
+    const camId = resolveCameraId(saveDoc?.settings?.camera);
+    const camPreset = CAMERA_PRESETS[camId];
+    if (els.lblCamera) setHudText(els.lblCamera, camPreset.short);
+    setHudAttr(els.btnCamera, 'aria-label', `Switch camera angle (current: ${camPreset.name})`);
     setHudText(els.audioStatusEl, muted
       ? 'Sound: MUTED'
       : audio.isRunning()
@@ -373,29 +383,54 @@ export function createHudController(ctx, els) {
 
       const curMatch = Math.min(8, Math.max(0, runState.matchIndex | 0));
       setHudText(els.hudMatchNum, `M${curMatch + 1} / 9`);
+      if (els.hudTxStage) {
+        const romanAct = ['I', 'II', 'III'][Math.min(2, Math.floor(curMatch / 3))];
+        setHudText(els.hudTxStage, `ACT ${romanAct} · M${curMatch + 1}/9`);
+      }
       if (els.hudLadder) {
-        const ladderKey = `run:${curMatch}`;
+        const ladderKey = `run:${curMatch}:${isCompactRail ? 'c' : 'w'}`;
         if (ladderKey !== lastLadderKey) {
           lastLadderKey = ladderKey;
+          const actNames = isCompactRail ? ['A1', 'A2', 'A3'] : ['ACT I', 'ACT II', 'ACT III'];
           let ladderHtml = '';
           for (let g = 0; g < 3; g++) {
-            ladderHtml += `<span class="ladder-act" data-act="${g + 1}">`;
+            const actCleared = curMatch >= (g + 1) * 3;
+            const actLive = curMatch >= g * 3 && curMatch < (g + 1) * 3;
+            const rowCls = actLive ? ' act-live' : actCleared ? ' act-cleared' : '';
+            ladderHtml += `<div class="ladder-act${rowCls}" data-act="${g + 1}">`;
+            ladderHtml += `<span class="lad-act-lbl"><b class="lad-tally" aria-hidden="true"></b>${actNames[g]}</span>`;
+            ladderHtml += '<span class="lad-track">';
             for (let k = 0; k < 3; k++) {
               const idx = g * 3 + k;
               const cls = idx < curMatch ? 'done' : idx === curMatch ? 'now' : 'todo';
-              const boss = idx === 5 || idx === 8 ? ' boss' : '';
-              const inner = idx < curMatch
+              const role = idx === 5 ? ' miniboss' : (idx === 6 || idx === 7) ? ' headliner' : idx === 8 ? ' boss' : '';
+              const glyph = idx < curMatch
                 ? SVG_ICONS.check
-                : idx === curMatch && idx !== 5 && idx !== 8
-                  ? '<b class="lad-now" aria-hidden="true"></b>'
                 : idx === 5
                   ? SVG_ICONS.shades
-                  : idx === 8
-                    ? SVG_ICONS.crown
-                    : '';
-              ladderHtml += `<i class="${cls}${boss}" title="${idx === 5 ? 'Match 6: Bono, Act II boss' : idx === 8 ? 'Match 9: Lou Reed, final boss' : idx < curMatch ? `Match ${idx + 1}: won` : idx === curMatch ? `Match ${idx + 1}: playing now` : `Match ${idx + 1}: to come`}">${inner}</i>`;
+                  : idx === 6
+                    ? SVG_ICONS.piano
+                    : idx === 7
+                      ? SVG_ICONS.bolt
+                      : idx === 8
+                        ? SVG_ICONS.crown
+                        : `<span class="lad-num">${idx + 1}</span>`;
+              const title = idx === 5
+                ? 'Match 6: Bono (Act II Boss)'
+                : idx === 6
+                  ? 'Match 7: Elton John'
+                  : idx === 7
+                    ? 'Match 8: David Bowie'
+                    : idx === 8
+                      ? 'Match 9: Lou Reed (Finale Boss)'
+                      : idx < curMatch
+                        ? `Match ${idx + 1}: cleared`
+                        : idx === curMatch
+                          ? `Match ${idx + 1}: ON AIR`
+                          : `Match ${idx + 1}: upcoming`;
+              ladderHtml += `<i class="${cls}${role}" title="${title}"><span class="lad-glyph">${glyph}</span></i>`;
             }
-            ladderHtml += '</span>';
+            ladderHtml += '</span></div>';
           }
           setHudHtml(els.hudLadder, ladderHtml);
         }
@@ -406,7 +441,7 @@ export function createHudController(ctx, els) {
       setHudStyle(els.catBadge, 'backgroundColor', '');
       setHudStyle(els.catBadge, 'color', '');
       setHudStyle(els.catBadge, 'borderColor', '');
-      setHudText(els.topTitle, 'BBC / ROOM TEN');
+      setHudText(els.topTitle, 'BROADCASTING HOUSE · STUDIO 10');
       const unspent = computeUnspentPoints(saveDoc);
       const livesKey = `idle:${unspent}`;
       if (livesKey !== lastLivesKey) {
@@ -488,7 +523,8 @@ export function createHudController(ctx, els) {
       }
 
       const patId = preResolvedBallPattern || resolveActiveBallPattern(ctx.getEffectiveSaveDoc());
-      const specKey = `${patId}|${isCompactRail ? 1 : 0}|${m.playerPaddle?.width || 1.55}|${m.playerSpeedMult || 1}|${m.spinMultiplier || 1}|${m.shadowBoost || 1}`;
+      const driveMult = m.playerReturnSpeedScale || 1;
+      const specKey = `${patId}|${isCompactRail ? 1 : 0}|${m.playerPaddle?.width || 1.55}|${driveMult}|${m.spinMultiplier || 1}|${m.shadowBoost || 1}`;
       if (specKey !== lastSpecKey) {
         lastSpecKey = specKey;
         const shortPatMap = {
@@ -502,7 +538,7 @@ export function createHudController(ctx, els) {
         };
         setHudText(els.hudBallTag, isCompactRail ? (shortPatMap[patId] || 'BOING') : (BALL_PATTERNS[patId]?.name || 'BOING BALL').toUpperCase());
         const widthPct = Math.round(((m.playerPaddle?.width || 1.55) / 1.55) * 100);
-        const speedPct = Math.round((m.playerSpeedMult || 1) * 100);
+        const drivePct = Math.round(driveMult * 100);
         const spinPct = Math.round((m.spinMultiplier || 1) * 100);
         const sightPct = Math.round((m.shadowBoost || 1) * 100);
         const fillBar = (barEl, valEl, pct) => {
@@ -512,7 +548,7 @@ export function createHudController(ctx, els) {
           setHudText(valEl, `${pct}%`);
         };
         fillBar(els.specBarWidth, els.specValWidth, widthPct);
-        fillBar(els.specBarSpeed, els.specValSpeed, speedPct);
+        fillBar(els.specBarSpeed, els.specValSpeed, drivePct);
         fillBar(els.specBarSpin, els.specValSpin, spinPct);
         fillBar(els.specBarSight, els.specValSight, sightPct);
       }
@@ -526,8 +562,9 @@ export function createHudController(ctx, els) {
       updateOnFireHud(m);
       updateStreakHud(m);
       const b = m.ball;
+      const winSec = m.reapWindow || TIMED_STRIKE_WINDOW;
       const reapReadyNow = m.phase === 'rally' && b && b.vz < -1e-6 && b.z > ROOM.playerZ
-        && (b.z - ROOM.playerZ) / -b.vz <= TIMED_STRIKE_WINDOW + 0.1;
+        && (b.z - ROOM.playerZ) / -b.vz <= winSec + 0.1;
       if (els.hudIgnitionBox) setHudAttr(els.hudIgnitionBox, 'data-reap-ready', reapReadyNow ? 'true' : 'false');
       const reapPad = els.btnReap || document.getElementById('btn-reap');
       const wantReapHot = Boolean(reapReadyNow);
@@ -554,15 +591,15 @@ export function createHudController(ctx, els) {
       document.body.classList.toggle('touch-input', wantTouchClass);
     }
     if (method === 'gamepad') {
-      setHudText(els.controlsHint, 'PAD: STICK/D-PAD MOVE · A: SERVE · START: PAUSE');
+      setHudText(els.controlsHint, 'PAD: STICK/D-PAD MOVE · A: SERVE · Y/RB: CAM · START: PAUSE');
     } else if (method === 'touch' || (method === 'mouse' && isCoarsePointer)) {
       setHudText(els.controlsHint, 'TOUCH: DRAG BAT · TAP: SERVE / REAP · 2ND FINGER OR REAP PAD');
     } else if (method === 'keyboard') {
-      setHudText(els.controlsHint, 'KEYS: WASD/ARROWS MOVE · SPACE: SERVE · ESC: PAUSE · M: MUTE');
+      setHudText(els.controlsHint, 'KEYS: WASD/ARROWS MOVE · SPACE: SERVE · C: CAM · ESC: PAUSE · M: MUTE');
     } else {
       setHudText(els.controlsHint, input.isPointerLocked()
-        ? 'MOUSE (LOCKED): MOVE BAT · CLICK: SERVE · CLICK AT CONTACT: REAP (FASTER RETURN) · ESC: PAUSE'
-        : 'MOUSE: MOVE BAT · CLICK: SERVE & LOCK · CLICK AT CONTACT: REAP (FASTER RETURN) · ESC: PAUSE');
+        ? 'MOUSE (LOCKED): MOVE BAT · CLICK: SERVE · CLICK AT CONTACT: REAP · C: CAM · ESC: PAUSE'
+        : 'MOUSE: MOVE BAT · CLICK: SERVE & LOCK · CLICK AT CONTACT: REAP · C: CAM · ESC: PAUSE');
     }
   }
 

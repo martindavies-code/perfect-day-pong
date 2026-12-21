@@ -6,6 +6,13 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ROOM, TIMED_STRIKE_WINDOW } from './logic.js';
 import { courtFrame } from './playtest.js';
 import { DEFAULT_BALL_PATTERN } from './ball-patterns.js';
+import {
+  DEFAULT_CAMERA,
+  CAMERA_PRESETS,
+  resolveCameraId,
+  createCameraProjector,
+  isSurfaceInwardVisible,
+} from './camera.js';
 
 /**
  * Three.js WebGL 3D Renderer for Perfect Day Pong 3D.
@@ -559,7 +566,7 @@ export function createRendererThree(canvas, options = {}) {
     return Boolean(manualBloomEnabled && !isReducedMotionNow());
   }
 
-  // Configurable camera state (allows future camera-angle updates cleanly)
+  // Configurable camera state (preserves setCameraConfig/getCameraConfig API contract)
   const cameraConfig = {
     offsetX: 0,
     offsetY: 0,
@@ -570,6 +577,13 @@ export function createRendererThree(canvas, options = {}) {
     fovScale: 1,
     ...(options.cameraConfig || {}),
   };
+  let activeCameraPreset = resolveCameraId(options.cameraPreset || DEFAULT_CAMERA);
+  const basisMat4 = new THREE.Matrix4();
+  const extraQuat = new THREE.Quaternion();
+  const extraEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const tmpVecX = new THREE.Vector3();
+  const tmpVecY = new THREE.Vector3();
+  const tmpVecZ = new THREE.Vector3();
 
   // WebGLRenderer creation (throws cleanly if WebGL unavailable so router falls back to 2D)
   const webglRenderer = new THREE.WebGLRenderer({
@@ -665,6 +679,17 @@ export function createRendererThree(canvas, options = {}) {
   const d = ROOM.depth;
   const gridTex = trackTex(createFloorGridTexture());
 
+  const floorOwned = [];
+  const ceilOwned = [];
+  const leftWallOwned = [];
+  const rightWallOwned = [];
+  const leftStrips88 = [];
+  const rightStrips88 = [];
+  const leftStrips97 = [];
+  const rightStrips97 = [];
+  const leftGravity = [];
+  const rightGravity = [];
+
   const floorMat = trackMat(new THREE.MeshStandardMaterial({
     color: '#414f5d',
     map: gridTex,
@@ -676,6 +701,7 @@ export function createRendererThree(canvas, options = {}) {
   floorMesh.position.set(0, -hh, -d * 0.5);
   floorMesh.receiveShadow = true;
   scene.add(floorMesh);
+  floorOwned.push(floorMesh);
 
   const ceilingMat = trackMat(new THREE.MeshStandardMaterial({
     color: '#343f4a',
@@ -687,6 +713,7 @@ export function createRendererThree(canvas, options = {}) {
   ceilingMesh.rotation.x = Math.PI * 0.5;
   ceilingMesh.position.set(0, hh, -d * 0.5);
   scene.add(ceilingMesh);
+  ceilOwned.push(ceilingMesh);
 
   const wallMat = trackMat(new THREE.MeshStandardMaterial({
     color: '#4a5765',
@@ -699,12 +726,14 @@ export function createRendererThree(canvas, options = {}) {
   leftWallMesh.position.set(-hw, 0, -d * 0.5);
   leftWallMesh.receiveShadow = true;
   scene.add(leftWallMesh);
+  leftWallOwned.push(leftWallMesh);
 
   const rightWallMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(d, ROOM.height)), wallMat);
   rightWallMesh.rotation.y = -Math.PI * 0.5;
   rightWallMesh.position.set(hw, 0, -d * 0.5);
   rightWallMesh.receiveShadow = true;
   scene.add(rightWallMesh);
+  rightWallOwned.push(rightWallMesh);
 
   // Raised floor kerbs + accent trim lines
   const accentMat = trackMat(new THREE.MeshStandardMaterial({
@@ -720,6 +749,7 @@ export function createRendererThree(canvas, options = {}) {
     kerb.position.set(sgn * (hw - 0.16), -hh + 0.05, -d * 0.5);
     kerb.receiveShadow = true;
     scene.add(kerb);
+    floorOwned.push(kerb);
   }
 
   // Floor center dashes + ceiling studio light bars
@@ -743,10 +773,12 @@ export function createRendererThree(canvas, options = {}) {
     dash.position.set(0, -hh + 0.008, zCenter);
     dash.receiveShadow = true;
     scene.add(dash);
+    floorOwned.push(dash);
 
     const lightBar = new THREE.Mesh(floodGeo, floodMat);
     lightBar.position.set(0, hh - 0.03, zCenter);
     scene.add(lightBar);
+    ceilOwned.push(lightBar);
   }
 
   // Transverse 3D structural gantry ribs every 2m
@@ -755,9 +787,9 @@ export function createRendererThree(canvas, options = {}) {
   const hRibGeo = trackGeo(new THREE.BoxGeometry(ROOM.width, 0.11, 0.12));
   for (let i = 0; i <= 8; i++) {
     const z = -(d * i) / 8;
-    const lr = new THREE.Mesh(vRibGeo, ribMat); lr.position.set(-hw + 0.04, 0, z); scene.add(lr);
-    const rr = new THREE.Mesh(vRibGeo, ribMat); rr.position.set(hw - 0.04, 0, z); scene.add(rr);
-    const tr = new THREE.Mesh(hRibGeo, ribMat); tr.position.set(0, hh - 0.04, z); scene.add(tr);
+    const lr = new THREE.Mesh(vRibGeo, ribMat); lr.position.set(-hw + 0.04, 0, z); scene.add(lr); leftWallOwned.push(lr);
+    const rr = new THREE.Mesh(vRibGeo, ribMat); rr.position.set(hw - 0.04, 0, z); scene.add(rr); rightWallOwned.push(rr);
+    const tr = new THREE.Mesh(hRibGeo, ribMat); tr.position.set(0, hh - 0.04, z); scene.add(tr); ceilOwned.push(tr);
   }
 
   // BBC 88 / BBC 97 wall strips
@@ -776,11 +808,13 @@ export function createRendererThree(canvas, options = {}) {
       m.position.set(sgn * (hw - 0.025), ys[si], -d * 0.5);
       scene.add(m);
       wallStrips88.push(m);
+      if (sgn < 0) leftStrips88.push(m); else rightStrips88.push(m);
     }
     const whiteStrip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.04, 0.3, d)), dashMat);
     whiteStrip.position.set(sgn * (hw - 0.025), 0.78, -d * 0.5);
     scene.add(whiteStrip);
     wallStrips97.push(whiteStrip);
+    if (sgn < 0) leftStrips97.push(whiteStrip); else rightStrips97.push(whiteStrip);
   }
 
   // ---- Back Wall Plane + 3D Architectural Act Relief ----
@@ -887,6 +921,10 @@ export function createRendererThree(canvas, options = {}) {
   const tickY = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.26, 0.06, 0.06)), depthFrameMat); tickY.position.x = -hw + 0.1;
   depthFrameGroup.add(dfTop, dfBot, dfL, dfR, tickX, tickY);
   scene.add(depthFrameGroup);
+  ceilOwned.push(dfTop);
+  floorOwned.push(dfBot, tickX);
+  leftWallOwned.push(dfL, tickY);
+  rightWallOwned.push(dfR);
 
   // Outer Studio Cyclorama Apron surrounding corridor opening (z = -0.02)
   const apronMat = trackMat(new THREE.MeshBasicMaterial({ color: '#27313b' }));
@@ -894,7 +932,8 @@ export function createRendererThree(canvas, options = {}) {
   const apronR = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(14, 24)), apronMat); apronR.position.set(hw + 7, 0, -0.03);
   const apronT = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(ROOM.width + 28, 12)), apronMat); apronT.position.set(0, hh + 6, -0.03);
   const apronB = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(ROOM.width + 28, 12)), apronMat); apronB.position.set(0, -hh - 6, -0.03);
-  scene.add(apronL, apronR, apronT, apronB);
+  const apronMeshes = [apronL, apronR, apronT, apronB];
+  scene.add(...apronMeshes);
 
   // ---- Court-Rim Feedback Frame (z = +0.075 in front of mouth rib: point flash / reap / onFire glow) ----
   const rimFrameGroup = new THREE.Group();
@@ -907,6 +946,10 @@ export function createRendererThree(canvas, options = {}) {
   rimFrameGroup.position.z = 0.075;
   rimFrameGroup.visible = false;
   scene.add(rimFrameGroup);
+  ceilOwned.push(rimT);
+  floorOwned.push(rimB);
+  leftWallOwned.push(rimL);
+  rightWallOwned.push(rimR);
 
   // ---- Bowie Upward Gravity Chevrons ----
   const gravityGroup = new THREE.Group();
@@ -924,6 +967,7 @@ export function createRendererThree(canvas, options = {}) {
         g.position.set(sgn * (hw - 0.06), 0, z);
         gravityGroup.add(g);
         gravityChevrons.push({ group: g, k });
+        if (sgn < 0) leftGravity.push(g); else rightGravity.push(g);
       }
     }
   }
@@ -1164,33 +1208,70 @@ export function createRendererThree(canvas, options = {}) {
   camera.add(bonoShadesGroup);
   scene.add(camera);
 
-  // ---- Projection Sync via courtFrame ----
-  function updateCameraProjection(shakeX = 0, shakeY = 0) {
+  // ---- Projection Sync via courtFrame + camera.js projector ----
+  function updateCameraProjection(proj, shakeX = 0, shakeY = 0) {
     const cf = cachedCourtFrame;
     const camDist = 0 - ROOM.cameraZ; // +3.4
     const near = 0.25;
     const far = 64.0;
     const fs = Math.max(0.25, Math.min(2.5, Number(cameraConfig.fovScale) || 1));
-    const kx = (2 * cf.scaleX * camDist / Math.max(1, width)) * fs;
-    const ky = (2 * cf.scaleY * camDist / Math.max(1, height)) * fs;
-
-    camera.position.set(
-      shakeX + (cameraConfig.offsetX || 0),
-      shakeY + (cameraConfig.offsetY || 0),
-      camDist + (cameraConfig.offsetZ || 0)
-    );
-    camera.rotation.set(
-      cameraConfig.pitch || 0,
-      cameraConfig.yaw || 0,
-      cameraConfig.roll || 0
-    );
-    camera.updateMatrixWorld();
-
     const m = camera.projectionMatrix.elements;
-    m[0] = kx; m[1] = 0; m[2] = 0; m[3] = 0;
-    m[4] = 0; m[5] = ky; m[6] = 0; m[7] = 0;
-    m[8] = 0; m[9] = 0; m[10] = -(far + near) / (far - near); m[11] = -1;
-    m[12] = 0; m[13] = 0; m[14] = -(2 * far * near) / (far - near); m[15] = 0;
+
+    if (!proj || proj.isAxialDefault) {
+      const kx = (2 * cf.scaleX * camDist / Math.max(1, width)) * fs;
+      const ky = (2 * cf.scaleY * camDist / Math.max(1, height)) * fs;
+
+      camera.position.set(
+        shakeX + (cameraConfig.offsetX || 0),
+        shakeY + (cameraConfig.offsetY || 0),
+        camDist + (cameraConfig.offsetZ || 0)
+      );
+      camera.rotation.set(
+        cameraConfig.pitch || 0,
+        cameraConfig.yaw || 0,
+        cameraConfig.roll || 0
+      );
+      camera.updateMatrixWorld();
+
+      m[0] = kx; m[1] = 0; m[2] = 0; m[3] = 0;
+      m[4] = 0; m[5] = ky; m[6] = 0; m[7] = 0;
+      m[8] = 0; m[9] = 0; m[10] = -(far + near) / (far - near); m[11] = -1;
+      m[12] = 0; m[13] = 0; m[14] = -(2 * far * near) / (far - near); m[15] = 0;
+      bonoShadesGroup.position.set(0, 0, 0);
+    } else {
+      camera.position.set(
+        proj.pos.x + shakeX + (cameraConfig.offsetX || 0),
+        proj.pos.y + shakeY + (cameraConfig.offsetY || 0),
+        -proj.pos.z + (cameraConfig.offsetZ || 0)
+      );
+      basisMat4.makeBasis(
+        tmpVecX.set(proj.right.x, proj.right.y, -proj.right.z),
+        tmpVecY.set(proj.up.x, proj.up.y, -proj.up.z),
+        tmpVecZ.set(-proj.forward.x, -proj.forward.y, proj.forward.z)
+      );
+      camera.quaternion.setFromRotationMatrix(basisMat4);
+      if (cameraConfig.pitch || cameraConfig.yaw || cameraConfig.roll) {
+        extraEuler.set(cameraConfig.pitch || 0, cameraConfig.yaw || 0, cameraConfig.roll || 0, 'YXZ');
+        extraQuat.setFromEuler(extraEuler);
+        camera.quaternion.multiply(extraQuat);
+      }
+      camera.updateMatrixWorld();
+
+      const wSafe = Math.max(1, width);
+      const hSafe = Math.max(1, height);
+      m[0] = (2 * proj.focal / wSafe) * fs; m[1] = 0; m[2] = 0; m[3] = 0;
+      m[4] = 0; m[5] = (2 * proj.focal / hSafe) * fs; m[6] = 0; m[7] = 0;
+      m[8] = 1 - (2 * (proj.centerX - proj.uMid * proj.focal)) / wSafe;
+      m[9] = (2 * (proj.centerY + proj.vMid * proj.focal)) / hSafe - 1;
+      m[10] = -(far + near) / (far - near); m[11] = -1;
+      m[12] = 0; m[13] = 0; m[14] = -(2 * far * near) / (far - near); m[15] = 0;
+      // Keep Bono corner shades pinned to viewport bottom corners despite off-axis frustum.
+      bonoShadesGroup.position.set(
+        (m[8] / Math.max(1e-4, m[0])) * 2.2,
+        (m[9] / Math.max(1e-4, m[5])) * 2.2,
+        0
+      );
+    }
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
 
@@ -1284,6 +1365,9 @@ export function createRendererThree(canvas, options = {}) {
       reapFlashLevel = 0,
       reducedMotion = false,
       oppDef = null,
+      cameraPose = null,
+      railWidth = 0,
+      reapWindow = TIMED_STRIKE_WINDOW,
     } = state;
 
     const sx = shake.x || 0;
@@ -1292,11 +1376,30 @@ export function createRendererThree(canvas, options = {}) {
     const scorePoints = (state.score?.playerPoints || 0) + (state.score?.opponentPoints || 0);
     const accentHex = theme.accent || '#1c95da';
 
-    updateCameraProjection(sx, sy);
+    const pose = cameraPose || CAMERA_PRESETS[activeCameraPreset] || CAMERA_PRESETS[DEFAULT_CAMERA];
+    const proj = createCameraProjector(
+      pose,
+      { width, height, courtFrameFn: courtFrame, railLeft: railWidth, railRight: railWidth },
+      ROOM
+    );
+    updateCameraProjection(proj, sx, sy);
 
-    // Skin strips visibility
-    for (let i = 0; i < wallStrips88.length; i++) wallStrips88[i].visible = !skinUpright;
-    for (let i = 0; i < wallStrips97.length; i++) wallStrips97[i].visible = skinUpright;
+    // Dynamic cutaway wall visibility (zero floating ribs/strips/wireframes)
+    const visFloor = isSurfaceInwardVisible(pose, 'floor', ROOM);
+    const visCeil = isSurfaceInwardVisible(pose, 'ceiling', ROOM);
+    const visLeft = isSurfaceInwardVisible(pose, 'left', ROOM);
+    const visRight = isSurfaceInwardVisible(pose, 'right', ROOM);
+    for (let i = 0; i < floorOwned.length; i++) floorOwned[i].visible = visFloor;
+    for (let i = 0; i < ceilOwned.length; i++) ceilOwned[i].visible = visCeil;
+    for (let i = 0; i < leftWallOwned.length; i++) leftWallOwned[i].visible = visLeft;
+    for (let i = 0; i < rightWallOwned.length; i++) rightWallOwned[i].visible = visRight;
+    for (let i = 0; i < apronMeshes.length; i++) apronMeshes[i].visible = proj.isAxialDefault;
+
+    // Skin strips visibility (gated by owning wall cutaway)
+    for (let i = 0; i < leftStrips88.length; i++) leftStrips88[i].visible = !skinUpright && visLeft;
+    for (let i = 0; i < rightStrips88.length; i++) rightStrips88[i].visible = !skinUpright && visRight;
+    for (let i = 0; i < leftStrips97.length; i++) leftStrips97[i].visible = skinUpright && visLeft;
+    for (let i = 0; i < rightStrips97.length; i++) rightStrips97[i].visible = skinUpright && visRight;
 
     // Room theme colors & Back Wall Act relief
     const wallTheme = oppDef?.id === 'lou_reed' ? 'lou' : `act${oppDef?.act || 1}`;
@@ -1319,8 +1422,8 @@ export function createRendererThree(canvas, options = {}) {
     apronMat.color.set(isWarmPhase ? '#2b343e' : '#252f39');
 
     const cf = cachedCourtFrame;
-    const sxBall = cf.scaleBall / cf.scaleX;
-    const syBall = cf.scaleBall / cf.scaleY;
+    const sxBall = proj.isAxialDefault ? (cf.scaleBall / cf.scaleX) : 1;
+    const syBall = proj.isAxialDefault ? (cf.scaleBall / cf.scaleY) : 1;
     act1RingGroup.scale.set(sxBall, syBall, 1);
     if (louMoonMesh) louMoonMesh.scale.set(sxBall, syBall, 1);
     reapSpriteBundle.sprite.scale.set(1.18 * sxBall, 0.44 * syBall, 1);
@@ -1330,6 +1433,8 @@ export function createRendererThree(canvas, options = {}) {
     const gravUp = gVal > 0;
     gravityGroup.visible = gravUp;
     if (gravUp) {
+      for (let i = 0; i < leftGravity.length; i++) leftGravity[i].visible = visLeft;
+      for (let i = 0; i < rightGravity.length; i++) rightGravity[i].visible = visRight;
       const tAnim = (reducedMotion || isReducedMotionNow()) ? 0 : (elapsed * 0.65) % 1;
       for (let i = 0; i < gravityChevrons.length; i++) {
         const item = gravityChevrons[i];
@@ -1406,7 +1511,7 @@ export function createRendererThree(canvas, options = {}) {
     const ttc = (ball && phase === 'rally' && ball.vz < -1e-6 && ball.z > ROOM.playerZ)
       ? (ball.z - ROOM.playerZ) / -ball.vz
       : Infinity;
-    const activeReapCue = Boolean(ball && phase === 'rally' && ttc <= TIMED_STRIKE_WINDOW);
+    const activeReapCue = Boolean(ball && phase === 'rally' && ttc <= reapWindow);
 
     if (ball) {
       const bz = Math.max(0, Math.min(d, ball.z));
@@ -1468,8 +1573,8 @@ export function createRendererThree(canvas, options = {}) {
         reapRingMat.opacity = 0.76;
         reapOuterGlow.visible = false;
         reapSpriteBundle.sprite.visible = false;
-      } else if (phase === 'rally' && ttc < TIMED_STRIKE_WINDOW + 0.3) {
-        const k = Math.max(0, Math.min(1, (ttc - TIMED_STRIKE_WINDOW) / 0.3));
+      } else if (phase === 'rally' && ttc < reapWindow + 0.3) {
+        const k = Math.max(0, Math.min(1, (ttc - reapWindow) / 0.3));
         const rs = 1.0 + k * 1.65;
         reapRingMesh.visible = true;
         reapRingMesh.scale.setScalar(rs);
@@ -1639,6 +1744,16 @@ export function createRendererThree(canvas, options = {}) {
     return { ...cameraConfig };
   }
 
+  function setCameraPreset(id) {
+    activeCameraPreset = resolveCameraId(id);
+    if (lastRenderState && !disposed) renderMatch(lastRenderState);
+    return activeCameraPreset;
+  }
+
+  function getCameraPreset() {
+    return activeCameraPreset;
+  }
+
   function getStats() {
     let gpuRenderer = 'WebGL';
     try {
@@ -1651,6 +1766,7 @@ export function createRendererThree(canvas, options = {}) {
       bloomEnabled: effectiveBloomEnabled(),
       bloomRequested: manualBloomEnabled,
       reducedMotion: isReducedMotionNow(),
+      cameraPreset: activeCameraPreset,
       dpr,
       backingWidth: lastScaledW,
       backingHeight: lastScaledH,
@@ -1670,6 +1786,8 @@ export function createRendererThree(canvas, options = {}) {
     setBloomEnabled,
     getCameraConfig,
     setCameraConfig,
+    getCameraPreset,
+    setCameraPreset,
     getStats,
   };
 }

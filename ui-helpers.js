@@ -11,9 +11,12 @@ export const SVG_ICONS = {
   licence: pixelIcon('tv'),
   check: pixelIcon('check'),
   shades: pixelIcon('shades'),
+  piano: pixelIcon('piano'),
+  bolt: pixelIcon('bolt'),
   crown: pixelIcon('crown'),
   gem: pixelIcon('gem'),
   split: pixelIcon('split'),
+  camera: pixelIcon('camera'),
 };
 
 export const PICKUP_UI = {
@@ -22,11 +25,11 @@ export const PICKUP_UI = {
     svg: pixelIcon('bat_size'),
   },
   bat_speed: {
-    stat: '+18% BAT SPEED',
+    stat: '+9% DRIVE & WHIP',
     svg: pixelIcon('bat_speed'),
   },
   tempo_control: {
-    stat: '+10% BAT SPEED',
+    stat: '+22% REAP / +0.6s FIRE',
     svg: pixelIcon('tempo'),
   },
   extra_life: {

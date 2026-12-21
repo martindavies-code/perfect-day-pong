@@ -292,7 +292,8 @@
     z-index: 5;
   }
   #seed-hud,
-  #pad-hint {
+  #pad-hint,
+  #btn-camera {
     display: none;
   }
 }
@@ -306,7 +307,8 @@
   }
   #topbar .topbar-left,
   #topbar #audio-status,
-  #topbar .lives-lbl {
+  #topbar .lives-lbl,
+  #btn-camera {
     display: none;
   }
   #topbar .topbar-right {
@@ -410,7 +412,8 @@
   }
   #top-title,
   #audio-status,
-  #topbar .bbc-sport-word {
+  #topbar .bbc-sport-word,
+  #btn-camera {
     display: none;
   }
   /* Keep the PDP episode chip in phone landscape (compact so it cannot crowd the buttons). */

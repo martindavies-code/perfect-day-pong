@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <title>PERFECT DAY PONG 3D: BBC / ROOM 10</title>
+  <title>PERFECT DAY PONG 3D · STUDIO 10</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23232a31'/%3E%3Cpath d='M5.5 5h7.5l-3.5 14h-7.5z' fill='%23f4f6f8'/%3E%3Cpath d='M14.5 5h7.5l-3.5 14h-7.5z' fill='%23f4f6f8'/%3E%3Cpath d='M23.5 5h7.5l-3.5 14h-7.5z' fill='%23f4f6f8'/%3E%3Cpath d='M1.4 22h7.5l-.9 3.5h-7.5z' fill='%230081cc'/%3E%3Cpath d='M10.4 22h7.5l-.9 3.5h-7.5z' fill='%23e22319'/%3E%3Cpath d='M19.4 22h7.5l-.9 3.5h-7.5z' fill='%2301ae42'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles/01-tokens-base.css" />
   <link rel="stylesheet" href="./styles/02-shell-controls.css" />
@@ -33,11 +33,15 @@
           <span class="bbc-blocks" id="acronym-blocks"><i>P</i><i>D</i><i>P</i></span>
         </span>
         <span class="fac-cat" id="cat-badge" title="Catalogue number: act, then match">PDP 001</span>
-        <span id="top-title">BBC / ROOM TEN</span>
+        <span id="top-title">BROADCASTING HOUSE · STUDIO 10</span>
       </div>
       <div class="topbar-right">
         <span id="lives-hud" class="pill-bar"></span>
         <span id="audio-status" class="pill-bar">Sound: Click / Press Key</span>
+        <button id="btn-camera" class="small topbar-btn" type="button" aria-label="Switch broadcast camera angle">
+          <i data-px="camera" class="topbar-ico"></i>
+          <span class="topbar-btn-lbl"><span id="lbl-camera">CAM 1</span> <span class="kbd-hint">(C)</span></span>
+        </button>
         <button id="btn-mute" class="small topbar-btn" type="button" aria-label="Mute audio" data-muted="false">
           <i data-px="vol_on" class="topbar-ico ico-vol-on"></i>
           <i data-px="vol_off" class="topbar-ico ico-vol-off"></i>
@@ -98,7 +102,7 @@
                   <span class="spec-val" id="spec-val-width">100%</span>
                 </div>
                 <div class="spec-row">
-                  <span class="spec-lbl">SPEED</span>
+                  <span class="spec-lbl">DRIVE</span>
                   <span class="spec-track"><i id="spec-bar-speed"></i></span>
                   <span class="spec-val" id="spec-val-speed">100%</span>
                 </div>
@@ -136,16 +140,14 @@
               </div>
               <div class="ladder-wrap">
                 <div class="ladder-head">
-                  <span>RUN LADDER</span>
+                  <span>TX ORDER</span>
                   <span id="hud-match-num">M1 / 9</span>
                 </div>
-                <div id="hud-ladder" class="hud-ladder" role="img" aria-label="Nine-match run progress"></div>
-                <ul class="ladder-key hud-rail-only" aria-label="Ladder key">
-                  <li><i class="lk-box lk-done"><i data-px="check"></i></i>Won</li>
-                  <li><i class="lk-box lk-now"></i>Now</li>
-                  <li><i class="lk-box lk-bono"><i data-px="shades"></i></i>Bono</li>
-                  <li><i class="lk-box lk-lou"><i data-px="crown"></i></i>Lou Reed</li>
-                </ul>
+                <div id="hud-ladder" class="hud-ladder" role="img" aria-label="Nine-match transmission running order"></div>
+                <div class="ladder-tx-strip hud-rail-only">
+                  <span class="tx-live-pill">ON AIR</span>
+                  <span class="tx-stage-lbl" id="hud-tx-stage">ACT I · M1/9</span>
+                </div>
               </div>
             </section>
           </div>
@@ -241,6 +243,7 @@
       </div>
 
       <button id="btn-reap" type="button" aria-label="Reap: press as the ball meets your bat for a faster return"><span>REAP</span></button>
+      <div id="camera-toast" class="camera-toast" role="status" aria-live="polite" hidden></div>
 
       <div id="screen-overlay"></div>
     </main>

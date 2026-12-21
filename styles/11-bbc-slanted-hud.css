@@ -70,29 +70,6 @@
   font-style: normal;
 }
 
-/* Run ladder: one colour per act, matching the three bars */
-.ladder-act[data-act='1'] i.done {
-  background: var(--bbc-blue);
-  outline-color: #7fc4ee;
-  color: #fff;
-}
-.ladder-act[data-act='2'] i.done {
-  background: var(--bbc-green);
-  outline-color: #7fe0a0;
-  color: #fff;
-}
-.ladder-act[data-act='3'] i.done {
-  background: var(--bbc-red);
-  outline-color: #ff8a80;
-  color: #fff;
-}
-.ladder-act i.now {
-  background: #ffffff;
-  color: var(--charcoal);
-  box-shadow: none;
-  outline-color: #ffffff;
-}
-
 /* Settings controls */
 input[type='range']::-webkit-slider-thumb {
   border-radius: 0;
@@ -243,7 +220,6 @@ select {
 .rm-act-label,
 .rm-act-label.act-2,
 .rm-act-label.act-3 {
-  fill: #ffffff;
   font-style: normal;
 }
 .rm-act-sub {

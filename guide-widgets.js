@@ -16,16 +16,16 @@ export const GLOSSARY = [
   ['ACT I / II / III', 'The three stages of a run, three matches each. Bosses close Acts II and III.'],
   ['PDP 101', 'Catalogue number for the current match: act, then match.'],
   ['ANDANTE // 124 BPM', 'The music tempo (ADAGIO, ANDANTE, ALLEGRO, VIVACE, slowest to fastest). BPM is beats per minute. Later tempos make the ball faster. The pips show the tempo step.'],
-  ['BAT: WIDTH, SPEED, SPIN, SIGHT', 'Your bat. Width is its size. Speed is how hard it hits. Spin is how much curve you put on the ball. Sight is how strong the depth and floor guides are.'],
+  ['BAT: WIDTH, DRIVE, SPIN, SIGHT', 'Your bat. Width is its size. Drive is outgoing return shot speed & corner whip. Spin is how much curve you put on the ball. Sight is how strong the depth and floor guides are.'],
   ['BALL', 'The ball skin in play: the red and white Boing Ball by default. Tango 78 and others are skins you can pick in Settings.'],
   ['RALLY: HITS / BEST', 'Hits in this rally, and your best rally so far.'],
   ['EASY / REGULAR MODE', 'Take a Walk is Easy. Waiting for the Man is Regular.'],
-  ['RUN LADDER M1 / 9', 'Nine matches in a run. Tick is won, lit box is now. Glasses mark Bono, the Act II boss. The crown marks Lou Reed, the final boss.'],
+  ['TX ORDER M1 / 9', 'Nine-match transmission running order. Tick is cleared, crimson-gold tile is ON AIR. Shades mark Bono, piano marks Elton John, bolt marks Bowie, crown marks Lou Reed.'],
   ['BALL SPEED', 'The bar shows the ball speed against the fastest the game allows. The top two segments go red.'],
   ['3D SPIN', 'Which way your last hit curved the ball: left, right, up or down, with a strength meter.'],
   ['REAP', 'Click or tap as the ball meets your bat to return it faster. Three in a row within one point sets you ON FIRE.'],
-  ['ON FIRE', 'Three timed Reaps in a row inside one point (the count resets every point). Your returns blaze much faster, so the opponent has less time to reach them, until the 5 seconds run out or you mistime a click.'],
-  ['RIG', 'Upgrades you have picked up this run. Each chip shows its short code, name and effect (ENG+ bat speed, LIC+ licence fee, CRV+ curve, SHD+ depth cues, 2ND second chance, STK sticky bat).'],
+  ['ON FIRE', 'Three timed Reaps in a row inside one point (the count resets every point). Your returns blaze much faster, so the opponent has less time to reach them, until the timer runs out or you mistime a click.'],
+  ['RIG', 'Upgrades you have picked up this run. Each chip shows its short code, name and effect (DRV+ drive & whip, SYN+ wider Reap & longer fire, LIC+ licence fee, CRV+ curve, SHD+ depth cues, 2ND second chance, STK sticky bat).'],
   ['LICENCE FEES', 'Your lives. Each TV is one. Lose them all and the run ends.'],
   ['SEED', 'The code that fixes your run order. The same seed gives the same route.'],
   ['PAD', 'Whether a game controller is connected.'],
@@ -82,7 +82,7 @@ export function renderMechanicsHtml() {
           <span class="mech-score-pill">TO 4</span>
         </div>
         <ul class="mech-list">
-          <li><kbd class="k-ctrl">MOUSE</kbd><span>Direct track · Click serve/lock · <b>Esc</b> pause</span></li>
+          <li><kbd class="k-ctrl">MOUSE</kbd><span>Direct track · Click serve/lock · <b>C</b> camera · <b>Esc</b> pause</span></li>
           <li><kbd class="k-ctrl">TOUCH</kbd><span>Drag bat · Tap (or 2nd finger) serve/reap</span></li>
           <li><kbd class="k-ctrl">KEYS</kbd><span><b>WASD</b> / Arrows + <b>Space</b> · or <b>Gamepad</b></span></li>
           <li><kbd class="k-dir">WIN 2</kbd><span>First to 4 by 2 pts · <b>SPEED</b> ramps each rally</span></li>
@@ -117,10 +117,11 @@ export function renderRouteHtml(runState, { open = true, interactive = false } =
   const actRoman = actNum === 1 ? 'ACT I' : actNum === 2 ? 'ACT II' : 'ACT III';
   return `<details class="run-route"${open ? ' open' : ''}>
     <summary>
-      <span>Run route</span>
+      <span class="rr-badge">TX ORDER</span>
+      <span>Transmission Running Order</span>
       <span class="route-summary-meta">
         <span class="route-summary-act" data-act="${actNum}">${actRoman}</span>
-        <span class="route-summary-pill">${doneMatches}/9 cleared</span>
+        <span class="route-summary-pill">M${Math.min(9, nextIdx + 1)}/9 · ${doneMatches} cleared</span>
         <span class="route-summary-seed">${esc(runState.seed)}</span>
       </span>
     </summary>

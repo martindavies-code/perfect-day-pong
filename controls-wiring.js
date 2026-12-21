@@ -12,7 +12,7 @@ import { REDUCED_MOTION } from './ui-helpers.js';
 
 export function wireControls(ctx, els, { overlayMgr, matchLoop, syncHudLayout, updateHud }) {
   const { input, audio, renderer, scoreAnnouncer } = ctx;
-  const { btnMute, lblFullscreen, btnSettings, btnPause, btnReap, btnFullscreen } = els;
+  const { btnCamera, btnMute, lblFullscreen, btnSettings, btnPause, btnReap, btnFullscreen } = els;
   let lastPointerUnlockPauseAt = 0;
   let userExitedFullscreen = false;
   let viewportShiftTimer = 0;
@@ -58,6 +58,12 @@ export function wireControls(ctx, els, { overlayMgr, matchLoop, syncHudLayout, u
   }
 
   input.on('gesture', () => { audio.unlockFromGesture(); });
+  input.on('camera', () => {
+    if (ctx.screen === 'playing' || ctx.screen === 'paused') {
+      audio.unlockFromGesture();
+      ctx.cycleCamera?.();
+    }
+  });
   input.on('mute', () => {
     audio.toggleMute();
     scoreAnnouncer.cancel();
@@ -138,7 +144,8 @@ export function wireControls(ctx, els, { overlayMgr, matchLoop, syncHudLayout, u
         // costs the streak, never the return.
         const prevContactAt = m.timed.lastContactAt;
         if (m.telemetry) m.telemetry.timed.rallyClicks += 1;
-        const res = timedStrikeClick(m.timed, m.elapsed);
+        const timedOpts = { windowSec: m.reapWindow, fireDurationSec: m.fireDuration };
+        const res = timedStrikeClick(m.timed, m.elapsed, timedOpts);
         if (res.timed) {
           const tel = m.telemetry;
           if (tel && res.late && prevContactAt !== null) {
@@ -210,6 +217,12 @@ export function wireControls(ctx, els, { overlayMgr, matchLoop, syncHudLayout, u
     };
   }
 
+  if (btnCamera) {
+    btnCamera.onclick = () => {
+      audio.unlockFromGesture();
+      ctx.cycleCamera?.();
+    };
+  }
   if (btnMute) {
     btnMute.onclick = () => {
       audio.unlockFromGesture();

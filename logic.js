@@ -3,6 +3,35 @@
  * Runs in both browser (ES module) and Node.js tests with zero dependencies.
  */
 import { BALL_PATTERNS, DEFAULT_BALL_PATTERN } from './ball-patterns.js';
+import {
+  DEFAULT_CAMERA,
+  CAMERA_ORDER,
+  CAMERA_PRESETS,
+  CAMERA_LIST,
+  resolveCameraId,
+  nextCameraId,
+  computeCameraBasis,
+  stepCameraPose,
+  createCameraProjector,
+  projectWorldPoint,
+  unprojectScreenToPlaneZ,
+  isSurfaceInwardVisible,
+} from './camera.js';
+
+export {
+  DEFAULT_CAMERA,
+  CAMERA_ORDER,
+  CAMERA_PRESETS,
+  CAMERA_LIST,
+  resolveCameraId,
+  nextCameraId,
+  computeCameraBasis,
+  stepCameraPose,
+  createCameraProjector,
+  projectWorldPoint,
+  unprojectScreenToPlaneZ,
+  isSurfaceInwardVisible,
+};
 
 // ============================================================================
 // 1. SEEDED RNG
@@ -433,14 +462,16 @@ export function createTimedStrikeState() {
 // Click during a rally. If the ball just crossed the player bat within the
 // window and that contact has not been claimed yet, the click resolves it as
 // timed immediately (late click). Otherwise it is parked for the next contact.
-export function timedStrikeClick(ts, elapsed) {
+export function timedStrikeClick(ts, elapsed, opts = {}) {
+  const win = opts.windowSec ?? TIMED_STRIKE_WINDOW;
+  const fireDur = opts.fireDurationSec ?? ON_FIRE_DURATION;
   if (
     ts.lastContactAt !== null &&
     !ts.lastContactResolved &&
-    elapsed - ts.lastContactAt <= TIMED_STRIKE_WINDOW
+    elapsed - ts.lastContactAt <= win
   ) {
     ts.lastContactResolved = true;
-    const res = applyTimedStrike(ts, elapsed);
+    const res = applyTimedStrike(ts, elapsed, fireDur);
     res.late = true;
     return res;
   }
@@ -448,12 +479,12 @@ export function timedStrikeClick(ts, elapsed) {
   return { timed: false, mistimed: false, firedUp: false, late: false };
 }
 
-function applyTimedStrike(ts, elapsed) {
+function applyTimedStrike(ts, elapsed, fireDurationSec = ON_FIRE_DURATION) {
   ts.streak += 1;
   ts.timedHits += 1;
   let firedUp = false;
   if (ts.streak >= ON_FIRE_STREAK && elapsed >= ts.onFireUntil) {
-    ts.onFireUntil = elapsed + ON_FIRE_DURATION;
+    ts.onFireUntil = elapsed + fireDurationSec;
     ts.activations += 1;
     firedUp = true;
   }
@@ -463,15 +494,17 @@ function applyTimedStrike(ts, elapsed) {
 // Player bat contact. A parked click inside the window makes it timed and is
 // consumed; a parked click outside the window is a mistimed click. No click
 // at all leaves the streak untouched.
-export function timedStrikeContact(ts, elapsed) {
+export function timedStrikeContact(ts, elapsed, opts = {}) {
+  const win = opts.windowSec ?? TIMED_STRIKE_WINDOW;
+  const fireDur = opts.fireDurationSec ?? ON_FIRE_DURATION;
   ts.lastContactAt = elapsed;
   const clicked = ts.lastClickAt !== null && ts.lastClickAt !== undefined;
   if (clicked) {
-    const within = Math.abs(elapsed - ts.lastClickAt) <= TIMED_STRIKE_WINDOW;
+    const within = Math.abs(elapsed - ts.lastClickAt) <= win;
     ts.lastClickAt = null;
     if (within) {
       ts.lastContactResolved = true;
-      return applyTimedStrike(ts, elapsed);
+      return applyTimedStrike(ts, elapsed, fireDur);
     }
     ts.streak = 0;
     ts.onFireUntil = 0;
@@ -485,8 +518,9 @@ export function timedStrikeContact(ts, elapsed) {
 // Per-frame sweep: a parked click whose window has expired with no contact is
 // a mistimed click. Also ends ON FIRE when its time runs out (streak resets
 // so the burst must be re-earned).
-export function timedStrikeFrame(ts, elapsed) {
-  if (ts.lastClickAt !== null && elapsed - ts.lastClickAt > TIMED_STRIKE_WINDOW) {
+export function timedStrikeFrame(ts, elapsed, opts = {}) {
+  const win = opts.windowSec ?? TIMED_STRIKE_WINDOW;
+  if (ts.lastClickAt !== null && elapsed - ts.lastClickAt > win) {
     ts.lastClickAt = null;
     ts.streak = 0;
     ts.onFireUntil = 0;
@@ -543,9 +577,10 @@ export function isOnFire(ts, elapsed) {
 // Return-speed multiplier for the current frame. Fire boost wins; a parked
 // in-window click gives the one-shot timed boost; otherwise normal physics.
 // The physics clamp (maxZSpeed) still bounds the result either way.
-export function timedStrikeBoost(ts, elapsed) {
+export function timedStrikeBoost(ts, elapsed, opts = {}) {
+  const win = opts.windowSec ?? TIMED_STRIKE_WINDOW;
   if (isOnFire(ts, elapsed)) return ON_FIRE_BOOST;
-  if (ts.lastClickAt !== null && Math.abs(elapsed - ts.lastClickAt) <= TIMED_STRIKE_WINDOW) {
+  if (ts.lastClickAt !== null && Math.abs(elapsed - ts.lastClickAt) <= win) {
     return TIMED_STRIKE_BOOST;
   }
   return 1.0;
@@ -622,16 +657,18 @@ export function stepBallPhysics(ball, playerPaddle, opponentPaddle, dt, options 
 
     if (hitCheck.hit) {
       const inVx = ball.vx, inVy = ball.vy, inVz = ball.vz;
+      const driveScale = options.playerReturnSpeedScale ?? 1.0;
+      const angleScale = options.playerAngleScale ?? 1.0;
       const nextSpeed = Math.min(
         maxZSpeed,
-        Math.max(minZSpeed, Math.abs(ball.vz) * 1.035 * speedMultiplier)
+        Math.max(minZSpeed, Math.abs(ball.vz) * 1.035 * speedMultiplier * driveScale)
       );
       ball.z = room.playerZ + (room.playerZ - ball.z) * 0.5 + 0.01;
       ball.x = hitX;
       ball.y = hitY;
       ball.vz = nextSpeed;
-      ball.vx = hitCheck.normX * nextSpeed * 0.42 + playerPaddle.vx * 0.34;
-      ball.vy = hitCheck.normY * nextSpeed * 0.34 + playerPaddle.vy * 0.28 + 0.95;
+      ball.vx = hitCheck.normX * nextSpeed * (0.42 * angleScale) + playerPaddle.vx * 0.34;
+      ball.vy = hitCheck.normY * nextSpeed * (0.34 * angleScale) + playerPaddle.vy * 0.28 + 0.95;
       ball.spinX = (playerPaddle.vx * 0.22 - hitCheck.normX * 0.4) * spinMultiplier;
       ball.spinY = (playerPaddle.vy * 0.18 - hitCheck.normY * 0.25) * spinMultiplier;
 
@@ -989,8 +1026,9 @@ export const ACT2_POOL = [
 
 export const PICKUPS = {
   bat_size: { id: 'bat_size', name: 'Widescreen Aperture', short: 'BAT+', desc: '+18% bat size (stackable).', maxStacks: 3 },
-  bat_speed: { id: 'bat_speed', name: 'Outside Broadcast Rig', short: 'SPD+', desc: '+18% bat speed (stackable).', maxStacks: 3 },
-  tempo_control: { id: 'tempo_control', name: 'Second Engineer', short: 'ENG+', desc: '+10% bat speed this run. (Retired Tempo Control saves still read.)', maxStacks: 3 },
+  bat_speed: { id: 'bat_speed', name: 'Transmission Drive', short: 'DRV+', desc: '+9% outgoing shot drive & sharper corner whip (+12% pad/key speed). Stacks up to 3.', maxStacks: 3 },
+  // Retired Tempo Control saves still read under this key.
+  tempo_control: { id: 'tempo_control', name: 'Timecode Sync', short: 'SYN+', desc: '+22% wider Reap timing window & +0.6s ON FIRE duration. Stacks up to 3.', maxStacks: 3 },
   extra_life: { id: 'extra_life', name: 'TV Licence Renewal', short: 'LIC+', desc: '+1 licence fee (max 5).', maxStacks: 5 },
   curve_master: { id: 'curve_master', name: 'Curve Master', short: 'CRV+', desc: '+35% ball spin curve.', maxStacks: 2 },
   shadow_sight: { id: 'shadow_sight', name: 'Shadow Sight', short: 'SHD+', desc: 'Stronger depth ring & floor cues.', maxStacks: 2 },
@@ -1280,8 +1318,8 @@ export const UPGRADES = {
   },
   startBatSpeed: {
     id: 'startBatSpeed',
-    name: 'Starting Bat Speed',
-    desc: '+10% pad/key bat speed per level.',
+    name: 'Transmission Drive',
+    desc: '+5% outgoing return shot drive & corner whip per level (+10% pad/key speed).',
     costs: [15, 30, 50, 80],
     maxLevel: 4,
   },
@@ -1299,10 +1337,11 @@ export const UPGRADES = {
     costs: [25, 45, 75],
     maxLevel: 3,
   },
+  // Retired Tempo Control saves still read under this key.
   tempoCharges: {
     id: 'tempoCharges',
-    name: 'Staff Engineer',
-    desc: '+4% bat speed per level. (Retired Tempo Control saves still read.)',
+    name: 'Timecode Sync',
+    desc: '+12% wider Reap timing window & +0.4s ON FIRE duration per level.',
     costs: [20, 40, 70],
     maxLevel: 3,
   },
@@ -1414,6 +1453,7 @@ export function createDefaultSave(deviceId = 'local-device') {
       ballPattern: DEFAULT_BALL_PATTERN,
       ballPatternChosen: false,
       skin: DEFAULT_SKIN,
+      camera: DEFAULT_CAMERA,
     },
   };
 }
@@ -1506,6 +1546,7 @@ export function validateAndSanitizeSave(rawInput, { strict = false, fallbackDevi
         && !(rawSet.ballPattern === 'tango78' && rawSet.ballPatternChosen !== true) ? rawSet.ballPattern : DEFAULT_BALL_PATTERN,
       ballPatternChosen: rawSet.ballPatternChosen === true,
       skin: rawSet.skin === 'bbc97' && Number(rawStats.louReedWins) > 0 ? 'bbc97' : DEFAULT_SKIN,
+      camera: resolveCameraId(rawSet.camera),
     },
   };
 

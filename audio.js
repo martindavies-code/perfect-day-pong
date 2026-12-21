@@ -8,6 +8,7 @@ import {
   pickScaleMidi,
   midiToFreq,
 } from './logic.js';
+import { computeCameraBasis } from './camera.js';
 
 /**
  * Procedural 3D Spatial Web Audio + Layered Detroit House Sequencer.
@@ -159,24 +160,43 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     }
   }
 
-  function setListenerPosition(x, y, z) {
+  let listenerBasis = computeCameraBasis({ x: 0, y: 0, z: ROOM.cameraZ }, { x: 0, y: 0, z: 7.0 });
+
+  function applyListenerBasis() {
     if (!ctx) return;
     const L = ctx.listener;
-    const ac = gameToAudioCoords(x, y, z);
+    const ac = gameToAudioCoords(listenerBasis.pos.x, listenerBasis.pos.y, listenerBasis.pos.z);
+    const fx = listenerBasis.forward.x;
+    const fy = listenerBasis.forward.y;
+    const fz = -listenerBasis.forward.z;
+    const ux = listenerBasis.up.x;
+    const uy = listenerBasis.up.y;
+    const uz = -listenerBasis.up.z;
     if (L.positionX) {
       L.positionX.value = ac.x;
       L.positionY.value = ac.y;
       L.positionZ.value = ac.z;
-      L.forwardX.value = 0;
-      L.forwardY.value = 0;
-      L.forwardZ.value = -1;
-      L.upX.value = 0;
-      L.upY.value = 1;
-      L.upZ.value = 0;
+      L.forwardX.value = fx;
+      L.forwardY.value = fy;
+      L.forwardZ.value = fz;
+      L.upX.value = ux;
+      L.upY.value = uy;
+      L.upZ.value = uz;
     } else if (L.setPosition) {
       L.setPosition(ac.x, ac.y, ac.z);
-      L.setOrientation(0, 0, -1, 0, 1, 0);
+      L.setOrientation(fx, fy, fz, ux, uy, uz);
     }
+  }
+
+  function setListenerPosition(x, y, z) {
+    listenerBasis = computeCameraBasis({ x, y, z }, { x: 0, y: 0, z: 7.0 });
+    applyListenerBasis();
+  }
+
+  function setCameraListener(pose) {
+    if (!pose || !pose.pos || !pose.lookAt) return;
+    listenerBasis = computeCameraBasis(pose.pos, pose.lookAt);
+    applyListenerBasis();
   }
 
   function applySpatialMode() {
@@ -342,15 +362,22 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
   function positionSpatialNode(spatial, x, y, z, immediate = false) {
     if (!ctx || !spatial) return;
     const ac = gameToAudioCoords(x, y, z);
+    const { pos, right, up, forward } = listenerBasis;
+    const dx = x - pos.x;
+    const dy = y - pos.y;
+    const dz = z - pos.z;
+    const dist = Math.hypot(dx, dy, dz);
+    const camRight = dx * right.x + dy * right.y + dz * right.z;
+    const camUp = dx * up.x + dy * up.y + dz * up.z;
+    const camFwd = dx * forward.x + dy * forward.y + dz * forward.z;
     const t = ctx.currentTime;
     if (spatial.kind === 'atmos-multi') {
-      const nx = Math.max(-1, Math.min(1, ac.x / ROOM.halfW));
-      const ny = Math.max(-1, Math.min(1, ac.y / ROOM.halfH));
-      const nz = Math.max(0, Math.min(1, z / ROOM.depth));
-      const dist = Math.hypot(ac.x, ac.y, ac.z - (-ROOM.cameraZ));
+      const nx = Math.max(-1, Math.min(1, camRight / ROOM.halfW));
+      const ny = Math.max(-1, Math.min(1, camUp / ROOM.halfH));
+      const nz = Math.max(0, Math.min(1, (camFwd - 2.0) / ROOM.depth));
       const distG = computeDistanceGain(dist);
       const left = Math.max(0, (1 - nx) * 0.5);
-      const right = Math.max(0, (1 + nx) * 0.5);
+      const rightGain = Math.max(0, (1 + nx) * 0.5);
       const centerAmt = Math.max(0, 1 - Math.abs(nx) * 1.45);
       const frontAmt = Math.min(1, nz * 1.15);
       const sideAmt = Math.max(0.15, 1 - Math.abs(nz - 0.35) * 1.6);
@@ -358,18 +385,18 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
 
       const g = spatial.gains;
       setSpatialParam(g.fl.gain, distG * left * frontAmt, t, immediate);
-      setSpatialParam(g.fr.gain, distG * right * frontAmt, t, immediate);
+      setSpatialParam(g.fr.gain, distG * rightGain * frontAmt, t, immediate);
       setSpatialParam(g.c.gain, distG * centerAmt * frontAmt * 0.7, t, immediate);
       setSpatialParam(g.lfe.gain, distG * 0.35, t, immediate);
       setSpatialParam(g.sl.gain, distG * left * sideAmt * 0.85, t, immediate);
-      setSpatialParam(g.sr.gain, distG * right * sideAmt * 0.85, t, immediate);
+      setSpatialParam(g.sr.gain, distG * rightGain * sideAmt * 0.85, t, immediate);
       if (g.bl && g.br) {
         setSpatialParam(g.bl.gain, distG * left * backAmt * 0.85, t, immediate);
-        setSpatialParam(g.br.gain, distG * right * backAmt * 0.85, t, immediate);
+        setSpatialParam(g.br.gain, distG * rightGain * backAmt * 0.85, t, immediate);
       }
       setSpatialParam(spatial.elevFilter.gain, ny * 3.5 + 1.0, t, immediate);
     } else if (spatial.kind === 'atmos-binaural') {
-      const ny = Math.max(-1, Math.min(1, ac.y / ROOM.halfH));
+      const ny = Math.max(-1, Math.min(1, camUp / ROOM.halfH));
       setSpatialParam(spatial.elevFilter.gain, ny * 3.5 + 1.0, t, immediate);
       const p = spatial.panner;
       if (p.positionX) {
@@ -389,8 +416,7 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
         p.setPosition(ac.x, ac.y, ac.z);
       }
     } else {
-      const pan = Math.max(-1, Math.min(1, ac.x / ROOM.halfW));
-      const dist = Math.hypot(ac.x, ac.y, ac.z - (-ROOM.cameraZ));
+      const pan = Math.max(-1, Math.min(1, camRight / ROOM.halfW));
       const g = computeDistanceGain(dist);
       setSpatialParam(spatial.node.pan, pan, t, immediate);
       setSpatialParam(spatial.gainNode.gain, g, t, immediate);
@@ -467,10 +493,12 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     }
     ballVoiceActive = true;
     positionSpatialNode(ballPanner, ball.x, ball.y, ball.z, false);
-    const dist = Math.hypot(ball.x, ball.y, ball.z - ROOM.cameraZ);
+    const lp = listenerBasis.pos;
+    const dist = Math.hypot(ball.x - lp.x, ball.y - lp.y, ball.z - lp.z);
     const doppler = computeDopplerRate(
       { x: ball.x, y: ball.y, z: ball.z },
-      { x: ball.vx, y: ball.vy, z: ball.vz }
+      { x: ball.vx, y: ball.vy, z: ball.vz },
+      lp
     );
     const speed = Math.hypot(ball.vx, ball.vy, ball.vz);
     const baseFreq = 165 + Math.min(180, speed * 5.2);
@@ -1421,6 +1449,22 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     osc.stop(t + dur + 0.01);
   }
 
+  function playCameraCut() {
+    if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(920, t);
+    osc.frequency.exponentialRampToValueAtTime(280, t + 0.035);
+    g.gain.setValueAtTime(0.055, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    osc.connect(g);
+    g.connect(sfxBus);
+    osc.start(t);
+    osc.stop(t + 0.05);
+  }
+
   function playContinuityIdent(act = 1) {
     if (!ctx || ctx.state !== 'running') return;
     const base = act === 1 ? 57 : act === 2 ? 60 : 62;
@@ -1480,6 +1524,8 @@ export function createAudioEngine(getSettings, { contextFactory = null } = {}) {
     applyVolumes,
     applySpatialMode,
     getSpatialStatus,
+    setCameraListener,
+    playCameraCut,
     setMatchState: ({
       playing,
       bpm: nextBpm,
