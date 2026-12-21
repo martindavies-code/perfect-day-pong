@@ -131,6 +131,9 @@ body[data-skin='bbc97'] #topbar::after {
 body[data-skin='bbc97'] .bbc-blocks {
   padding-bottom: 0 !important;
 }
+body[data-skin='bbc97'] .bbc-blocks[data-word] i {
+  transition: none;
+}
 body[data-skin='bbc97'] .bbc-blocks i,
 body[data-skin='bbc97'] .bbc-blocks b {
   background: #000000;

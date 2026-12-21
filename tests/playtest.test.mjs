@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { applyMouseSample, getScoreCall, getSpokenScoreCall, getRunRoute } from '../playtest.js';
-import { createScoreAnnouncer } from '../announcer.js';
+import { createScoreAnnouncer, selectAnnouncerVoice } from '../announcer.js';
 import { createInputManager } from '../input.js';
 import { ROOM, OPPONENTS, createPaddle, createBall, stepBallPhysics, createRunState, pickOpponent, recordMatchResult, choosePickup, createMatchScore, scorePoint, createDefaultSave, validateAndSanitizeSave } from '../logic.js';
 
@@ -111,7 +111,7 @@ assert.equal(queue[0].text, 'Latest score.');
 speechDocument.hidden = true; speechDocument.dispatchEvent(new Event('visibilitychange'));
 assert.equal(queue.length, 0, 'Hiding the page cancels queued speech');
 speechDocument.hidden = false;
-const first = calls.find(c => c.text === 'You fifteen.'); assert.equal(first.voice, localVoice); assert.equal(first.volume, .4); assert.equal(first.pitch, .55);
+const first = calls.find(c => c.text === 'You fifteen.'); assert.equal(first.voice, localVoice); assert.equal(first.volume, .4); assert.equal(first.pitch, .72);
 muted = true; assert.equal(voice.say('Muted'), false); muted = false;
 settings.announcerEnabled = false; assert.equal(voice.say('Off'), false); settings.announcerEnabled = true;
 env.speechSynthesis.getVoices = () => [remoteVoice];
@@ -127,6 +127,41 @@ queue[0].onerror({ error: 'synthesis-failed' });
 assert.equal(voice.say('Failed voice'), false);
 assert.match(voice.status(), /on screen/);
 voice.destroy();
+
+// Voice selection: always prefer UK English (en-GB / en_GB) and posh British male voices.
+{
+  const enAu = { name: 'English Australia', lang: 'en_AU', localService: true };
+  const enGbAndroid = { name: 'English United Kingdom', lang: 'en_GB', localService: true };
+  assert.equal(selectAnnouncerVoice([enAu, enGbAndroid]), enGbAndroid, 'Android en_GB beats en_AU even when en_AU is listed first');
+
+  const enUsLocal = { name: 'Samantha', lang: 'en-US', localService: true };
+  const enGbOnline = { name: 'Google UK English Female', lang: 'en-GB', localService: false };
+  assert.equal(selectAnnouncerVoice([enUsLocal, enGbOnline]), enGbOnline, 'Online en-GB beats local non-UK English');
+
+  const ukFemale = { name: 'Serena', lang: 'en-GB', localService: true, voiceURI: 'com.apple.voice.Serena' };
+  const ukGoogleFemale = { name: 'Google UK English Female', lang: 'en-GB', localService: false, voiceURI: 'en-gb-x-gba-local' };
+  const ukMale = { name: 'Daniel', lang: 'en-GB', localService: true, voiceURI: 'com.apple.voice.Daniel' };
+  const ukRjs = { name: 'English (United Kingdom)', lang: 'en_GB', localService: true, voiceURI: 'en-gb-x-rjs-local' };
+  assert.equal(selectAnnouncerVoice([ukFemale, ukGoogleFemale, ukMale]), ukMale, 'Posh UK male Daniel beats female UK voices');
+  assert.equal(selectAnnouncerVoice([ukFemale, ukRjs]), ukRjs, 'Android UK male voiceURI (rjs) beats female UK voice');
+
+  const maleCalls = [];
+  const maleDoc = new EventTarget(); maleDoc.hidden = false;
+  const maleEnv = {
+    document: maleDoc,
+    SpeechSynthesisUtterance: class { constructor(t) { this.text = t; } },
+    speechSynthesis: { getVoices: () => [enAu, ukRjs], cancel() {}, speak(line) { maleCalls.push(line); } },
+  };
+  const maleVoice = createScoreAnnouncer(() => settings, () => false, maleEnv);
+  maleVoice.unlock();
+  assert.equal(maleVoice.say('Fifteen, love.'), true);
+  const mc = maleCalls.find(c => c.text === 'Fifteen, love.');
+  assert.equal(mc.voice, ukRjs, 'Announcer selects UK male voice');
+  assert.equal(mc.lang, 'en-GB', 'Normalizes en_GB to BCP-47 en-GB');
+  assert.equal(mc.pitch, 0.90, 'Male UK voice uses natural posh pitch 0.90');
+  maleVoice.destroy();
+}
+
 const noApiVoice = createScoreAnnouncer(() => settings, () => false, {});
 noApiVoice.unlock(); assert.equal(noApiVoice.say('No API'), false); noApiVoice.destroy();
 const save = createDefaultSave(); save.settings.announcerEnabled = false;

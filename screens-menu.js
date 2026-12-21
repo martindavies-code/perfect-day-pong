@@ -138,11 +138,15 @@ export function renderTitleScreen(ctx, overlay) {
   document.getElementById('btn-new-run').onclick = () => {
     audio.unlockFromGesture();
     scoreAnnouncer.unlock();
+    void ctx.requestMobileFullscreen?.();
     ctx.startNewRun();
   };
   const btnContinue = document.getElementById('btn-continue-run');
   if (btnContinue) {
-    btnContinue.onclick = () => ctx.resumeSavedRun();
+    btnContinue.onclick = () => {
+      void ctx.requestMobileFullscreen?.();
+      ctx.resumeSavedRun();
+    };
   }
   document.getElementById('btn-upgrades').onclick = () => {
     ctx.screen = 'upgrades';
@@ -266,7 +270,7 @@ export function renderSettingsScreen(ctx, overlay) {
       </div>
       <p class="note-line" id="spatial-status">${esc(audio.getSpatialStatus())}</p>
       <div class="setting-row">
-        <label for="set-announcer">Robotic score voice and commentary</label>
+        <label for="set-announcer">British score voice and commentary</label>
         <input id="set-announcer" type="checkbox" ${st.announcerEnabled !== false ? 'checked' : ''} />
       </div>
       <p class="note-line" id="voice-status">${esc(scoreAnnouncer.status())}</p>

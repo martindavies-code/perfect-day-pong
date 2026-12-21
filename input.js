@@ -116,11 +116,23 @@ export function createInputManager(canvas, getSettings) {
   // Layout is stable between resizes/scrolls. Do not force layout on every
   // high-frequency mouse event, especially immediately before a paddle hit.
   let canvasRect = canvas.getBoundingClientRect();
+  let rectShiftTimer = 0;
   function refreshCanvasRect() { canvasRect = canvas.getBoundingClientRect(); }
+  function refreshCanvasRectDelayed() {
+    refreshCanvasRect();
+    if (rectShiftTimer) clearTimeout(rectShiftTimer);
+    rectShiftTimer = setTimeout(() => {
+      rectShiftTimer = 0;
+      refreshCanvasRect();
+    }, 150);
+  }
   const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refreshCanvasRect) : null;
   resizeObserver?.observe(canvas);
   window.addEventListener('resize', refreshCanvasRect);
   window.addEventListener('scroll', refreshCanvasRect, true);
+  window.addEventListener('orientationchange', refreshCanvasRectDelayed);
+  document.addEventListener('fullscreenchange', refreshCanvasRectDelayed);
+  window.screen?.orientation?.addEventListener?.('change', refreshCanvasRectDelayed);
 
   function onMouseMove(e) {
     if (recentTouch() || e.sourceCapabilities?.firesTouchEvents) return;
@@ -474,8 +486,12 @@ export function createInputManager(canvas, getSettings) {
 
   function destroy() {
     resizeObserver?.disconnect();
+    if (rectShiftTimer) { clearTimeout(rectShiftTimer); rectShiftTimer = 0; }
     window.removeEventListener('resize', refreshCanvasRect);
     window.removeEventListener('scroll', refreshCanvasRect, true);
+    window.removeEventListener('orientationchange', refreshCanvasRectDelayed);
+    document.removeEventListener('fullscreenchange', refreshCanvasRectDelayed);
+    window.screen?.orientation?.removeEventListener?.('change', refreshCanvasRectDelayed);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     canvas.removeEventListener('mousemove', onMouseMove);

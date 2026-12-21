@@ -219,7 +219,10 @@ try {
 
   // 8. dispose() cleans up without throwing
   await send('Page.navigate', { url: `${baseUrl}/?bloom=0` });
-  await sleep(600);
+  for (let i = 0; i < 30; i++) {
+    await sleep(100);
+    if (await ev(`Boolean(window.__pdpRenderer)`).catch(() => false)) break;
+  }
   await ev(`window.__pdpRenderer.dispose()`);
 
   assert.equal(errors.length, 0, `Unexpected browser errors: ${errors.join('; ')}`);
@@ -230,5 +233,5 @@ try {
   chrome.kill();
   await exited;
   server.close();
-  fs.rmSync(profileDir, { recursive: true, force: true });
+  try { fs.rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 120 }); } catch {}
 }

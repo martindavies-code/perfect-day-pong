@@ -1,3 +1,46 @@
+function isEnGB(v) {
+  return /^en[-_]GB(?:\b|[-_]|$)/i.test(v?.lang || '')
+    || /\b(united kingdom|uk english|british|great britain)\b/i.test(v?.name || '');
+}
+function isEn(v) {
+  return /^en(?:\b|[-_]|$)/i.test(v?.lang || '');
+}
+function isMaleHint(v) {
+  return /\b(male|daniel|arthur|oliver|malcolm|george|ryan|alfie|thomas|jamie|brian|alan|peter|graham|harry|charles|edward|nigel|hugh)\b|(?:^|[-_])(gbb|gbd|rjs)(?:$|[-_])/i.test(`${v?.name || ''} ${v?.voiceURI || ''}`);
+}
+function isFemaleHint(v) {
+  return /\b(female|serena|martha|kate|stephanie|hazel|susan|libby|sonia|maisie|amy|emma|fiona|claire|victoria|alice)\b|(?:^|[-_])(gba|gbc|gbg)(?:$|[-_])/i.test(`${v?.name || ''} ${v?.voiceURI || ''}`);
+}
+function isPoshUkMale(v) {
+  return /\b(daniel|arthur|george|oliver|malcolm|ryan|google uk english male)\b|(?:^|[-_])(rjs|gbd|gbb)(?:$|[-_])/i.test(`${v?.name || ''} ${v?.voiceURI || ''}`);
+}
+
+export function selectAnnouncerVoice(voices = []) {
+  let best = null;
+  let bestScore = -1;
+  for (const v of voices) {
+    if (!v) continue;
+    const gb = isEnGB(v);
+    if (!gb && !isEn(v)) continue;
+    const male = isMaleHint(v);
+    const female = isFemaleHint(v);
+    let score = gb ? 100 : 0;
+    if (gb) {
+      if (male) score += 40 + (isPoshUkMale(v) ? 5 : 0);
+      else if (female) score -= 15;
+    } else {
+      if (male) score += 20;
+      else if (female) score -= 10;
+    }
+    if (v.localService) score += 10;
+    if (score > bestScore) {
+      bestScore = score;
+      best = v;
+    }
+  }
+  return best;
+}
+
 /** Optional browser speech (on-device voice preferred). The game downloads no audio and runs no voice service. */
 export function createScoreAnnouncer(getSettings, isMuted, env = globalThis) {
   const synth = env.speechSynthesis;
@@ -7,13 +50,9 @@ export function createScoreAnnouncer(getSettings, isMuted, env = globalThis) {
   function refreshVoices() {
     try {
       const voices = synth?.getVoices?.() || [];
-      // Prefer an installed (on-device) English voice. If the browser offers only its own online
-      // voices (common on Android and Chrome), use one of those rather than staying silent: the
-      // browser, not this game, talks to its voice service. voiceKind() reports which was used.
-      voice = voices.find(v => v.localService && /^en-GB/i.test(v.lang))
-        || voices.find(v => v.localService && /^en/i.test(v.lang))
-        || voices.find(v => /^en-GB/i.test(v.lang))
-        || voices.find(v => /^en/i.test(v.lang)) || null;
+      // Always prefer British English (en-GB / en_GB) over non-UK English, and posh male
+      // UK voices above female/generic ones regardless of device locale.
+      voice = selectAnnouncerVoice(voices);
     } catch { voice = null; }
   }
   synth?.addEventListener?.('voiceschanged', refreshVoices);
@@ -49,9 +88,9 @@ export function createScoreAnnouncer(getSettings, isMuted, env = globalThis) {
       try { synth.resume?.(); } catch {}
       const line = new env.SpeechSynthesisUtterance(text);
       line.voice = voice;
-      line.lang = voice.lang;
-      line.pitch = 0.55;
-      line.rate = 1.1;
+      line.lang = (voice.lang || 'en-GB').replace(/_/g, '-');
+      line.pitch = isMaleHint(voice) ? 0.90 : 0.72;
+      line.rate = 1.0;
       const st = getSettings();
       line.volume = Math.max(0, Math.min(1, st.masterVolume * st.sfxVolume));
       held.add(line);
@@ -98,7 +137,7 @@ export function createScoreAnnouncer(getSettings, isMuted, env = globalThis) {
   function status() {
     if (getSettings().announcerEnabled === false) return 'Voice off. Score calls remain on screen.';
     if (!synth || !env.SpeechSynthesisUtterance || failed || !voice) return 'No English voice found on this browser. Score calls are shown on screen.';
-    return (voice.localService ? 'Low-pitched synthetic score calls, using an installed English voice. ' : 'Low-pitched synthetic score calls, using your browser\'s online English voice. ') + 'Sound varies by device. Play never waits for speech. Voice: ' + (voice.name || voice.lang) + ' (' + voice.lang + '). Last line: ' + lastStatus + '.';
+    return (voice.localService ? 'British English score calls, using an installed English voice. ' : 'British English score calls, using your browser\'s online English voice. ') + 'Sound varies by device. Play never waits for speech. Voice: ' + (voice.name || voice.lang) + ' (' + voice.lang + '). Last line: ' + lastStatus + '.';
   }
   function voiceInfo() { refreshVoices(); return voice ? { name: voice.name || '', lang: voice.lang, local: !!voice.localService } : null; }
   return { say, cancel, unlock, status, voiceInfo, busy, destroy() { cancel(); env.document?.removeEventListener?.('visibilitychange', onVisibility); synth?.removeEventListener?.('voiceschanged', refreshVoices); } };

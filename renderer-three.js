@@ -552,8 +552,11 @@ export function createRendererThree(canvas, options = {}) {
     : null;
   let reducedMotionMedia = Boolean(rmMedia?.matches);
   let manualBloomEnabled = urlRequestedBloom;
+  function isReducedMotionNow() {
+    return Boolean(rmMedia ? rmMedia.matches : reducedMotionMedia);
+  }
   function effectiveBloomEnabled() {
-    return Boolean(manualBloomEnabled && !reducedMotionMedia);
+    return Boolean(manualBloomEnabled && !isReducedMotionNow());
   }
 
   // Configurable camera state (allows future camera-angle updates cleanly)
@@ -807,6 +810,8 @@ export function createRendererThree(canvas, options = {}) {
     act3: new THREE.Group(),
     lou: new THREE.Group(),
   };
+  const act1RingGroup = new THREE.Group();
+  let louMoonMesh = null;
   {
     // Act 1: 3D Studio A orbital metallic rings
     const ringMat = trackMat(new THREE.MeshStandardMaterial({
@@ -816,11 +821,12 @@ export function createRendererThree(canvas, options = {}) {
       roughness: 0.3,
       metalness: 0.6,
     }));
+    act1RingGroup.position.set(0, 0.15, -d - 0.01);
     for (const r of [1.55, 1.12, 0.68]) {
       const m = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(r, 0.045, 12, 48)), ringMat);
-      m.position.set(0, 0.15, -d - 0.01);
-      actReliefGroups.act1.add(m);
+      act1RingGroup.add(m);
     }
+    actReliefGroups.act1.add(act1RingGroup);
     // Act 2: Sunburst studio baffles in relief
     const finMat = trackMat(new THREE.MeshStandardMaterial({
       color: '#19a959',
@@ -853,9 +859,9 @@ export function createRendererThree(canvas, options = {}) {
     }
     // Lou Reed: 3D glowing moon disc + foreground dark skyline blocks
     const moonMat = trackMat(new THREE.MeshBasicMaterial({ color: '#f7f7f7' }));
-    const moon = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(1.15, 36)), moonMat);
-    moon.position.set(0, 0.48, -d - 0.02);
-    actReliefGroups.lou.add(moon);
+    louMoonMesh = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(1.15, 36)), moonMat);
+    louMoonMesh.position.set(0, 0.48, -d - 0.02);
+    actReliefGroups.lou.add(louMoonMesh);
     const bldgMat = trackMat(new THREE.MeshStandardMaterial({ color: '#090b0e', roughness: 0.85, metalness: 0.2 }));
     const heights = [1.4, 2.2, 1.1, 2.7, 1.8, 0.9, 2.5, 1.5, 2.0, 1.2];
     for (let i = 0; i < heights.length; i++) {
@@ -1315,13 +1321,16 @@ export function createRendererThree(canvas, options = {}) {
     const cf = cachedCourtFrame;
     const sxBall = cf.scaleBall / cf.scaleX;
     const syBall = cf.scaleBall / cf.scaleY;
+    act1RingGroup.scale.set(sxBall, syBall, 1);
+    if (louMoonMesh) louMoonMesh.scale.set(sxBall, syBall, 1);
+    reapSpriteBundle.sprite.scale.set(1.18 * sxBall, 0.44 * syBall, 1);
 
     // Bowie gravity arrows
     const gVal = state.gravityY == null ? ROOM.defaultGravityY : state.gravityY;
     const gravUp = gVal > 0;
     gravityGroup.visible = gravUp;
     if (gravUp) {
-      const tAnim = (reducedMotion || reducedMotionMedia) ? 0 : (elapsed * 0.65) % 1;
+      const tAnim = (reducedMotion || isReducedMotionNow()) ? 0 : (elapsed * 0.65) % 1;
       for (let i = 0; i < gravityChevrons.length; i++) {
         const item = gravityChevrons[i];
         const f = (item.k + tAnim) / 3;
@@ -1426,7 +1435,7 @@ export function createRendererThree(canvas, options = {}) {
         ballMat.emissive.set('#ff6a00');
         ballMat.emissiveIntensity = 0.72;
         fireCoronaMesh.visible = true;
-        const flicker = (reducedMotion || reducedMotionMedia) ? 1 : 0.94 + Math.sin(elapsed * 22) * 0.08;
+        const flicker = (reducedMotion || isReducedMotionNow()) ? 1 : 0.94 + Math.sin(elapsed * 22) * 0.08;
         fireCoronaMesh.scale.setScalar(flicker);
         ballLight.color.set('#ff801a');
         ballLight.intensity = 6.2;
@@ -1451,7 +1460,7 @@ export function createRendererThree(canvas, options = {}) {
 
       // Serve / REAP reticle rings & sprite
       if (phase === 'awaiting_serve') {
-        const pulse = (reducedMotion || reducedMotionMedia) ? 0 : Math.sin(elapsed * 4.5);
+        const pulse = (reducedMotion || isReducedMotionNow()) ? 0 : Math.sin(elapsed * 4.5);
         const rs = 1.15 + pulse * 0.08;
         reapRingMesh.visible = true;
         reapRingMesh.scale.setScalar(rs);
@@ -1552,7 +1561,7 @@ export function createRendererThree(canvas, options = {}) {
       rimFrameMat.color.set(reapFlashLevel >= 3 ? '#ff8800' : '#ffd426');
       rimFrameMat.opacity = frac * 0.95;
     } else if (onFire) {
-      const pulse = (reducedMotion || reducedMotionMedia) ? 0.72 : 0.6 + Math.sin(elapsed * 11) * 0.2;
+      const pulse = (reducedMotion || isReducedMotionNow()) ? 0.72 : 0.6 + Math.sin(elapsed * 11) * 0.2;
       rimFrameGroup.visible = true;
       rimFrameMat.color.set('#ffd426');
       rimFrameMat.opacity = pulse;
@@ -1641,7 +1650,7 @@ export function createRendererThree(canvas, options = {}) {
       backend: 'three',
       bloomEnabled: effectiveBloomEnabled(),
       bloomRequested: manualBloomEnabled,
-      reducedMotion: reducedMotionMedia,
+      reducedMotion: isReducedMotionNow(),
       dpr,
       backingWidth: lastScaledW,
       backingHeight: lastScaledH,

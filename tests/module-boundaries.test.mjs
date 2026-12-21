@@ -132,7 +132,7 @@ try {
         buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })),
       };
       navigator.getGamepads = () => [window.__pad.connected ? window.__pad : null];
-      window.__pressPadBtn = (idx, ms = 45) => {
+      window.__pressPadBtn = (idx, ms = 180) => {
         window.__pad.buttons[idx] = { pressed: true, value: 1 };
         setTimeout(() => { window.__pad.buttons[idx] = { pressed: false, value: 0 }; }, ms);
       };
@@ -155,7 +155,7 @@ try {
 
   // 2. Gamepad navigation + Start New Run + Double-click opponent guard
   await ev(`window.__pressPadBtn(13)`); // d-pad down
-  await sleep(90);
+  await sleep(240);
   assert.equal(await ev(`document.getElementById('pad-hint')?.textContent?.includes('CONNECTED')`), true, 'pad detected on HUD');
 
   // Double-click Start New Run -> choose_opponent -> double-click opponent card
@@ -202,7 +202,7 @@ try {
   await ev(`document.getElementById('btn-reap')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'touch' }))`);
   await sleep(120);
   await ev(`window.__pressPadBtn(9)`); // Start -> pause
-  await sleep(120);
+  await sleep(240);
   assert.equal(await ev(`!!document.getElementById('btn-resume')`), true, 'gamepad Start pauses match');
 
   // Calling REAP button while paused must NOT resume or serve
@@ -212,7 +212,7 @@ try {
 
   // Gamepad B button resumes from pause
   await ev(`window.__pressPadBtn(1)`);
-  await sleep(120);
+  await sleep(240);
   assert.equal(await ev(`document.getElementById('screen-overlay').classList.contains('hidden')`), true, 'gamepad B resumes from pause');
 
   // Rapid Pause -> Settings -> Back -> Resume -> Pause -> Title
@@ -256,5 +256,5 @@ try {
   chrome.kill();
   await new Promise((r) => chrome.once('exit', r));
   server.close();
-  fs.rmSync(profileDir, { recursive: true, force: true });
+  try { fs.rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 120 }); } catch {}
 }

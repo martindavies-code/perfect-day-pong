@@ -14,6 +14,48 @@ export function wireControls(ctx, els, { overlayMgr, matchLoop, syncHudLayout, u
   const { input, audio, renderer, scoreAnnouncer } = ctx;
   const { btnMute, lblFullscreen, btnSettings, btnPause, btnReap, btnFullscreen } = els;
   let lastPointerUnlockPauseAt = 0;
+  let userExitedFullscreen = false;
+  let viewportShiftTimer = 0;
+
+  const isMobileTouchDevice = () => {
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const touchActive = input.getLastInputMethod() === 'touch';
+    const minSide = Math.min(window.screen?.width || window.innerWidth, window.screen?.height || window.innerHeight);
+    return (coarse || touchActive) && minSide <= 900;
+  };
+
+  async function requestMobileFullscreen({ force = false } = {}) {
+    if (!document.fullscreenEnabled || !document.documentElement?.requestFullscreen) return;
+    if (!force && (!isMobileTouchDevice() || userExitedFullscreen)) return;
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      }
+      try { await window.screen.orientation?.lock?.('landscape'); } catch { /* not supported or not allowed */ }
+    } catch { /* browser refused; stay windowed */ }
+  }
+  ctx.requestMobileFullscreen = requestMobileFullscreen;
+
+  function syncViewportLayout() {
+    renderer.resize();
+    syncHudLayout();
+    setDiagEnv({
+      ua: typeof navigator !== 'undefined' ? navigator.userAgent : 'node',
+      viewport: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1 },
+      coarsePointer: typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)').matches : false,
+      reducedMotion: REDUCED_MOTION,
+      fullscreenEnabled: Boolean(document.fullscreenEnabled),
+    });
+  }
+
+  function handleViewportShift() {
+    syncViewportLayout();
+    if (viewportShiftTimer) clearTimeout(viewportShiftTimer);
+    viewportShiftTimer = setTimeout(() => {
+      viewportShiftTimer = 0;
+      syncViewportLayout();
+    }, 150);
+  }
 
   input.on('gesture', () => { audio.unlockFromGesture(); });
   input.on('mute', () => {
@@ -80,6 +122,9 @@ export function wireControls(ctx, els, { overlayMgr, matchLoop, syncHudLayout, u
         overlayMgr.activateOverlayFocus();
       }
       return;
+    }
+    if (input.getLastInputMethod() === 'touch' && !document.fullscreenElement) {
+      void requestMobileFullscreen();
     }
     const m = ctx.matchState;
     if (m) {
@@ -154,10 +199,12 @@ export function wireControls(ctx, els, { overlayMgr, matchLoop, syncHudLayout, u
       audio.unlockFromGesture();
       try {
         if (document.fullscreenElement) {
+          userExitedFullscreen = true;
+          try { window.screen.orientation?.unlock?.(); } catch { /* not supported */ }
           await document.exitFullscreen();
         } else {
-          await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-          try { await window.screen.orientation?.lock?.('landscape'); } catch { /* not supported or not allowed */ }
+          userExitedFullscreen = false;
+          await requestMobileFullscreen({ force: true });
         }
       } catch { /* browser refused; stay windowed */ }
     };
@@ -194,17 +241,10 @@ export function wireControls(ctx, els, { overlayMgr, matchLoop, syncHudLayout, u
     };
   }
 
-  window.addEventListener('resize', () => {
-    renderer.resize();
-    syncHudLayout();
-    setDiagEnv({
-      ua: typeof navigator !== 'undefined' ? navigator.userAgent : 'node',
-      viewport: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1 },
-      coarsePointer: typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)').matches : false,
-      reducedMotion: REDUCED_MOTION,
-      fullscreenEnabled: Boolean(document.fullscreenEnabled),
-    });
-  });
+  window.addEventListener('resize', syncViewportLayout);
+  window.addEventListener('orientationchange', handleViewportShift);
+  document.addEventListener('fullscreenchange', handleViewportShift);
+  window.screen?.orientation?.addEventListener?.('change', handleViewportShift);
   window.addEventListener('pagehide', () => matchLoop.flushMatchTelemetry('abandoned'));
   // Tab hidden mid-match: pause so the ball isn't live when the player comes back.
   document.addEventListener('visibilitychange', () => { if (document.hidden) matchLoop.pauseMatch('hidden'); });

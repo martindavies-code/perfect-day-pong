@@ -199,13 +199,13 @@ select {
   font-style: italic;
   font-weight: 900;
   text-shadow: none;
-  box-shadow: none;
+  box-shadow: inset 0 -8px 0 var(--bbc-red);
   border-bottom: 10px solid var(--bbc-red);
 }
 #btn-reap:active {
   transform: none;
   background: #d3d9df;
-  box-shadow: none;
+  box-shadow: inset 0 -8px 0 var(--bbc-red);
 }
 
 /* Flawless Victory banner: charcoal slab, three bars, white lettering */

@@ -262,6 +262,22 @@
     pointer-events: none;
     z-index: 5;
   }
+  #hud-left,
+  #hud-right {
+    align-self: stretch;
+  }
+  .hud-status-mod {
+    display: none !important;
+  }
+  .announcer-line {
+    min-height: 2.4em;
+    max-height: 2.4em;
+    line-height: 1.2;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
   #game-canvas {
     grid-row: 2;
     width: 100%;
@@ -410,7 +426,8 @@
   }
   .score-block {
     padding: var(--sp-0-5) var(--sp-1);
-    min-width: 170px;
+    min-width: 164px;
+    max-width: 210px;
   }
   .score-val {
     font-size: var(--fs-xl);
@@ -427,19 +444,26 @@
     display: none;
   }
   #screen-overlay {
-    padding: var(--sp-0-75) var(--sp-1-5);
+    padding: var(--sp-0-5) var(--sp-1-5);
     align-items: flex-start;
   }
   .card {
-    padding: var(--sp-1-5) var(--sp-2);
+    padding: var(--sp-1) var(--sp-2);
+  }
+  .title-card {
+    padding-top: var(--sp-1);
+    padding-bottom: var(--sp-1);
   }
   .title-card .title-sleeve {
-    gap: var(--sp-1-5);
+    gap: var(--sp-1);
     padding-bottom: var(--sp-0-5);
     margin-bottom: var(--sp-0-5);
   }
+  .title-card .sleeve-kicker {
+    margin-bottom: 2px;
+  }
   .title-card h1 {
-    font-size: 26px;
+    font-size: 24px;
     line-height: 1.04;
     margin: 2px 0;
   }
@@ -448,11 +472,12 @@
   }
   .title-card .title-standfirst {
     font-size: var(--fs-sm) !important;
-    line-height: 1.24;
+    line-height: 1.2;
     margin: 2px 0 0;
   }
   .title-card .sleeve-side {
     flex-direction: row;
+    align-self: center;
     gap: var(--sp-0-75);
     padding: var(--sp-0-5);
   }
@@ -461,28 +486,31 @@
   }
   .title-card .birt-portrait,
   .title-card .tx-clock {
-    width: 52px;
-    height: 52px;
+    width: 60px;
+    height: 60px;
   }
   .title-card .stat-strip {
     grid-template-columns: repeat(4, 1fr);
-    margin: var(--sp-0-5) 0;
+    margin: 4px 0;
   }
   .title-card .stat-strip > span {
-    padding: var(--sp-0-5) var(--sp-0-75);
+    padding: 3px var(--sp-0-75);
   }
   .title-card .mode-row {
     grid-template-columns: 1fr 1fr;
-    gap: var(--sp-1);
-    margin: var(--sp-0-5) 0;
+    gap: var(--sp-0-75);
+    margin: 4px 0;
   }
   .title-card .mode-card {
-    padding: var(--sp-0-5) var(--sp-1);
+    padding: 4px var(--sp-1);
     gap: 2px;
   }
   .title-card .btn-row {
-    margin-top: var(--sp-0-75);
-    gap: var(--sp-1);
+    margin-top: var(--sp-0-5);
+    gap: var(--sp-0-75);
+  }
+  .title-card .btn-row button {
+    padding: var(--sp-0-5) var(--sp-1-5);
   }
 }
 

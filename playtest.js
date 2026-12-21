@@ -84,16 +84,16 @@ export function getRunRoute(run) {
 export function courtFrame(width, height, room = ROOM) {
   // Phone landscape (short and wide): the court is height-limited, so use more of the
   // canvas height than the desktop fit does. HUD panels float over the side wings anyway.
-  if (width > height && height <= 520) {
+  if (width > height && height <= 520 && width / height >= 1.35) {
     const s = Math.min((width * 0.92 * 0.5) / room.halfW, (height * 0.98 * 0.5) / room.halfH);
     return { scaleX: s, scaleY: s, scaleBall: s };
   }
-  if (!(height > width && width <= 600)) {
+  if (!(width <= 600 && width / height < 1.35)) {
     const s = viewScale(width, height);
     return { scaleX: s, scaleY: s, scaleBall: s };
   }
   const scaleX = (width * 0.96 * 0.5) / room.halfW;
-  const scaleY = Math.min(scaleX * 2.05, (height * 0.92 * 0.5) / room.halfH);
+  const scaleY = Math.max(scaleX, Math.min(scaleX * 2.05, (height * 0.92 * 0.5) / room.halfH));
   const scaleBall = Math.sqrt(scaleX * scaleY);
   return { scaleX, scaleY, scaleBall };
 }

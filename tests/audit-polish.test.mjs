@@ -178,7 +178,18 @@ try {
 
   // In-page auditor: walks every visible SVG + icon box AND every visible text node
   // (excluding only SVG <text> inside .route-svg viewBox coordinate space).
-  const auditScreenDom = async (minIconPx) => evalJs(`(() => {
+  const auditScreenDom = async (minIconPx) => {
+    for (let i = 0; i < 10; i++) {
+      const busy = await evalJs(`(() => {
+        const b = document.getElementById('acronym-blocks');
+        if (!b) return false;
+        if (b.classList.contains('flip')) return true;
+        return [...b.querySelectorAll('i')].some((el) => (el.getAnimations?.() || []).some((a) => a.playState === 'running'));
+      })()`);
+      if (!busy) break;
+      await sleep(60);
+    }
+    return evalJs(`(() => {
     const isVisibleChain = (el) => {
       let cur = el;
       while (cur && cur.nodeType === 1) {
@@ -270,6 +281,7 @@ try {
       overflowX,
     };
   })()`);
+  };
 
   const viewports = [
     { tag: '1920x1080', width: 1920, height: 1080, dpr: 1, mobile: false, coarse: false, minIcon: 24 },
@@ -295,7 +307,12 @@ try {
     await cdp.send('Page.navigate', { url: baseUrl });
     await sleep(450);
     await evalJs(`localStorage.clear(); location.reload();`);
-    await sleep(500);
+    for (let i = 0; i < 50; i++) {
+      await sleep(100);
+      const ready = await evalJs(`Boolean(document.getElementById('btn-new-run'))`).catch(() => false);
+      if (ready) break;
+    }
+    await sleep(150);
 
     // --- A. TITLE SCREEN ---
     const titleAudit = await auditScreenDom(vp.minIcon);

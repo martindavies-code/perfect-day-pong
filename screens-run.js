@@ -29,7 +29,7 @@ export function renderChooseOpponentScreen(ctx, overlay) {
     const opp = OPPONENTS[id];
     return `
       <button class="choice-card btn-pick-opp" data-opp="${esc(id)}" type="button">
-        <img class="opp-portrait" src="${OPPONENT_PORTRAITS[id] || ''}" width="96" height="96" alt="Pixel-art portrait of ${esc(opp.name)}" loading="lazy" />
+        <img class="opp-portrait" src="${OPPONENT_PORTRAITS[id] || ''}" width="96" height="96" alt="Pixel-art portrait of ${esc(opp.name)}" />
         <div class="choice-title">${esc(opp.name)}</div>
         <div class="choice-sub">${esc(opp.vibe)}</div>
         <div class="choice-cta">SELECT OPPONENT →</div>
@@ -60,6 +60,7 @@ export function renderChooseOpponentScreen(ctx, overlay) {
       ctx.choiceLocked = true;
       audio.unlockFromGesture();
       scoreAnnouncer.unlock();
+      void ctx.requestMobileFullscreen?.();
       diagLog('pick', 'opponent', { match: runState.matchIndex + 1, offered: runState.offeredOpponents, picked: btn.dataset.opp });
       pickOpponent(runState, btn.dataset.opp);
       persistRunSnapshot(ctx);
@@ -111,6 +112,7 @@ export function renderChoosePickupScreen(ctx, overlay) {
       persistRunSnapshot(ctx);
       audio.playUiBeep(820, 0.07);
       if (runState.status === 'playing') {
+        void ctx.requestMobileFullscreen?.();
         ctx.beginCurrentMatch();
       } else {
         ctx.screen = 'choose_opponent';
@@ -141,7 +143,10 @@ export function renderMatchLostLifeScreen(ctx, overlay) {
       ${renderRouteHtml(runState, { open: false, interactive: false })}
     </div>
   `;
-  document.getElementById('btn-retry-opp').onclick = () => ctx.beginCurrentMatch();
+  document.getElementById('btn-retry-opp').onclick = () => {
+    void ctx.requestMobileFullscreen?.();
+    ctx.beginCurrentMatch();
+  };
   document.getElementById('btn-lost-menu').onclick = () => {
     persistRunSnapshot(ctx);
     scoreAnnouncer.cancel();
@@ -190,7 +195,10 @@ export function renderRunEndScreen(ctx, overlay) {
   `;
   const wear97 = document.getElementById('btn-wear-97');
   if (wear97) wear97.onclick = () => { ctx.saveDoc.settings.skin = 'bbc97'; persistSettingsChange(ctx); applySkin(ctx); ctx.renderOverlay(); };
-  document.getElementById('btn-run-again').onclick = () => ctx.startNewRun();
+  document.getElementById('btn-run-again').onclick = () => {
+    void ctx.requestMobileFullscreen?.();
+    ctx.startNewRun();
+  };
   document.getElementById('btn-run-upgrades').onclick = () => {
     ctx.runState = null;
     ctx.matchState = null;
@@ -224,7 +232,10 @@ export function renderPausedScreen(ctx, overlay) {
       </div>
     </div>
   `;
-  document.getElementById('btn-resume').onclick = () => ctx.resumeMatch('button');
+  document.getElementById('btn-resume').onclick = () => {
+    void ctx.requestMobileFullscreen?.();
+    ctx.resumeMatch('button');
+  };
   document.getElementById('btn-pause-settings').onclick = () => {
     ctx.prevScreenBeforeSettings = 'paused';
     ctx.resetConfirmPending = false;
