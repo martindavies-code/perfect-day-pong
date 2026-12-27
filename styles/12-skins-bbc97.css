@@ -256,13 +256,28 @@ body[data-skin='bbc97'] .camera-btn {
   background: linear-gradient(180deg, #171a22 0%, #111319 100%);
   border-radius: 0;
 }
+body[data-skin='bbc97'] .camera-btn .camera-code {
+  color: #a1a8b6;
+}
+body[data-skin='bbc97'] .camera-btn .camera-name {
+  color: #f6f4ef;
+}
+body[data-skin='bbc97'] .camera-btn .camera-meta {
+  color: #a1a8b6;
+}
 body[data-skin='bbc97'] .camera-btn.active {
   background: linear-gradient(180deg, #222631 0%, #181b24 100%);
   border-color: #ffffff;
   border-left: 3px solid #cc1414;
 }
-body[data-skin='bbc97'] .camera-btn.active .pattern-name {
+body[data-skin='bbc97'] .camera-btn.active .camera-code,
+body[data-skin='bbc97'] .camera-btn.active .camera-name {
   color: #ffffff;
+}
+body[data-skin='bbc97'] .camera-btn.active .camera-meta {
+  background: #cc1414;
+  color: #ffffff;
+  border-radius: 0;
 }
 body[data-skin='bbc97'] .camera-toast {
   background: rgba(14, 16, 22, 0.96);

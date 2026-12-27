@@ -186,10 +186,19 @@ try {
     `,
   });
 
+  const waitFor = async (expr, timeoutMs = 4000, stepMs = 120) => {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      if (await evalJs(cdp, expr).catch(() => false)) return true;
+      await new Promise((r) => setTimeout(r, stepMs));
+    }
+    return Boolean(await evalJs(cdp, expr).catch(() => false));
+  };
+
   // 1. Desktop & Narrow title check + zero HTTP/JS errors
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Page.navigate', { url: `${baseUrl}/` });
-  await new Promise((r) => setTimeout(r, 700));
+  await waitFor('Boolean(document.querySelector("h1"))');
   assert.equal(await evalJs(cdp, 'document.querySelector("h1")?.textContent'), 'Perfect Day Pong 3D');
   const startFoldExpr = `(() => { const r = document.getElementById('btn-new-run').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()`;
   assert.equal(await evalJs(cdp, startFoldExpr), true, 'Start New Run stays above the fold at 1280x720');
@@ -250,10 +259,10 @@ try {
     })()
   `);
   await cdp.send('Page.reload');
-  await new Promise((r) => setTimeout(r, 600));
+  await waitFor('Boolean(document.getElementById("btn-google-signin"))');
   await evalJs(cdp, `window.__pdpMockVersion = 'v-remote-5';`);
   await evalJs(cdp, 'document.getElementById("btn-google-signin").click()');
-  await new Promise((r) => setTimeout(r, 300));
+  await waitFor('Boolean(document.querySelector(".card h2"))');
   const divHeading = await evalJs(cdp, 'document.querySelector(".card h2")?.textContent');
   const divBadge = await evalJs(cdp, 'document.querySelector(".card .fac-cat")?.textContent');
   const divBody = await evalJs(cdp, 'document.querySelector(".card p")?.textContent');
@@ -289,9 +298,10 @@ try {
   assert.ok(minuteDrift < 12, `Minute hand within 2 minutes of local time (drift ${minuteDrift.toFixed(1)}deg)`);
   const secondDrift = Math.min(Math.abs(clockProbe.second - (clockProbe.nowSeconds * 6) % 360), 360 - Math.abs(clockProbe.second - (clockProbe.nowSeconds * 6) % 360));
   assert.ok(secondDrift < 12, `Second hand near local time (drift ${secondDrift.toFixed(1)}deg)`);
-  await new Promise((r) => setTimeout(r, 1300));
+  const secondStart = await evalJs(cdp, `document.querySelector('.tx-clock .tx-second-hand')?.getAttribute('transform')`);
+  await waitFor(`document.querySelector('.tx-clock .tx-second-hand')?.getAttribute('transform') !== ${JSON.stringify(secondStart)}`, 3500, 120);
   const secondLater = await evalJs(cdp, `document.querySelector('.tx-clock .tx-second-hand')?.getAttribute('transform')`);
-  assert.notEqual(secondLater, `rotate(${clockProbe.second} 50 50)`, 'Second hand advances over time');
+  assert.notEqual(secondLater, secondStart, 'Second hand advances over time');
   // Named advantage calls come from the real modules in this page.
   const advCalls = await evalJs(cdp, `(async () => {
     const pt = await import('./playtest.js');
@@ -348,7 +358,7 @@ try {
 
 
   await cdp.send('Page.reload');
-  await new Promise((r) => setTimeout(r, 600));
+  await waitFor('Boolean(document.getElementById("btn-continue-run"))');
   assert.equal(await evalJs(cdp, 'JSON.parse(localStorage.getItem("pdp3d_save_v1"))?.settings?.ballPattern'), 'telstar70', 'Ball pattern selection persists across reload');
   assert.equal(await evalJs(cdp, 'Boolean(document.getElementById("btn-continue-run"))'), true, 'Continue Run should appear on reload');
   await evalJs(cdp, 'document.getElementById("btn-continue-run").click()');
