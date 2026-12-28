@@ -268,16 +268,17 @@ export function createHudController(ctx, els) {
       return { text: `PHASE ${lp.phase} · ${lp.name.toUpperCase()}`, hot: lp.phase === 3 };
     }
     if (id === 'david_bowie') {
-      return { text: m.bowieGravityShifted ? 'GRAVITY FLIPPED: BALL RISES' : 'GRAVITY FLIPS AFTER POINT 3', hot: m.bowieGravityShifted };
+      return { text: m.bowieGravityShifted ? 'GRAVITY FLIPPED · 6.5× UP' : 'GRAVITY FLIPS AFTER POINT 3', hot: m.bowieGravityShifted };
     }
     if (id === 'bono') return { text: 'SHADES + DECOY ACTIVE', hot: true };
     if (id === 'courtney_pine') return { text: 'JAZZ SPIN BIAS', hot: false };
     if (id === 'skye_edwards') return { text: 'TRIP-HOP SPIN', hot: false };
-    if (id === 'lesley_garrett') return { text: 'SOPRANO ARC', hot: false };
-    if (id === 'thomas_allen') return { text: 'BARITONE DRIVE', hot: false };
+    if (id === 'lesley_garrett') return { text: 'UPWARD GRAVITY · 5.3×', hot: true };
+    if (id === 'thomas_allen') return { text: 'HEAVY GRAVITY · 6.5×', hot: true };
     if (id === 'robert_cray') return { text: 'BLUES BEND SPIN', hot: false };
     if (id === 'ian_broudie') return { text: 'INDIE-POP SNAP', hot: false };
-    if (id === 'tom_jones') return { text: 'POWER SERVE +12%', hot: false };
+    if (id === 'tom_jones') return { text: 'POWER SERVE · 7× GRAVITY', hot: true };
+    if (id === 'burning_spear') return { text: 'DUB GRAVITY · 8.4×', hot: true };
     if (id === 'huey_morgan') return { text: 'MID-FLIGHT PACE SHIFT', hot: false };
     if (id === 'gabrielle') return { text: 'BEAT-RING PULSE', hot: false };
     if (id === 'tammy_wynette') return { text: 'CENTRE STAGE POISE', hot: false };

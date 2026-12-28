@@ -23,6 +23,8 @@ import {
   timedStrikeBoost,
   applyLateBoost,
   BOWIE_GRAVITY_Y,
+  STRONG_GRAVITY_THRESHOLD,
+  getOpponentGravity,
   TIMED_STRIKE_WINDOW,
   TIMED_STRIKE_BOOST,
   ON_FIRE_DURATION,
@@ -335,7 +337,7 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
       rallyHits: 0,
       bestRally: 0,
       elapsed: 0,
-      gravityY: ROOM.defaultGravityY,
+      gravityY: getOpponentGravity(oppDef),
       bowieGravityShifted: false,
       hueyShiftedThisFlight: false,
       hasMouseSample: false,
@@ -412,13 +414,19 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
     m.ai.wasApproaching = false;
     if (!m.ballQuat) m.ballQuat = createBallOrientation();
 
+    const serveGravBias = m.gravityY <= -STRONG_GRAVITY_THRESHOLD
+      ? 1.2
+      : m.gravityY >= STRONG_GRAVITY_THRESHOLD
+        ? -1.2
+        : 0;
+
     if (isPlayerServe) {
       m.ball = createBall({
         x: m.playerPaddle.x * 0.5,
         y: Math.max(-1.2, Math.min(1.2, m.playerPaddle.y * 0.5 + 0.2)),
         z: 0.55,
         vx: (m.rng() - 0.5) * 3.6,
-        vy: 1.25 + (m.rng() - 0.5) * 1.2,
+        vy: 1.25 + serveGravBias + (m.rng() - 0.5) * 1.2,
         vz: baseZ,
       });
       if (Math.hypot(m.playerPaddle.vx || 0, m.playerPaddle.vy || 0) > 0.2) {
@@ -440,7 +448,7 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
         y: 0.35,
         z: ROOM.opponentZ - 0.55,
         vx: (m.rng() - 0.5) * 4.0,
-        vy: 1.25 + (m.rng() - 0.5) * 1.2,
+        vy: 1.25 + serveGravBias + (m.rng() - 0.5) * 1.2,
         vz: -baseZ * tomBoost,
       });
       const oppBias = m.oppDef.spinBias || 0;
@@ -709,7 +717,7 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
       m.bowieGravityShifted = true;
       if (tel) tel.bowieShifted = true;
       m.gravityY = BOWIE_GRAVITY_Y;
-      m.announcer = 'Bowie flips gravity. The ball now rises!';
+      m.announcer = 'Bowie flips gravity! 6.5× upward — the ball rockets into the ceiling!';
     }
     if (m.oppDef.id === 'lou_reed') {
       const lp = getLouReedPhase(m.score);
@@ -874,7 +882,20 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
             syncAudioTrack();
           }
         } else if (ev.type === 'wall') {
-          if (!REDUCED_MOTION) spawnParticles(ev.x, ev.y, ev.z, '#1c95da', 4);
+          const heavyFloor = ev.surface === 'floor' && m.gravityY <= -STRONG_GRAVITY_THRESHOLD;
+          const heavyCeil = ev.surface === 'ceiling' && m.gravityY > 0;
+          if (heavyFloor || heavyCeil) {
+            const col = heavyCeil ? '#ffd426' : '#ff6a1a';
+            m.flashes.push({
+              x: ev.x, y: ev.y, z: ev.z,
+              radius: 0.65,
+              alpha: REDUCED_MOTION ? 0.45 : 0.72,
+              color: col,
+            });
+            spawnParticles(ev.x, ev.y, ev.z, col, REDUCED_MOTION ? 2 : 7);
+          } else if (!REDUCED_MOTION) {
+            spawnParticles(ev.x, ev.y, ev.z, '#1c95da', 4);
+          }
         } else if (ev.type === 'miss') {
           if (tel) {
             tel.lastMissShot = {

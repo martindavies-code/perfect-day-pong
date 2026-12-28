@@ -219,9 +219,16 @@ export const ROOM = {
   defaultGravityY: -1.6,
 };
 
-// David Bowie flips gravity once per match (after point 3): a true inversion, so the
-// ball rises toward the ceiling and bounces off it instead of sagging to the floor.
-export const BOWIE_GRAVITY_Y = 1.8;
+// Threshold above which gravity gets visible wall arrows, boosted bounce effects, and serve arc compensation.
+export const STRONG_GRAVITY_THRESHOLD = 4.0;
+
+// David Bowie flips gravity once per match (after point 3): a dramatic inversion (6.5× normal),
+// so the ball rockets toward the ceiling and bounces off it instead of sagging to the floor.
+export const BOWIE_GRAVITY_Y = 10.5;
+
+export function getOpponentGravity(oppDef) {
+  return Number.isFinite(oppDef?.gravityY) ? oppDef.gravityY : ROOM.defaultGravityY;
+}
 
 // View fit: fraction of the viewport (per axis) that the room cross-section at
 // the player plane (z=0, the largest projection) may occupy. The remaining
@@ -634,16 +641,18 @@ export function stepBallPhysics(ball, playerPaddle, opponentPaddle, dt, options 
   }
 
   const limitY = room.halfH - ball.radius;
+  const minFloorRebound = gravityY < 0 ? Math.max(1.2, Math.sqrt(2 * Math.abs(gravityY) * 0.45)) : 1.2;
+  const minCeilRebound = gravityY > 0 ? Math.max(1.2, Math.sqrt(2 * Math.abs(gravityY) * 0.45)) : 0;
   if (ball.y < -limitY) {
     const inVx = ball.vx, inVy = ball.vy, inVz = ball.vz;
-    ball.y = -limitY - (ball.y + limitY);
-    ball.vy = Math.max(1.2, Math.abs(ball.vy) * 0.96);
+    ball.y = Math.min(limitY, Math.max(-limitY, -limitY - (ball.y + limitY)));
+    ball.vy = Math.max(minFloorRebound, Math.abs(ball.vy) * 0.96);
     applySphereContactImpulse(ball, inVx, inVy, inVz, ball.vx, ball.vy, ball.vz, 0, 1, 0, 0, 0, 0.28, 0.05);
     events.push({ type: 'wall', surface: 'floor', x: ball.x, y: -room.halfH, z: ball.z });
   } else if (ball.y > limitY) {
     const inVx = ball.vx, inVy = ball.vy, inVz = ball.vz;
-    ball.y = limitY - (ball.y - limitY);
-    ball.vy = -Math.abs(ball.vy) * 0.96;
+    ball.y = Math.min(limitY, Math.max(-limitY, limitY - (ball.y - limitY)));
+    ball.vy = minCeilRebound > 0 ? Math.min(-minCeilRebound, -Math.abs(ball.vy) * 0.96) : -Math.abs(ball.vy) * 0.96;
     applySphereContactImpulse(ball, inVx, inVy, inVz, ball.vx, ball.vy, ball.vz, 0, -1, 0, 0, 0, 0.28, 0.05);
     events.push({ type: 'wall', surface: 'ceiling', x: ball.x, y: room.halfH, z: ball.z });
   }
@@ -810,6 +819,30 @@ function foldAxis(v, half) {
   return w - half;
 }
 
+export function predictYWithGravity(y0, vy0, g, tau, room = ROOM) {
+  const limitY = room.halfH - room.ballRadius;
+  if (tau <= 0) return Math.max(-limitY, Math.min(limitY, y0));
+  if (Math.abs(g) < 1e-6) return foldAxis(y0 + vy0 * tau, limitY);
+  const minFloor = g < 0 ? Math.max(1.2, Math.sqrt(2 * Math.abs(g) * 0.45)) : 1.2;
+  const minCeil = g > 0 ? Math.max(1.2, Math.sqrt(2 * Math.abs(g) * 0.45)) : 0;
+  const steps = Math.min(180, Math.max(1, Math.ceil(tau * 60)));
+  const dt = tau / steps;
+  let y = y0;
+  let vy = vy0;
+  for (let i = 0; i < steps; i++) {
+    vy += g * dt;
+    y += vy * dt;
+    if (y < -limitY) {
+      y = Math.min(limitY, Math.max(-limitY, -limitY - (y + limitY)));
+      vy = Math.max(minFloor, Math.abs(vy) * 0.96);
+    } else if (y > limitY) {
+      y = Math.min(limitY, Math.max(-limitY, limitY - (y - limitY)));
+      vy = minCeil > 0 ? Math.min(-minCeil, -Math.abs(vy) * 0.96) : -Math.abs(vy) * 0.96;
+    }
+  }
+  return y;
+}
+
 export function stepAI(ai, paddle, ball, dt, rng = Math.random, room = ROOM, options = {}) {
   const approaching = ball.vz > 0;
   ai.clock += dt;
@@ -840,7 +873,7 @@ export function stepAI(ai, paddle, ball, dt, rng = Math.random, room = ROOM, opt
         const tau = Math.min(2.5, Math.max(0, (room.opponentZ - obs.z) / Math.max(1, obs.vz)));
         const g = options.gravityY ?? room.defaultGravityY;
         ai.targetX = foldAxis(obs.x + obs.vx * tau, room.halfW) + ai.biasX;
-        ai.targetY = foldAxis(obs.y + obs.vy * tau + 0.5 * g * tau * tau, room.halfH) + ai.biasY;
+        ai.targetY = predictYWithGravity(obs.y, obs.vy, g, tau, room) + ai.biasY;
         ai.retargetTimer = 0.08;
       }
     }
@@ -918,12 +951,12 @@ export const OPPONENTS = {
     style: 'glide', width: 1.5, height: 1.05, reactionDelayMs: 245, maxSpeed: 4.6, predictionError: 0.76, missChance: 0.14, spinBias: 1.1,
   },
   lesley_garrett: {
-    id: 'lesley_garrett', callName: 'Garrett', act: 1, name: 'Lesley Garrett', vibe: 'Soaring soprano arc; tall, resonant bat with lofty reach.',
-    style: 'soprano', width: 1.35, height: 1.3, reactionDelayMs: 230, maxSpeed: 4.8, predictionError: 0.73, missChance: 0.13,
+    id: 'lesley_garrett', callName: 'Garrett', act: 1, name: 'Lesley Garrett', vibe: 'Soaring soprano updraft (5.3× upward); balls lift sharply into ceiling bounces.',
+    style: 'soprano', width: 1.35, height: 1.3, reactionDelayMs: 230, maxSpeed: 4.8, predictionError: 0.73, missChance: 0.13, gravityY: 8.5,
   },
   thomas_allen: {
-    id: 'thomas_allen', callName: 'Allen', act: 1, name: 'Thomas Allen', vibe: 'Commanding baritone slab; steady, grounded flat returns.',
-    style: 'baritone', width: 1.75, height: 1.15, reactionDelayMs: 240, maxSpeed: 4.5, predictionError: 0.74, missChance: 0.13, returnSpeedScale: 1.03,
+    id: 'thomas_allen', callName: 'Allen', act: 1, name: 'Thomas Allen', vibe: 'Commanding baritone gravity (6.5×); steep diving arcs and hard floor bounces.',
+    style: 'baritone', width: 1.75, height: 1.15, reactionDelayMs: 240, maxSpeed: 4.5, predictionError: 0.74, missChance: 0.13, returnSpeedScale: 1.03, gravityY: -10.5,
   },
   robert_cray: {
     id: 'robert_cray', callName: 'Cray', act: 1, name: 'Robert Cray', vibe: 'Clean Stratocaster bends; crisp, stinging corner-seeking spin.',
@@ -944,8 +977,8 @@ export const OPPONENTS = {
     style: 'default', width: 1.5, height: 1.05, reactionDelayMs: 175, maxSpeed: 6.1, predictionError: 0.58, missChance: 0.1,
   },
   tom_jones: {
-    id: 'tom_jones', callName: 'Jones', act: 2, name: 'Tom Jones', vibe: 'Big serve, booming flat returns down the middle.',
-    style: 'default', width: 1.65, height: 1.15, reactionDelayMs: 185, maxSpeed: 5.7, predictionError: 0.6, missChance: 0.09, returnSpeedScale: 1.06,
+    id: 'tom_jones', callName: 'Jones', act: 2, name: 'Tom Jones', vibe: 'Big serve and crushing 7× gravity; booming returns hammer the studio floor.',
+    style: 'default', width: 1.65, height: 1.15, reactionDelayMs: 185, maxSpeed: 5.7, predictionError: 0.6, missChance: 0.09, returnSpeedScale: 1.06, gravityY: -11.5,
   },
   gabrielle: {
     id: 'gabrielle', callName: 'Gabrielle', act: 2, name: 'Gabrielle', vibe: 'Returns pulse to a visible beat ring.',
@@ -964,8 +997,8 @@ export const OPPONENTS = {
     style: 'boyzone', width: 0.58, height: 0.58, reactionDelayMs: 195, maxSpeed: 5.4, predictionError: 0.62, missChance: 0.1,
   },
   burning_spear: {
-    id: 'burning_spear', callName: 'Burning Spear', act: 2, name: 'Burning Spear', vibe: 'Wide bat, heavy off-beat rhythm.',
-    style: 'default', width: 1.9, height: 1.1, reactionDelayMs: 200, maxSpeed: 5.3, predictionError: 0.64, missChance: 0.1,
+    id: 'burning_spear', callName: 'Burning Spear', act: 2, name: 'Burning Spear', vibe: 'Wide bat and thunderous 8× dub gravity; balls plummet and skip hard off the floor.',
+    style: 'default', width: 1.9, height: 1.1, reactionDelayMs: 200, maxSpeed: 5.3, predictionError: 0.64, missChance: 0.1, gravityY: -13.5,
   },
   emmylou_harris: {
     id: 'emmylou_harris', callName: 'Harris', act: 2, name: 'Emmylou Harris', vibe: 'Silver-bell harmony; twin duet bats gliding in close formation.',
@@ -1006,7 +1039,7 @@ export const OPPONENTS = {
     style: 'piano', width: 0.42, height: 1.15, reactionDelayMs: 145, maxSpeed: 6.8, predictionError: 0.48, missChance: 0.08,
   },
   david_bowie: {
-    id: 'david_bowie', callName: 'Bowie', act: 3, name: 'David Bowie', vibe: 'Chameleon bat; flips gravity once per match, after point 3: the ball rises instead of falling.',
+    id: 'david_bowie', callName: 'Bowie', act: 3, name: 'David Bowie', vibe: 'Chameleon bat; flips gravity hard after point 3: the ball rockets into the ceiling.',
     style: 'bowie', width: 1.5, height: 1.1, reactionDelayMs: 138, maxSpeed: 7.0, predictionError: 0.46, missChance: 0.07,
   },
   lou_reed: {

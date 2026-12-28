@@ -1,4 +1,4 @@
-import { ROOM, TIMED_STRIKE_WINDOW } from './logic.js';
+import { ROOM, TIMED_STRIKE_WINDOW, STRONG_GRAVITY_THRESHOLD } from './logic.js';
 import { courtFrame } from './playtest.js';
 import { DEFAULT_BALL_PATTERN, drawPatternedBall, quatToMat3 } from './ball-patterns.js';
 import {
@@ -494,40 +494,40 @@ export function createRenderer(canvas, options = {}) {
       ctx.restore();
     }
 
-    // 3b. Gravity arrows: only drawn and animated when gravity is actively flipped
-    // (David Bowie's power-up), keeping studio walls completely static otherwise.
-    {
-      const g = state.gravityY == null ? ROOM.defaultGravityY : state.gravityY;
-      const up = g > 0;
-      if (up) {
-        const col = '#ffd426';
-        const t = reducedMotion ? 0 : ((state.elapsed || 0) * 0.65) % 1;
-        const span = 1.5;
-        for (const sgn of [-1, 1]) {
-          if (sgn < 0 && !visLeft) continue;
-          if (sgn > 0 && !visRight) continue;
-          for (let zi = 0; zi < 4; zi++) {
-            const z = 2.2 + zi * 3.4;
-            for (let k = 0; k < 3; k++) {
-              const f = (k + t) / 3;
-              const y = -span + f * 2 * span;
-              const dy = -0.28;
-              const wx = sgn * (hw - 0.02);
-              const a = project(wx, y + dy, z - 0.45, sx, sy);
-              const b = project(wx, y, z, sx, sy);
-              const c = project(wx, y + dy, z + 0.45, sx, sy);
-              const fade = Math.sin(Math.PI * f);
-              ctx.save();
-              ctx.globalAlpha = 0.35 + 0.62 * fade;
-              ctx.lineJoin = 'miter';
-              ctx.lineWidth = Math.max(3.4, b.scale * 0.22);
-              ctx.strokeStyle = '#12161a';
-              ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.stroke();
-              ctx.lineWidth = Math.max(1.8, b.scale * 0.12);
-              ctx.strokeStyle = col;
-              ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.stroke();
-              ctx.restore();
-            }
+    // 3b. Gravity arrows: drawn and animated for upward gravity (gold) or heavy downward gravity (amber),
+    // keeping studio walls completely static under standard gravity.
+    const gravVal = state.gravityY == null ? ROOM.defaultGravityY : state.gravityY;
+    const gravUp = gravVal > 0;
+    const gravHeavyDown = gravVal <= -STRONG_GRAVITY_THRESHOLD;
+    if (gravUp || gravHeavyDown) {
+      const col = gravUp ? '#ffd426' : '#ff6a1a';
+      const animSpeed = 0.55 + Math.min(0.95, Math.abs(gravVal) / 14);
+      const t = reducedMotion ? 0 : ((state.elapsed || 0) * animSpeed) % 1;
+      const span = 1.5;
+      for (const sgn of [-1, 1]) {
+        if (sgn < 0 && !visLeft) continue;
+        if (sgn > 0 && !visRight) continue;
+        for (let zi = 0; zi < 4; zi++) {
+          const z = 2.2 + zi * 3.4;
+          for (let k = 0; k < 3; k++) {
+            const f = (k + t) / 3;
+            const y = gravUp ? (-span + f * 2 * span) : (span - f * 2 * span);
+            const dy = gravUp ? -0.28 : 0.28;
+            const wx = sgn * (hw - 0.02);
+            const a = project(wx, y + dy, z - 0.45, sx, sy);
+            const b = project(wx, y, z, sx, sy);
+            const c = project(wx, y + dy, z + 0.45, sx, sy);
+            const fade = Math.sin(Math.PI * f);
+            ctx.save();
+            ctx.globalAlpha = 0.35 + 0.62 * fade;
+            ctx.lineJoin = 'miter';
+            ctx.lineWidth = Math.max(3.4, b.scale * 0.22);
+            ctx.strokeStyle = '#12161a';
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+            ctx.lineWidth = Math.max(1.8, b.scale * 0.12);
+            ctx.strokeStyle = col;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+            ctx.restore();
           }
         }
       }
@@ -580,10 +580,10 @@ export function createRenderer(canvas, options = {}) {
       ctx.restore();
     }
 
-    if (ball) {
-      const heightAboveFloor = Math.max(0, ball.y - (-hh));
-      const shadowScale = Math.max(0.35, 1 - heightAboveFloor / (ROOM.height * 1.4));
-      const shProj = project(ball.x, -hh + 0.01, ball.z, sx, sy);
+    if (ball && (gravUp ? visCeil : visFloor)) {
+      const heightAboveSurface = gravUp ? Math.max(0, hh - ball.y) : Math.max(0, ball.y - (-hh));
+      const shadowScale = Math.max(0.35, 1 - heightAboveSurface / (ROOM.height * 1.4));
+      const shProj = project(ball.x, gravUp ? (hh - 0.01) : (-hh + 0.01), ball.z, sx, sy);
       const rx = Math.max(4, ball.radius * 1.35 * shadowScale * shProj.scale);
       const ry = Math.max(2, rx * 0.38);
       ctx.save();
@@ -591,11 +591,13 @@ export function createRenderer(canvas, options = {}) {
       ctx.beginPath();
       ctx.ellipse(shProj.x, shProj.y, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = theme.accent;
-      ctx.globalAlpha = 0.45;
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = gravUp ? '#ffd426' : gravHeavyDown ? '#ff6a1a' : theme.accent;
+      ctx.globalAlpha = gravUp || gravHeavyDown ? 0.72 : 0.45;
+      ctx.lineWidth = gravUp || gravHeavyDown ? 1.6 : 1.2;
       ctx.stroke();
       ctx.restore();
+    }
+    if (ball) {
 
       const bp = project(ball.x, ball.y, ball.z, sx, sy);
       const bRad = Math.max(5.5, ball.radius * bp.scale);

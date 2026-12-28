@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ROOM, TIMED_STRIKE_WINDOW } from './logic.js';
+import { ROOM, TIMED_STRIKE_WINDOW, STRONG_GRAVITY_THRESHOLD } from './logic.js';
 import { courtFrame } from './playtest.js';
 import { DEFAULT_BALL_PATTERN } from './ball-patterns.js';
 import {
@@ -1428,18 +1428,24 @@ export function createRendererThree(canvas, options = {}) {
     if (louMoonMesh) louMoonMesh.scale.set(sxBall, syBall, 1);
     reapSpriteBundle.sprite.scale.set(1.18 * sxBall, 0.44 * syBall, 1);
 
-    // Bowie gravity arrows
+    // Studio gravity wall chevrons (gold upward for inverted gravity, amber downward for heavy gravity)
     const gVal = state.gravityY == null ? ROOM.defaultGravityY : state.gravityY;
     const gravUp = gVal > 0;
-    gravityGroup.visible = gravUp;
-    if (gravUp) {
+    const gravHeavyDown = gVal <= -STRONG_GRAVITY_THRESHOLD;
+    const showGravArrows = gravUp || gravHeavyDown;
+    gravityGroup.visible = showGravArrows;
+    if (showGravArrows) {
+      gravityChevMat.color.set(gravUp ? '#ffd426' : '#ff6a1a');
+      gravityChevMat.opacity = gravUp ? 0.9 : 0.85;
       for (let i = 0; i < leftGravity.length; i++) leftGravity[i].visible = visLeft;
       for (let i = 0; i < rightGravity.length; i++) rightGravity[i].visible = visRight;
-      const tAnim = (reducedMotion || isReducedMotionNow()) ? 0 : (elapsed * 0.65) % 1;
+      const animSpeed = 0.55 + Math.min(0.95, Math.abs(gVal) / 14);
+      const tAnim = (reducedMotion || isReducedMotionNow()) ? 0 : (elapsed * animSpeed) % 1;
       for (let i = 0; i < gravityChevrons.length; i++) {
         const item = gravityChevrons[i];
         const f = (item.k + tAnim) / 3;
-        item.group.position.y = -1.5 + f * 3.0;
+        item.group.rotation.x = gravUp ? 0 : Math.PI;
+        item.group.position.y = gravUp ? (-1.5 + f * 3.0) : (1.5 - f * 3.0);
       }
     }
 
@@ -1555,13 +1561,14 @@ export function createRendererThree(canvas, options = {}) {
       }
       ballLight.position.set(ball.x, ball.y, -ball.z);
 
-      // Floor contact shadow & ring
-      const heightAboveFloor = Math.max(0, ball.y - (-hh));
-      const shadowScale = Math.max(0.38, 1 - heightAboveFloor / (ROOM.height * 1.4));
-      floorShadowGroup.visible = true;
-      floorShadowGroup.position.set(ball.x, -hh + 0.012, -ball.z);
+      // Floor or ceiling contact shadow & ring (tracks pull surface under upward gravity)
+      const heightAboveSurface = gravUp ? Math.max(0, hh - ball.y) : Math.max(0, ball.y - (-hh));
+      const shadowScale = Math.max(0.38, 1 - heightAboveSurface / (ROOM.height * 1.4));
+      floorShadowGroup.visible = gravUp ? visCeil : visFloor;
+      floorShadowGroup.rotation.x = gravUp ? Math.PI : 0;
+      floorShadowGroup.position.set(ball.x, gravUp ? (hh - 0.012) : (-hh + 0.012), -ball.z);
       floorShadowGroup.scale.set(shadowScale, 1, shadowScale * 0.65);
-      shadowRingMat.color.set(onFire ? '#ff9200' : accentHex);
+      shadowRingMat.color.set(onFire ? '#ff9200' : gravUp ? '#ffd426' : gravHeavyDown ? '#ff6a1a' : accentHex);
 
       // Serve / REAP reticle rings & sprite
       if (phase === 'awaiting_serve') {

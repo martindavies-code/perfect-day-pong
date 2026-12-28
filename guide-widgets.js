@@ -47,7 +47,7 @@ export function renderMechanicsHtml() {
         <ul class="mech-list">
           <li><kbd class="k-dir">L / R</kbd><span>Bat edge angles shot <b>Left / Right</b></span></li>
           <li><kbd class="k-dir">U / D</kbd><span>Top / bottom <b>Lifts / Dips</b> launch</span></li>
-          <li><kbd class="k-dir">CTR</kbd><span>Centre returns straight <i>(gravity pulls the ball down; arrows on the walls show it. Bowie flips it up)</i></span></li>
+          <li><kbd class="k-dir">CTR</kbd><span>Centre returns straight <i>(heavy-gravity artists bend shots steeply into floor or ceiling bounces; wall arrows show the pull, and Bowie flips it up mid-match)</i></span></li>
         </ul>
       </div>
 
