@@ -6,6 +6,7 @@ import {
   PICKUPS,
   getTempoByIndex,
   getDifficultyMode,
+  getMatchWarmupTuning,
   createMatchScore,
   scorePoint,
   formatTennisScore,
@@ -291,7 +292,11 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
     const reapWindow = TIMED_STRIKE_WINDOW * (1 + syncLv * 0.12 + syncPk * 0.22);
     const fireDuration = ON_FIRE_DURATION + syncLv * 0.4 + syncPk * 0.6;
     const mode = getDifficultyMode(ctx.saveDoc.settings.difficulty);
-    const startTempoIdx = mode.startTempoIndex(oppDef.act);
+    const warmup = getMatchWarmupTuning(runState.matchIndex);
+    const startTempoIdx = Math.max(0, mode.startTempoIndex(oppDef.act) - warmup.startTempoDrop);
+    const maxTempoIdx = warmup.maxTempoCap == null
+      ? mode.maxTempoIndex
+      : Math.min(mode.maxTempoIndex, warmup.maxTempoCap);
     diagLog('match', `start M${runState.matchIndex + 1} vs ${oppDef.id}`, { mode: mode.id, act: oppDef.act, lives: runState.lives });
 
     const rng = mulberry32(hashSeed(`${runState.seed}-M${runState.matchIndex}`));
@@ -299,6 +304,9 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
       rng,
       oppDef,
       actDef,
+      warmup,
+      startTempoIndex: startTempoIdx,
+      maxTempoIndex: maxTempoIdx,
       theme: {
         bg: actDef.bg,
         accent: actDef.accent,
@@ -317,12 +325,12 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
       stickyEnabled: Boolean(pickups.sticky_bat),
       score: createMatchScore({ quickDeuce: ctx.saveDoc.settings.quickDeuce, firstServer: 'player' }),
       playerPaddle: createPaddle({ width: 1.55 * sizeMult, height: 1.1 * sizeMult }),
-      opponentPaddle: createPaddle({ width: oppDef.width, height: oppDef.height }),
+      opponentPaddle: createPaddle({ width: oppDef.width * warmup.oppSizeScale, height: oppDef.height * warmup.oppSizeScale }),
       opponentBoxes: null,
       ai: createAIState({
-        reactionDelayMs: oppDef.reactionDelayMs,
-        maxSpeed: oppDef.maxSpeed,
-        predictionError: oppDef.predictionError,
+        reactionDelayMs: oppDef.reactionDelayMs * warmup.aiReactionScale,
+        maxSpeed: oppDef.maxSpeed * warmup.aiSpeedScale,
+        predictionError: oppDef.predictionError * warmup.aiErrorScale,
       }),
       ball: createBall({ x: 0, y: 0.25, z: 0.9, vx: 0, vy: 0, vz: 0 }),
       ballQuat: createBallOrientation(),
@@ -400,10 +408,11 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
     // Speech is not cancelled on serve any more: commentary used to be cut off the moment the ball was served.
     const isPlayerServe = m.score.server === 'player';
     if (m.telemetry) m.telemetry.serves[isPlayerServe ? 'player' : 'opponent'] += 1;
+    const w = m.warmup || getMatchWarmupTuning(2);
     const deuceBoost = 1 + m.score.deuceCount * 0.06;
     const tempo = getTempoByIndex(m.tempoIndex);
     const actBase = 11.4 + (m.oppDef.act - 1) * 0.9;
-    const baseZ = actBase * tempo.speedScale * deuceBoost;
+    const baseZ = actBase * tempo.speedScale * w.ballSpeedScale * deuceBoost;
 
     m.rallyHits = 0;
     m.ballTrail = [];
@@ -447,11 +456,11 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
         x: m.opponentPaddle.x * 0.5,
         y: 0.35,
         z: ROOM.opponentZ - 0.55,
-        vx: (m.rng() - 0.5) * 4.0,
+        vx: (m.rng() - 0.5) * 4.0 * w.serveSpreadScale,
         vy: 1.25 + serveGravBias + (m.rng() - 0.5) * 1.2,
         vz: -baseZ * tomBoost,
       });
-      const oppBias = m.oppDef.spinBias || 0;
+      const oppBias = (m.oppDef.spinBias || 0) * w.spinBiasScale;
       if (Math.hypot(m.opponentPaddle.vx || 0, m.opponentPaddle.vy || 0) > 0.2 || oppBias !== 0) {
         applySphereContactImpulse(
           m.ball,
@@ -806,17 +815,19 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
         : m.playerPaddle;
 
       const timedOpts = { windowSec: m.reapWindow, fireDurationSec: m.fireDuration };
+      const w = m.warmup || getMatchWarmupTuning(2);
       const { events, scoredBy } = stepBallPhysics(m.ball, effPaddle, m.opponentPaddle, dt, {
         gravityY: m.gravityY,
         spinMultiplier: m.spinMultiplier,
         speedMultiplier: timedStrikeBoost(m.timed, m.elapsed, timedOpts),
         playerReturnSpeedScale: m.playerReturnSpeedScale || 1.0,
         playerAngleScale: m.playerAngleScale || 1.0,
-        maxZSpeed: 28 * tempo.speedScale,
-        minZSpeed: 9.5 * tempo.speedScale,
+        maxZSpeed: 28 * tempo.speedScale * w.ballSpeedScale,
+        minZSpeed: 9.5 * tempo.speedScale * w.ballSpeedScale,
         opponentBoxes: m.opponentBoxes,
-        opponentSpinBias: m.oppDef.spinBias || 0,
-        opponentReturnSpeedScale: m.oppDef.returnSpeedScale || 1.0,
+        opponentSpinBias: (m.oppDef.spinBias || 0) * w.spinBiasScale,
+        opponentReturnSpeedScale: (m.oppDef.returnSpeedScale || 1.0) * w.opponentReturnScale,
+        opponentAngleScale: w.opponentAngleScale,
       });
 
       if (tel) {
@@ -876,7 +887,7 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
           });
           spawnParticles(ev.x, ev.y, ev.z, ev.side === 'player' ? '#f7f7f7' : m.actDef.accent, REDUCED_MOTION ? 4 : 10);
 
-          if (m.rallyHits % m.mode.rampEveryHits === 0 && m.tempoIndex < m.mode.maxTempoIndex) {
+          if (m.rallyHits % m.mode.rampEveryHits === 0 && m.tempoIndex < (m.maxTempoIndex ?? m.mode.maxTempoIndex)) {
             m.tempoIndex += 1;
             if (tel && m.tempoIndex > tel.peakTempoIdx) tel.peakTempoIdx = m.tempoIndex;
             syncAudioTrack();
@@ -981,7 +992,7 @@ export function createMatchLoop(ctx, els, { syncHudLayout, updateHud, setHudText
           }
           m.phase = 'point_pause';
           m.phaseTimer = flawless && !REDUCED_MOTION ? 2.8 : flawless ? 2.0 : 1.0;
-          m.tempoIndex = Math.min(m.mode.maxTempoIndex, m.mode.startTempoIndex(m.oppDef.act) + Math.floor(m.score.deuceCount / 2));
+          m.tempoIndex = Math.min(m.maxTempoIndex ?? m.mode.maxTempoIndex, (m.startTempoIndex ?? m.mode.startTempoIndex(m.oppDef.act)) + Math.floor(m.score.deuceCount / 2));
           if (tel && m.tempoIndex > tel.peakTempoIdx) tel.peakTempoIdx = m.tempoIndex;
           syncAudioTrack();
         }

@@ -406,3 +406,146 @@ console.log('Fresh-device and missing-baseline safety regressions passed.');
   if (validateAndSanitizeSave(d).save.settings.skin !== 'bbc88') throw new Error('sanitise drops a locked choice');
   console.log('skin logic ok');
 }
+
+// Early-match warm-up curve: Matches 1 & 2 are forgiving for beginners; M3+ is full standard
+{
+  const {
+    getMatchWarmupTuning,
+    OPPONENTS,
+    getDifficultyMode,
+    getOpponentGravity,
+    predictYWithGravity,
+    clampPaddle,
+    computeOpponentFormation,
+  } = await import('../logic.js');
+
+  const w0 = getMatchWarmupTuning(0);
+  const w1 = getMatchWarmupTuning(1);
+  const w2 = getMatchWarmupTuning(2);
+  assert.ok(w0.aiSpeedScale < w1.aiSpeedScale && w1.aiSpeedScale < w2.aiSpeedScale, 'AI speed scales up smoothly M1 < M2 < M3+');
+  assert.ok(w0.ballSpeedScale < w1.ballSpeedScale && w1.ballSpeedScale < w2.ballSpeedScale, 'Ball speed scales up smoothly M1 < M2 < M3+');
+  assert.ok(w0.opponentReturnScale < w1.opponentReturnScale && w1.opponentReturnScale < w2.opponentReturnScale, 'Opponent return speed scales up smoothly');
+  assert.ok(w0.opponentAngleScale < w1.opponentAngleScale && w1.opponentAngleScale < w2.opponentAngleScale, 'Opponent angle sharpness scales up smoothly');
+  assert.ok(w0.oppSizeScale < w1.oppSizeScale && w1.oppSizeScale < w2.oppSizeScale, 'Opponent bat size scales up smoothly');
+  assert.ok(w0.aiReactionScale > w1.aiReactionScale && w1.aiReactionScale > w2.aiReactionScale, 'AI reaction delay eases down smoothly');
+  assert.ok(w0.aiErrorScale > w1.aiErrorScale && w1.aiErrorScale > w2.aiErrorScale, 'AI prediction error eases down smoothly');
+  for (let idx = 2; idx <= 8; idx++) {
+    const w = getMatchWarmupTuning(idx);
+    assert.equal(w.aiSpeedScale, 1.0);
+    assert.equal(w.aiReactionScale, 1.0);
+    assert.equal(w.aiErrorScale, 1.0);
+    assert.equal(w.oppSizeScale, 1.0);
+    assert.equal(w.ballSpeedScale, 1.0);
+    assert.equal(w.opponentReturnScale, 1.0);
+    assert.equal(w.opponentAngleScale, 1.0);
+    assert.equal(w.serveSpreadScale, 1.0);
+    assert.equal(w.spinBiasScale, 1.0);
+    assert.equal(w.startTempoDrop, 0);
+    assert.equal(w.maxTempoCap, null);
+  }
+
+  // opponentAngleScale reduces outgoing opponent |vx| while omitted matches 1.0 identically
+  const mkOppShot = (opts) => {
+    const p = createPaddle({ x: 0, y: 0, width: 1.5, height: 1.1 });
+    const o = createPaddle({ x: 0, y: 0, width: 1.5, height: 1.1 });
+    o.vx = 2.0;
+    const b = createBall({ x: 0.45, y: 0, z: ROOM.opponentZ - 0.1, vx: 0, vy: 0, vz: 14 });
+    stepBallPhysics(b, p, o, 0.02, { gravityY: 0, ...opts });
+    return b.vx;
+  };
+  const vxDefault = mkOppShot({});
+  const vxOne = mkOppShot({ opponentAngleScale: 1.0 });
+  const vxSoft = mkOppShot({ opponentAngleScale: 0.65 });
+  assert.equal(vxDefault, vxOne, 'Omitting opponentAngleScale matches 1.0 identically');
+  assert.ok(Math.abs(vxSoft) < Math.abs(vxDefault) * 0.72, `Softened opponentAngleScale narrows outgoing angle (${vxSoft.toFixed(3)} vs ${vxDefault.toFixed(3)})`);
+
+  // Casual beginner bot (slow bat, zero Reap clicks, zero upgrades) against 6 Act I opponents
+  const DT = 1 / 120;
+  const simCasualMatch = (oppId, matchIndex) => {
+    const oppDef = OPPONENTS[oppId];
+    const w = getMatchWarmupTuning(matchIndex);
+    const mode = getDifficultyMode('waiting_for_the_man');
+    const rng = mulberry32(hashSeed(`WARMUP-${oppId}-${matchIndex}`));
+    const gravityY = getOpponentGravity(oppDef);
+    const startTempoIdx = Math.max(0, mode.startTempoIndex(oppDef.act) - w.startTempoDrop);
+    const maxTempoIdx = w.maxTempoCap == null ? mode.maxTempoIndex : Math.min(mode.maxTempoIndex, w.maxTempoCap);
+    const playerPaddle = createPaddle({ width: 1.55, height: 1.1 });
+    const oppPaddle = createPaddle({ width: oppDef.width * w.oppSizeScale, height: oppDef.height * w.oppSizeScale });
+    const ai = createAIState({
+      reactionDelayMs: oppDef.reactionDelayMs * w.aiReactionScale,
+      maxSpeed: oppDef.maxSpeed * w.aiSpeedScale,
+      predictionError: oppDef.predictionError * w.aiErrorScale,
+    });
+    let score = createMatchScore({ quickDeuce: false, firstServer: 'player' });
+    let elapsed = 0;
+
+    for (let pt = 0; !score.winner && pt < 40; pt++) {
+      let tempoIdx = Math.min(maxTempoIdx, startTempoIdx + Math.floor(score.deuceCount / 2));
+      let speedScale = [0.84, 1.0, 1.18, 1.38][tempoIdx];
+      const baseZ = 11.4 * speedScale * w.ballSpeedScale * (1 + score.deuceCount * 0.06);
+      const serveBias = gravityY <= -4 ? 1.2 : gravityY >= 4 ? -1.2 : 0;
+      const ball = score.server === 'player'
+        ? createBall({ x: playerPaddle.x * 0.5, y: 0.2, z: 0.55, vx: (rng() - 0.5) * 3.6, vy: 1.25 + serveBias + (rng() - 0.5) * 1.2, vz: baseZ })
+        : createBall({ x: oppPaddle.x * 0.5, y: 0.35, z: ROOM.opponentZ - 0.55, vx: (rng() - 0.5) * 4.0 * w.serveSpreadScale, vy: 1.25 + serveBias + (rng() - 0.5) * 1.2, vz: -baseZ });
+      ai.wasApproaching = false;
+      let scoredBy = null;
+      let rallyHits = 0;
+      for (let step = 0; !scoredBy && step < 120 * 90; step++) {
+        elapsed += DT;
+        // Modest casual player: maxSpeed 5.5, no Reap clicks, slight linear aim imperfection
+        let tx = 0;
+        let ty = 0.2;
+        if (ball.vz < 0) {
+          const t = Math.min(1.5, Math.max(0, (ball.z - 0.3) / Math.max(0.5, -ball.vz)));
+          tx = ball.x + ball.vx * t * 0.92;
+          if (tx > ROOM.halfW) tx = ROOM.halfW - (tx - ROOM.halfW);
+          if (tx < -ROOM.halfW) tx = -ROOM.halfW - (tx + ROOM.halfW);
+          ty = predictYWithGravity(ball.y, ball.vy, gravityY, t, ROOM);
+        }
+        playerPaddle.prevX = playerPaddle.x;
+        playerPaddle.prevY = playerPaddle.y;
+        const dx = tx - playerPaddle.x;
+        const dy = ty - playerPaddle.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0.001) {
+          const stepLen = Math.min(dist, 5.5 * DT);
+          playerPaddle.x += (dx / dist) * stepLen;
+          playerPaddle.y += (dy / dist) * stepLen;
+        }
+        clampPaddle(playerPaddle, ROOM);
+        playerPaddle.vx = (playerPaddle.x - playerPaddle.prevX) / DT;
+        playerPaddle.vy = (playerPaddle.y - playerPaddle.prevY) / DT;
+
+        stepAI(ai, oppPaddle, ball, DT, rng, ROOM, { gravityY });
+        const oppBoxes = computeOpponentFormation(oppPaddle, oppDef.style, elapsed, ROOM);
+        const res = stepBallPhysics(ball, playerPaddle, oppPaddle, DT, {
+          gravityY,
+          maxZSpeed: 28 * speedScale * w.ballSpeedScale,
+          minZSpeed: 9.5 * speedScale * w.ballSpeedScale,
+          opponentBoxes: oppBoxes,
+          opponentSpinBias: (oppDef.spinBias || 0) * w.spinBiasScale,
+          opponentReturnSpeedScale: (oppDef.returnSpeedScale || 1.0) * w.opponentReturnScale,
+          opponentAngleScale: w.opponentAngleScale,
+        });
+        if (res.events.some((e) => e.type === 'paddle')) {
+          rallyHits += 1;
+          if (rallyHits % mode.rampEveryHits === 0 && tempoIdx < maxTempoIdx) {
+            tempoIdx += 1;
+            speedScale = [0.84, 1.0, 1.18, 1.38][tempoIdx];
+          }
+        }
+        scoredBy = res.scoredBy;
+      }
+      assert.ok(scoredBy, `warmup sim ${oppId} M${matchIndex + 1} must resolve`);
+      score = scorePoint(score, scoredBy);
+    }
+    return score.winner === 'player';
+  };
+
+  const sampleOpps = ['sheona_white', 'evan_dando', 'courtney_pine', 'thomas_allen', 'lesley_garrett', 'brodsky_quartet'];
+  const m1Wins = sampleOpps.filter((id) => simCasualMatch(id, 0)).length;
+  const m2Wins = sampleOpps.filter((id) => simCasualMatch(id, 1)).length;
+  assert.ok(m1Wins >= 5, `Casual beginner should win >= 5/6 Match 1 fixtures (won ${m1Wins}/6)`);
+  assert.ok(m2Wins >= 4, `Casual beginner should win >= 4/6 Match 2 fixtures (won ${m2Wins}/6)`);
+  console.log(`early-match warmup curve ok (casual M1 ${m1Wins}/6, M2 ${m2Wins}/6)`);
+}

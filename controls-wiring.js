@@ -166,7 +166,7 @@ export function wireControls(ctx, els, { overlayMgr, matchLoop, syncHudLayout, u
             // outgoing ball now (clamped, once per contact - the helper refuses
             // anything not currently flying away from the player).
             const tempo = getTempoByIndex(m.tempoIndex);
-            applyLateBoost(m.ball, isOnFire(m.timed, m.elapsed) ? ON_FIRE_BOOST : TIMED_STRIKE_BOOST, 28 * tempo.speedScale);
+            applyLateBoost(m.ball, isOnFire(m.timed, m.elapsed) ? ON_FIRE_BOOST : TIMED_STRIKE_BOOST, 28 * tempo.speedScale * (m.warmup?.ballSpeedScale || 1));
           }
         }
       }

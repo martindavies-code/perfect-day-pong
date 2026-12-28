@@ -282,6 +282,58 @@ export function getDifficultyMode(id) {
   return DIFFICULTY_MODES[id] || DIFFICULTY_MODES[DEFAULT_DIFFICULTY];
 }
 
+// Gentle learning curve for the opening two matches of every run (M1 very easy,
+// M2 forgiving step-up, M3+ full standard difficulty). Keeps base OPPONENTS and
+// DIFFICULTY_MODES untouched so Act I's random pool is welcoming regardless of pick.
+export function getMatchWarmupTuning(matchIndex) {
+  if (matchIndex === 0) {
+    return {
+      matchIndex: 0,
+      aiSpeedScale: 0.45,
+      aiReactionScale: 2.0,
+      aiErrorScale: 1.65,
+      oppSizeScale: 0.88,
+      ballSpeedScale: 0.78,
+      opponentReturnScale: 0.85,
+      opponentAngleScale: 0.65,
+      serveSpreadScale: 0.55,
+      spinBiasScale: 0.60,
+      startTempoDrop: 1,
+      maxTempoCap: 1,
+    };
+  }
+  if (matchIndex === 1) {
+    return {
+      matchIndex: 1,
+      aiSpeedScale: 0.65,
+      aiReactionScale: 1.45,
+      aiErrorScale: 1.30,
+      oppSizeScale: 0.94,
+      ballSpeedScale: 0.89,
+      opponentReturnScale: 0.92,
+      opponentAngleScale: 0.82,
+      serveSpreadScale: 0.78,
+      spinBiasScale: 0.80,
+      startTempoDrop: 1,
+      maxTempoCap: 2,
+    };
+  }
+  return {
+    matchIndex: Math.max(0, matchIndex | 0),
+    aiSpeedScale: 1.0,
+    aiReactionScale: 1.0,
+    aiErrorScale: 1.0,
+    oppSizeScale: 1.0,
+    ballSpeedScale: 1.0,
+    opponentReturnScale: 1.0,
+    opponentAngleScale: 1.0,
+    serveSpreadScale: 1.0,
+    spinBiasScale: 1.0,
+    startTempoDrop: 0,
+    maxTempoCap: null,
+  };
+}
+
 export function createPaddle({
   x = 0,
   y = 0,
@@ -731,8 +783,9 @@ export function stepBallPhysics(ball, playerPaddle, opponentPaddle, dt, options 
       ball.y = hitY;
       ball.vz = -nextSpeed;
       const oppSpin = options.opponentSpinBias ?? 0;
-      ball.vx = hitCheck.normX * nextSpeed * 0.36 + opponentPaddle.vx * 0.26;
-      ball.vy = hitCheck.normY * nextSpeed * 0.28 + opponentPaddle.vy * 0.22 + 0.85;
+      const oppAngleScale = options.opponentAngleScale ?? 1.0;
+      ball.vx = hitCheck.normX * nextSpeed * (0.36 * oppAngleScale) + opponentPaddle.vx * (0.26 * oppAngleScale);
+      ball.vy = hitCheck.normY * nextSpeed * (0.28 * oppAngleScale) + opponentPaddle.vy * (0.22 * oppAngleScale) + 0.85;
       ball.spinX = (opponentPaddle.vx * 0.18 + oppSpin) * spinMultiplier;
       ball.spinY = opponentPaddle.vy * 0.14 * spinMultiplier;
 
